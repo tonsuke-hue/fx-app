@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="FX Calendar v10">
+  <meta name="apple-mobile-web-app-title" content="FX Calendar v11">
   <meta name="mobile-web-app-capable" content="yes">
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
-  <title>FX損益カレンダー＆分析アプリ v10</title>
+  <title>FX損益カレンダー＆分析アプリ v11</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -122,7 +122,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX Calendar</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);">v10</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);">v11</span>
           </div>
           <button onclick="handleHeaderSyncClick()" id="header-sync-badge" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 transition-opacity truncate" title="タップで今すぐクラウド同期 / 設定を開く">
             <span id="header-sync-text" class="truncate">● 未連携（ローカル保存）</span>
@@ -141,6 +141,10 @@
 
       <!-- 右上アクションボタン -->
       <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openStopScheduleModal()" class="flex items-center gap-1 border active:scale-95 text-[11px] sm:text-xs font-extrabold px-2.5 py-2 rounded-xl transition-all" style="background-color: var(--transfer-bg); color: var(--transfer-color); border-color: var(--transfer-border);" title="次回停止予定（雇用統計・指標）を登録">
+          <span>⏰</span>
+          <span class="hidden sm:inline">停止予定</span>
+        </button>
         <button onclick="triggerMT5FilePicker()" class="flex items-center gap-1 border active:scale-95 text-[11px] sm:text-xs font-extrabold px-2.5 py-2 rounded-xl transition-all" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);" title="MT5のExcel(.xlsx) / HTML / CSVを読み込む">
           <span>📥</span>
           <span class="hidden sm:inline">MT5取込</span>
@@ -160,6 +164,80 @@
 
     <!-- ########## タブ1: カレンダー ########## -->
     <section id="view-calendar" class="space-y-3">
+
+      <!-- NEW: 🛡️ 1秒チラ見コックピット（Scriptableウィジェット完全連動プレビュー ＆ 100万円ロードマップ現在地） -->
+      <div id="cockpit-main-card" class="rounded-2xl border-2 overflow-hidden transition-all shadow-sm">
+        <!-- 上段：稼働ステータス ＆ 次回停止予定リマインダー -->
+        <div id="cockpit-top-bar" class="px-3.5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="cockpit-state-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0">🟢 稼働中</span>
+            <span id="cockpit-schedule-text" class="text-xs sm:text-sm font-extrabold truncate">次回停止予定: 未登録</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+            <button type="button" onclick="openStopScheduleModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all active:scale-95 bg-white/80 text-slate-800 border-black/10 hover:bg-white">
+              ⏰ 停止予定登録
+            </button>
+            <button type="button" onclick="openPhaseRoadmapModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all active:scale-95 bg-white/80 text-slate-800 border-black/10 hover:bg-white">
+              🗺️ フェーズ表
+            </button>
+          </div>
+        </div>
+
+        <!-- 中段：2列リアルタイム状況（左：今日・今月の確定損益 ／ 右：含み損益・保有ポジ・残高・隔離） -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x t-border t-card">
+          <div class="p-3.5 space-y-1.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-[11px] font-extrabold t-subtxt">今日（前日残高比）</span>
+              <div class="text-right">
+                <span id="cockpit-today-pnl" class="text-base sm:text-lg font-extrabold t-text">¥0</span>
+                <span id="cockpit-today-pct" class="text-xs font-extrabold ml-1 t-subtxt">(0.0%)</span>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-[11px] font-bold t-subtxt">今月確定損益</span>
+              <span id="cockpit-month-pnl" class="text-sm sm:text-base font-extrabold t-text">¥0</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 space-y-1.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-[11px] font-extrabold t-subtxt">含み損益 ＆ 保有ポジ</span>
+              <div class="text-right">
+                <span id="cockpit-floating-pnl" class="text-base sm:text-lg font-extrabold t-text">¥0</span>
+                <span id="cockpit-open-pos" class="text-xs font-extrabold ml-1 px-1.5 py-0.5 rounded t-sub border t-subtxt">0 pos</span>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-[11px] font-bold t-subtxt">口座残高（隔離累計）</span>
+              <div class="text-right">
+                <span id="cockpit-balance-val" class="text-sm sm:text-base font-extrabold t-text">¥100,000</span>
+                <span id="cockpit-wallet-val" class="text-[11px] font-extrabold t-amber ml-1">(隔 ¥0)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下段：次のフェーズ（出金・ウォレット隔離）までの進捗 ＆ 死活監視（最終同期時刻） -->
+        <div class="px-3.5 py-2.5 border-t t-border t-sub space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="cockpit-phase-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-accent shrink-0">Phase 2</span>
+              <span id="cockpit-phase-target-text" class="font-extrabold t-text truncate">次回隔離(25万)まで あと¥99,715</span>
+            </div>
+            <button type="button" onclick="manualSyncNow()" id="cockpit-heartbeat-text" class="text-[11px] font-extrabold shrink-0 hover:underline" title="タップで最新状態を取得">
+              🔄 MT5未受信
+            </button>
+          </div>
+          <div class="w-full h-2 rounded-full t-card overflow-hidden border t-border">
+            <div id="cockpit-phase-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--accent);"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] t-subtxt">
+            <span id="cockpit-phase-action-sub">アクション: 5万円隔離 → 20万円で再開 ｜ 推奨ロット: 0.50</span>
+            <span id="cockpit-phase-purpose-sub" class="font-bold t-sky">初期元本100%完全回収ライン</span>
+          </div>
+        </div>
+      </div>
+
       <!-- 月移動バー -->
       <div class="t-card px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2">
         <button onclick="changeMonth(-1)" class="p-2 -ml-1 rounded-xl t-hover t-subtxt transition-colors" aria-label="前月">
@@ -715,6 +793,93 @@
         </div>
       </div>
 
+      <!-- NEW: 🛡️ コックピット＆iPhone Scriptableウィジェット・MT5死活監視 連携コード一式 -->
+      <div class="t-card rounded-2xl border-2 p-4 space-y-4" style="border-color: var(--transfer-border);">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold t-text">📱 iPhoneコックピットウィジェット ＆ MT5死活監視セットアップ</h2>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border" style="background-color: var(--transfer-bg); color: var(--transfer-color); border-color: var(--transfer-border);">URL自動埋込</span>
+            </div>
+            <p class="text-xs t-subtxt mt-1 leading-relaxed">
+              含み損益・保有ポジ数・稼働ON/OFF・死活監視（30分停止警告）・次回停止予定・100万円フェーズ進捗をiPhoneホーム画面に常時表示するための専用コード3点セットです。上のGAS URLと合言葉を入力しておくとコード内に自動反映されます。
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openStopScheduleModal()" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold" style="background-color: var(--transfer-bg); color: var(--transfer-color); border-color: var(--transfer-border);">
+              ⏰ 停止予定管理
+            </button>
+            <button type="button" onclick="openPhaseRoadmapModal()" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">
+              🗺️ フェーズ設定
+            </button>
+          </div>
+        </div>
+
+        <!-- 警戒閾値・死活監視設定 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 t-sub border p-3 rounded-xl">
+          <div>
+            <label class="block text-[10px] font-bold t-subtxt mb-1">含み損 オレンジ注意ライン（円）</label>
+            <input type="number" id="cockpit-warn-dd-input" step="1000" placeholder="-10000" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold t-subtxt mb-1">含み損 レッド危険ライン（円）</label>
+            <input type="number" id="cockpit-danger-dd-input" step="1000" placeholder="-20000" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold t-subtxt mb-1">死活監視 アラート分数（分）</label>
+            <input type="number" id="cockpit-stale-min-input" step="5" min="10" placeholder="30" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
+          </div>
+        </div>
+
+        <!-- 3つのワンタップコピーパネル -->
+        <div class="space-y-2">
+          <!-- ① Scriptable コード -->
+          <details class="t-sub border rounded-2xl overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-extrabold t-text cursor-pointer select-none flex items-center justify-between">
+              <span>① iPhone用 `Scriptable` コックピットウィジェット（中サイズ推奨）</span>
+              <span class="text-[11px] t-sky shrink-0 ml-2">コードを表示 ▾</span>
+            </summary>
+            <div class="p-3.5 border-t t-border space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-[11px] t-subtxt">iPhoneのScriptableアプリで新規スクリプトを作成して貼り付け、ホーム画面に「Medium（中）」ウィジェットとして配置してください。</p>
+                <button type="button" onclick="copyIntegrationCode('scriptable')" class="px-3 py-1.5 rounded-xl t-accent text-xs font-extrabold shrink-0">📋 Scriptableコードをコピー</button>
+              </div>
+              <pre id="code-box-scriptable" class="p-3 rounded-xl t-card border text-[10px] font-mono overflow-x-auto max-h-56 t-text"></pre>
+            </div>
+          </details>
+
+          <!-- ② MT5 EA v2.0 コード -->
+          <details class="t-sub border rounded-2xl overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-extrabold t-text cursor-pointer select-none flex items-center justify-between">
+              <span>② MT5常駐EA `FX_CloudAutoSync.mq5` v2.0（含み損益・ポジ数・稼働ON/OFF・5分死活監視）</span>
+              <span class="text-[11px] t-sky shrink-0 ml-2">コードを表示 ▾</span>
+            </summary>
+            <div class="p-3.5 border-t t-border space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-[11px] t-subtxt">5分ごとの定期生存報告に加え、MT5の「アルゴリズム取引」ON/OFF切替やポジション増減を検知して2秒後にクラウドへ即時反映します。</p>
+                <button type="button" onclick="copyIntegrationCode('mql5')" class="px-3 py-1.5 rounded-xl t-accent text-xs font-extrabold shrink-0">📋 MT5 EA v2.0 をコピー</button>
+              </div>
+              <pre id="code-box-mql5" class="p-3 rounded-xl t-card border text-[10px] font-mono overflow-x-auto max-h-56 t-text"></pre>
+            </div>
+          </details>
+
+          <!-- ③ GAS Code.gs v2.0 コード -->
+          <details class="t-sub border rounded-2xl overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-extrabold t-text cursor-pointer select-none flex items-center justify-between">
+              <span>③ Googleスプレッドシート `Code.gs` v2.0（ハートビート＆停止予定・フェーズ保護対応）</span>
+              <span class="text-[11px] t-sky shrink-0 ml-2">コードを表示 ▾</span>
+            </summary>
+            <div class="p-3.5 border-t t-border space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-[11px] t-subtxt">Apps Scriptに貼り替えて「デプロイを管理 ＞ 編集 ＞ 新バージョン」で更新してください（URLは変わりません）。</p>
+                <button type="button" onclick="copyIntegrationCode('gas')" class="px-3 py-1.5 rounded-xl t-accent text-xs font-extrabold shrink-0">📋 GAS v2.0 をコピー</button>
+              </div>
+              <pre id="code-box-gas" class="p-3 rounded-xl t-card border text-[10px] font-mono overflow-x-auto max-h-56 t-text"></pre>
+            </div>
+          </details>
+        </div>
+      </div>
+
       <!-- 3. 背景テーマカラー設定（9プリセット＋カスタム） -->
       <div class="t-card rounded-2xl border p-4 space-y-3.5">
         <div>
@@ -1080,6 +1245,122 @@
     </div>
   </div>
 
+  <!-- ==================== ⏰ 次回停止予定（指標・イベント）＆ 稼働状態管理モーダル ==================== -->
+  <div id="stop-schedule-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="if(event.target===this)closeStopScheduleModal()">
+    <div class="t-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border max-h-[92vh] overflow-y-auto animate-slide-up">
+      <div class="sticky top-0 t-card border-b t-border px-4 py-3.5 flex items-center justify-between z-10">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold t-text">⏰ 次回EA停止予定 ＆ 稼働ステータス設定</h3>
+          <p class="text-[11px] t-subtxt">登録すると当日の朝06:00からウィジェットが黄色警告になり、停止忘れを防ぎます</p>
+        </div>
+        <button type="button" onclick="closeStopScheduleModal()" class="p-1.5 rounded-xl t-hover t-subtxt">✕</button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- 新規停止予定フォーム -->
+        <div class="t-sub border rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold t-text">＋ 新しい停止予定を追加</span>
+            <span class="text-[10px] t-muted">日本時間 (JST)</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold t-subtxt mb-1">停止する日付</label>
+              <input type="date" id="sched-stop-date" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold t-subtxt mb-1">停止時刻（例: 17:00 / 21:00）</label>
+              <input type="time" id="sched-stop-time" value="17:00" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold t-subtxt mb-1">停止理由（プリセットまたは自由入力）</label>
+            <input type="text" id="sched-reason-input" placeholder="例: 米雇用統計" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              <button type="button" onclick="setStopReasonPreset('米雇用統計', '17:00')" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-text t-hover">🇺🇸 米雇用統計</button>
+              <button type="button" onclick="setStopReasonPreset('米CPI発表', '20:00')" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-text t-hover">📊 米CPI</button>
+              <button type="button" onclick="setStopReasonPreset('FOMC政策金利', '18:00')" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-text t-hover">🏦 FOMC</button>
+              <button type="button" onclick="setStopReasonPreset('日銀金融政策決定会合', '09:00')" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-text t-hover">🇯🇵 日銀会合</button>
+              <button type="button" onclick="setStopReasonPreset('週末持ち越し防止', '21:00')" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-text t-hover">🌙 週末停止</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold t-subtxt mb-1">再開予定日（任意・自動解除用）</label>
+              <input type="date" id="sched-resume-date" class="w-full t-input border rounded-xl px-3 py-1.5 text-xs font-bold outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold t-subtxt mb-1">再開予定時刻</label>
+              <input type="time" id="sched-resume-time" value="08:00" class="w-full t-input border rounded-xl px-3 py-1.5 text-xs font-bold outline-none">
+            </div>
+          </div>
+
+          <button type="button" onclick="addStopScheduleItem()" class="w-full py-2.5 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-[0.99]">
+            この停止予定を登録してクラウドへ保存
+          </button>
+        </div>
+
+        <!-- 手動オーバーライド（MT5通信前の手動停止完了スイッチ） -->
+        <div class="t-sub border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold t-text">🛡️ 手動「停止完了（ノーポジ安全圏）」モード</p>
+            <p class="text-[11px] t-subtxt">MT5 EA v2.0稼働時は自動でON/OFF判定されます。手動で停止完了バッジに切り替えたい場合にも使えます。</p>
+          </div>
+          <label class="inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="manual-stopped-toggle" onchange="toggleManualStoppedMode(this.checked)" class="w-5 h-5 rounded accent-sky-600">
+          </label>
+        </div>
+
+        <!-- 登録済み停止予定リスト -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold t-subtxt">📋 登録済みの停止予定リスト</span>
+            <span class="text-[10px] t-muted">最も近い予定がウィジェットに表示されます</span>
+          </div>
+          <div id="stop-schedules-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 🗺️ 100万円までの「フェーズ定義テーブル」モーダル ==================== -->
+  <div id="phase-roadmap-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="if(event.target===this)closePhaseRoadmapModal()">
+    <div class="t-card w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl border max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="px-4 py-3.5 border-b t-border flex items-center justify-between t-sub shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold t-text">🗺️ 100万円までの「フェーズ定義テーブル」</h3>
+          <p class="text-[11px] t-subtxt">現在の口座残高とウォレット隔離累計から現在地を自動判定し、ウィジェットへ進捗を表示します</p>
+        </div>
+        <button type="button" onclick="closePhaseRoadmapModal()" class="p-1.5 rounded-xl t-hover t-subtxt">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
+        <!-- 現在地ハイライトバナー -->
+        <div id="phase-modal-current-banner" class="p-3.5 rounded-2xl border-2 space-y-1.5" style="border-color: var(--profit-border); background-color: var(--profit-bg);"></div>
+
+        <!-- フェーズ一覧テーブル（直接編集対応） -->
+        <div id="phase-roadmap-rows" class="space-y-2.5"></div>
+      </div>
+
+      <div class="px-4 py-3 border-t t-border t-sub flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" onclick="resetPhasesToDefault()" class="px-3 py-2 rounded-xl t-card border text-xs font-bold t-subtxt t-hover">
+          初期テーブルに戻す
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="addNewPhaseRow()" class="px-3 py-2 rounded-xl border text-xs font-extrabold" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">
+            ＋ フェーズ追加
+          </button>
+          <button type="button" onclick="savePhaseRoadmapChanges()" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm">
+            保存して閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 汎用確認モーダル ==================== -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
     <div class="t-card w-full max-w-sm rounded-3xl border p-5 space-y-4 animate-slide-up">
@@ -1125,6 +1406,78 @@
       { matchType: 'magicPrefix', pattern: '910102', tagName: 'Orbit USDJPY' }
     ];
 
+    // 100万円までの「フェーズ定義テーブル」初期マスター
+    const DEFAULT_PHASES = [
+      {
+        id: 'phase_1',
+        name: 'Phase 1',
+        triggerBalance: 235000,
+        isolateAmount: 85000,
+        restartBalance: 150000,
+        targetWalletCum: 85000,
+        recLot: '0.35 → 0.40',
+        purpose: '元本の約71%を確保'
+      },
+      {
+        id: 'phase_2',
+        name: 'Phase 2',
+        triggerBalance: 250000,
+        isolateAmount: 50000,
+        restartBalance: 200000,
+        targetWalletCum: 135000,
+        recLot: '0.50（GHOST 0.10維持）',
+        purpose: '隔離計 13.5万円（初期元本11.9万円を100%完全回収！）'
+      },
+      {
+        id: 'phase_3',
+        name: 'Phase 3',
+        triggerBalance: 350000,
+        isolateAmount: 50000,
+        restartBalance: 300000,
+        targetWalletCum: 185000,
+        recLot: '0.70',
+        purpose: '完全ノーリスク（恩株）で複利を加速'
+      },
+      {
+        id: 'phase_4',
+        name: 'Phase 4',
+        triggerBalance: 500000,
+        isolateAmount: 100000,
+        restartBalance: 400000,
+        targetWalletCum: 285000,
+        recLot: '0.90',
+        purpose: '隔離計 28.5万円（ウォレットから一部外部出金も検討）'
+      },
+      {
+        id: 'phase_5',
+        name: 'Phase 5',
+        triggerBalance: 700000,
+        isolateAmount: 100000,
+        restartBalance: 600000,
+        targetWalletCum: 385000,
+        recLot: '1.20',
+        purpose: '大台に向けた中盤戦の防波堤構築'
+      },
+      {
+        id: 'phase_6',
+        name: 'Phase 6',
+        triggerBalance: 1000000,
+        isolateAmount: 200000,
+        restartBalance: 800000,
+        targetWalletCum: 585000,
+        recLot: '法人化・口座分散を検討',
+        purpose: '100万円ロードマップ達成'
+      }
+    ];
+
+    const DEFAULT_COCKPIT_CONFIG = {
+      stopSchedules: [],
+      manualStopped: false,
+      warnFloatingLoss: -10000,
+      dangerFloatingLoss: -20000,
+      staleMinutes: 30
+    };
+
     const EA_LINE_COLORS = [
       '#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#4f46e5'
     ];
@@ -1138,10 +1491,13 @@
       transfers: [],
       tags: ['Ghost', 'Raven', 'Storm', 'Phantom', 'Orbit USDJPY', '裁量'],
       themeBg: '#fdfbf7', // Scriptableの appData.themeBg 直接参照にも対応
+      mt5Live: null,      // MT5 EA v2.0 からのリアルタイム生存報告＆含み損益データ
       settings: {
         initialCapital: 100000,
         themeBg: '#fdfbf7',
-        eaRules: JSON.parse(JSON.stringify(DEFAULT_EA_RULES))
+        eaRules: JSON.parse(JSON.stringify(DEFAULT_EA_RULES)),
+        phases: JSON.parse(JSON.stringify(DEFAULT_PHASES)),
+        cockpit: JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG))
       },
       updatedAt: null
     };
@@ -1601,15 +1957,50 @@
       trades.forEach(t => (t.tags || []).forEach(x => { if (x) tagSet.add(x); }));
       rules.forEach(r => { if (r.tagName) tagSet.add(r.tagName); });
 
+      const phases = (Array.isArray(s.phases) && s.phases.length > 0)
+        ? s.phases.map((p, idx) => ({
+            id: p.id || `phase_${idx + 1}`,
+            name: String(p.name || `Phase ${idx + 1}`),
+            triggerBalance: Number(p.triggerBalance || 0),
+            isolateAmount: Number(p.isolateAmount || 0),
+            restartBalance: Number(p.restartBalance || 0),
+            targetWalletCum: Number(p.targetWalletCum || 0),
+            recLot: String(p.recLot || ''),
+            purpose: String(p.purpose || '')
+          }))
+        : JSON.parse(JSON.stringify(DEFAULT_PHASES));
+
+      const rawCockpit = s.cockpit || raw.cockpit || {};
+      const cockpit = {
+        stopSchedules: Array.isArray(rawCockpit.stopSchedules) ? rawCockpit.stopSchedules : [],
+        manualStopped: !!rawCockpit.manualStopped,
+        warnFloatingLoss: Number(rawCockpit.warnFloatingLoss ?? -10000),
+        dangerFloatingLoss: Number(rawCockpit.dangerFloatingLoss ?? -20000),
+        staleMinutes: Math.max(5, Number(rawCockpit.staleMinutes ?? 30))
+      };
+
+      // MT5ライブデータはより新しい方を保持
+      let nextMt5Live = raw.mt5Live || s.mt5Live || null;
+      if (appState.mt5Live && nextMt5Live) {
+        const curTs = Date.parse(appState.mt5Live.updatedAt || '') || 0;
+        const incTs = Date.parse(nextMt5Live.updatedAt || '') || 0;
+        if (curTs > incTs) nextMt5Live = appState.mt5Live;
+      } else if (appState.mt5Live && !nextMt5Live) {
+        nextMt5Live = appState.mt5Live;
+      }
+
       appState = {
         trades,
         transfers,
         tags: [...tagSet],
         themeBg: detectedBg,
+        mt5Live: nextMt5Live,
         settings: {
           initialCapital: Number(s.initialCapital ?? raw.initialCapital ?? 100000) || 100000,
           themeBg: detectedBg,
-          eaRules: rules
+          eaRules: rules,
+          phases,
+          cockpit
         },
         updatedAt: raw.updatedAt || new Date().toISOString()
       };
@@ -1900,7 +2291,7 @@
     window.addEventListener('focus', handleVisibilityAutoPull);
 
     // =========================================================================
-    // 5. 口座残高＆利益率(%) 計算エンジン
+    // 5. 口座残高＆利益率(%) ＆ コックピット4状態・フェーズ自動判定エンジン
     // =========================================================================
     function getBalanceBeforeDate(dateStr) {
       let bal = Number(appState.settings.initialCapital) || 100000;
@@ -1921,618 +2312,281 @@
       return getBalanceBeforeDate('9999-99-99');
     }
 
-    // =========================================================================
-    // 6. v9 コアアップグレード: 3パス横断MT5 EA自動タグ＆マジック復元パーサー
-    // =========================================================================
-    function triggerMT5FilePicker() {
-      const inp = document.getElementById('global-mt5-file-input');
-      inp.value = '';
-      inp.click();
-    }
-
-    function handleDropzoneDragOver(e) {
-      e.preventDefault();
-      document.getElementById('mt5-dropzone').classList.add('dropzone-active');
-    }
-
-    function handleDropzoneDragLeave(e) {
-      e.preventDefault();
-      document.getElementById('mt5-dropzone').classList.remove('dropzone-active');
-    }
-
-    function handleDropzoneDrop(e) {
-      e.preventDefault();
-      document.getElementById('mt5-dropzone').classList.remove('dropzone-active');
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file) processMT5File(file);
-    }
-
-    function handleMT5FileSelect(e) {
-      const file = e.target.files && e.target.files[0];
-      if (file) processMT5File(file);
-    }
-
-    // 文字コード自動判定 (UTF-16LE / UTF-16BE / UTF-8 / Shift-JIS)
-    function decodeBufferAuto(buffer) {
-      const bytes = new Uint8Array(buffer);
-      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
-        return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    function getEffectiveAccountBalance() {
+      const live = appState.mt5Live;
+      if (live && live.balance !== undefined && live.balance !== null && !isNaN(Number(live.balance)) && Number(live.balance) > 0) {
+        return Math.round(Number(live.balance));
       }
-      if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
-        return new TextDecoder('utf-16be').decode(bytes.subarray(2));
-      }
-      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
-        return new TextDecoder('utf-8').decode(bytes.subarray(3));
-      }
-      let zeroCnt = 0;
-      const sampleLen = Math.min(bytes.length, 240);
-      for (let i = 1; i < sampleLen; i += 2) {
-        if (bytes[i] === 0) zeroCnt++;
-      }
-      if (sampleLen > 20 && zeroCnt > sampleLen * 0.3) {
-        return new TextDecoder('utf-16le').decode(bytes);
-      }
-      const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-      if (utf8.includes('\uFFFD')) {
-        try { return new TextDecoder('shift_jis').decode(bytes); } catch (e) {}
-      }
-      return utf8;
+      return Math.round(getCurrentEstimatedBalance());
     }
 
-    function parseMT5Num(val) {
-      if (typeof val === 'number') return isNaN(val) ? 0 : val;
-      if (val === null || val === undefined) return 0;
-      let s = String(val).trim();
-      if (!s) return 0;
-      // MT5注文数量の "0.35 / 0.35" 表記対応
-      if (s.includes('/')) s = s.split('/')[0].trim();
-      s = s.replace(/[\s\u00a0\u3000,¥$€£]/g, '');
-      s = s.replace(/[−ー–—]/g, '-');
-      const n = parseFloat(s);
-      return isNaN(n) ? 0 : n;
+    function getTotalWalletIsolation() {
+      return appState.transfers
+        .filter(tr => tr.type === 'wallet')
+        .reduce((s, tr) => s + Math.abs(Number(tr.amount || 0)), 0);
     }
 
-    function isBlank(v) {
-      return v === null || v === undefined || String(v).trim() === '';
-    }
-
-    function parseMT5DateTime(val) {
-      if (isBlank(val)) return null;
-      if (typeof val === 'number' && val > 25000 && val < 80000) {
-        const utcDays = Math.floor(val - 25569);
-        const frac = val - Math.floor(val);
-        const sec = Math.round(frac * 86400);
-        const dObj = new Date(utcDays * 86400 * 1000);
-        return {
-          y: dObj.getUTCFullYear(),
-          mo: dObj.getUTCMonth() + 1,
-          d: dObj.getUTCDate(),
-          h: Math.floor(sec / 3600) % 24,
-          mi: Math.floor((sec % 3600) / 60),
-          s: sec % 60,
-          normKey: `${dObj.getUTCFullYear()}-${String(dObj.getUTCMonth() + 1).padStart(2, '0')}-${String(dObj.getUTCDate()).padStart(2, '0')} ${String(Math.floor(sec / 3600) % 24).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
-        };
+    function formatShortManYen(val) {
+      const n = Math.round(Number(val) || 0);
+      if (Math.abs(n) >= 10000) {
+        return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}万`;
       }
-      const str = String(val).trim();
-      const m = str.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-      if (!m) return null;
-      const y = parseInt(m[1], 10);
-      const mo = parseInt(m[2], 10);
-      const d = parseInt(m[3], 10);
-      const h = m[4] !== undefined ? parseInt(m[4], 10) : null;
-      const mi = m[5] !== undefined ? parseInt(m[5], 10) : 0;
-      const s = m[6] !== undefined ? parseInt(m[6], 10) : 0;
-      const normKey = h !== null
-        ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')} ${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-        : `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      return { y, mo, d, h, mi, s, normKey };
+      return `¥${n.toLocaleString('ja-JP')}`;
     }
 
-    function isUSDaylightSaving(y, mo, d) {
-      if (mo < 3 || mo > 11) return false;
-      if (mo > 3 && mo < 11) return true;
-      if (mo === 3) {
-        const firstDay = new Date(Date.UTC(y, 2, 1)).getUTCDay();
-        const secondSun = 1 + ((7 - firstDay) % 7) + 7;
-        return d >= secondSun;
-      }
-      const firstDay = new Date(Date.UTC(y, 10, 1)).getUTCDay();
-      const firstSun = 1 + ((7 - firstDay) % 7);
-      return d < firstSun;
+    function formatScheduleShortJST(isoLocalStr) {
+      if (!isoLocalStr || !isoLocalStr.includes('T')) return '-';
+      const [dPart, tPart] = isoLocalStr.split('T');
+      const [y, m, d] = dPart.split('-').map(Number);
+      const dow = ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()];
+      return `${m}/${d}(${dow}) ${tPart.slice(0, 5)}`;
     }
 
-    function computeTradeDateAndJST(dt, dateMode) {
-      if (!dt) return { date: todayStr, time: '', jstHour: null };
-      const mt5Date = `${dt.y}-${String(dt.mo).padStart(2, '0')}-${String(dt.d).padStart(2, '0')}`;
-      if (dt.h === null) return { date: mt5Date, time: '', jstHour: null };
+    // 100万円ロードマップの現在地フェーズ自動判定
+    function evaluatePhaseProgress() {
+      const phases = (appState.settings && Array.isArray(appState.settings.phases) && appState.settings.phases.length > 0)
+        ? appState.settings.phases
+        : DEFAULT_PHASES;
+      const balance = getEffectiveAccountBalance();
+      const walletCum = getTotalWalletIsolation();
+      const initCap = Number(appState.settings.initialCapital) || 100000;
 
-      const mt5Time = `${String(dt.h).padStart(2, '0')}:${String(dt.mi).padStart(2, '0')}:${String(dt.s).padStart(2, '0')}`;
-      const offset = isUSDaylightSaving(dt.y, dt.mo, dt.d) ? 6 : 7;
-      const jstObj = new Date(Date.UTC(dt.y, dt.mo - 1, dt.d, dt.h + offset, dt.mi, dt.s));
-      const jstDate = `${jstObj.getUTCFullYear()}-${String(jstObj.getUTCMonth() + 1).padStart(2, '0')}-${String(jstObj.getUTCDate()).padStart(2, '0')}`;
-      const jstHour = jstObj.getUTCHours();
-      const jstTime = `${String(jstHour).padStart(2, '0')}:${String(jstObj.getUTCMinutes()).padStart(2, '0')}:${String(jstObj.getUTCSeconds()).padStart(2, '0')}`;
+      let activeIdx = phases.findIndex(p => walletCum < (Number(p.targetWalletCum || 0) - 500));
+      const allCleared = activeIdx === -1;
+      if (allCleared) activeIdx = phases.length - 1;
 
-      if (dateMode === 'jst') {
-        return { date: jstDate, time: jstTime, jstHour };
-      }
-      return { date: mt5Date, time: mt5Time, jstHour };
-    }
-
-    // 入出金・ボーナス・資金移動コメント判定（15K Deposit Bonus / 仮想通貨(M2P) 等を厳密検知）
-    function isFundingOrBonusComment(rawComment) {
-      if (!rawComment) return false;
-      const s = String(rawComment).trim();
-      return /(deposit\s*bonus|15k\s*deposit|仮想通貨|m2p|initial\s*deposit|withdrawal|入金|出金|ボーナス|クレジット|credit|internal\s*transfer)/i.test(s);
-    }
-
-    // MT5システムサフィックスを除去して純粋なEA名を抽出
-    function cleanEAComment(rawComment) {
-      if (!rawComment) return '';
-      let s = String(rawComment).trim();
-      if (!s) return '';
-      if (isFundingOrBonusComment(s)) return '';
-
-      // [tp 2650.00], [sl 2640.00], [so ...], (tp), (sl), from #1234, to #1234 等を除去
-      s = s.replace(/\s*\[(tp|sl|so|stop\s*out)[^\]]*\]/gi, '').trim();
-      s = s.replace(/\s*\((tp|sl|so)[^)]*\)/gi, '').trim();
-      s = s.replace(/\b(from|to)\s*#\d+/gi, '').trim();
-      s = s.replace(/\s+(tp|sl|so)\s*[\d.\-%]*$/i, '').trim();
-      s = s.replace(/^#/, '').trim();
-
-      if (!s) return '';
-      if (/^(tp|sl|so|close|closed|cancelled|canceled|expired|deleted|market|balance|credit|deposit|withdrawal|bonus|zeroing)$/i.test(s)) {
-        return '';
-      }
-      // 数字やUUID断片のみの場合は除外
-      if (/^[\d.\-]+$/.test(s)) return '';
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(s)) return '';
-      return s;
-    }
-
-    function normalizeMagicStr(rawMagic) {
-      if (rawMagic === null || rawMagic === undefined) return '';
-      const s = String(rawMagic).replace(/[\s\u00a0,]/g, '').trim();
-      if (!s || s === '0' || s === '-') return '';
-      if (/^\d+$/.test(s)) return s;
-      return '';
-    }
-
-    // 設定された eaRules に基づき EAタグを解決
-    function matchCustomEaRules(magic, cleanedComment, rawComment) {
-      const rules = (appState.settings && Array.isArray(appState.settings.eaRules)) ? appState.settings.eaRules : [];
-      const mStr = String(magic || '').trim();
-      const cStr = String(cleanedComment || rawComment || '').trim();
-
-      for (const r of rules) {
-        if (!r || !r.pattern || !r.tagName) continue;
-        const pat = String(r.pattern).trim();
-        if (r.matchType === 'magicExact' && mStr && mStr === pat) return r.tagName.trim();
-        if (r.matchType === 'magicPrefix' && mStr && mStr.startsWith(pat)) return r.tagName.trim();
-        if (r.matchType === 'comment' && cStr && cStr.toLowerCase().includes(pat.toLowerCase())) return r.tagName.trim();
-      }
-      return '';
-    }
-
-    // 【重要】HTMLの <td class="hidden">（MT5がポジション表内に隠しているマジック・コメント列）も含めて完全抽出するパーサー
-    function htmlToGridWithHidden(htmlText) {
-      const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-      const rows = [];
-      doc.querySelectorAll('tr').forEach(tr => {
-        const cells = [];
-        tr.querySelectorAll('th, td').forEach(td => {
-          const text = (td.textContent || '').replace(/\u00a0/g, ' ').trim();
-          const colspan = parseInt(td.getAttribute('colspan') || '1', 10) || 1;
-          cells.push(text);
-          for (let k = 1; k < colspan; k++) cells.push('');
-        });
-        if (cells.some(c => c !== '')) rows.push(cells);
-      });
-      return rows;
-    }
-
-    function csvToGrid(text) {
-      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim() !== '');
-      if (lines.length === 0) return [];
-      const sample = lines.slice(0, 15).join('\n');
-      const tabCnt = (sample.match(/\t/g) || []).length;
-      const semiCnt = (sample.match(/;/g) || []).length;
-      const commaCnt = (sample.match(/,/g) || []).length;
-      const delim = (tabCnt >= commaCnt && tabCnt > 0) ? '\t' : (semiCnt > commaCnt ? ';' : ',');
-
-      return lines.map(line => {
-        const row = [];
-        let cur = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-            else inQuotes = !inQuotes;
-          } else if (ch === delim && !inQuotes) {
-            row.push(cur.trim());
-            cur = '';
-          } else {
-            cur += ch;
-          }
-        }
-        row.push(cur.trim());
-        return row;
-      });
-    }
-
-    function detectMT5Section(row) {
-      const nonEmpty = row.map(c => String(c || '').trim()).filter(Boolean);
-      if (nonEmpty.length === 0 || nonEmpty.length > 2) return null;
-      const joined = nonEmpty.join(' ').toLowerCase();
-      if (/^(ポジション|positions)$/.test(joined)) return 'positions';
-      if (/^(注文|orders)$/.test(joined)) return 'orders';
-      if (/^(約定|deals)$/.test(joined)) return 'deals';
-      if (/^(オープンポジション|open\s*positions|アクティブな注文|working\s*orders|結果|results|概要|summary|銘柄別)/.test(joined)) return 'other';
-      return null;
-    }
-
-    function mapMT5HeaderRow(row) {
-      const cols = row.map(c => String(c || '').trim().toLowerCase());
-      const map = {
-        timeIndices: [],
-        positionIdx: -1,
-        orderIdx: -1,
-        dealIdx: -1,
-        symbolIdx: -1,
-        typeIdx: -1,
-        directionIdx: -1,
-        volumeIdx: -1,
-        commissionIdx: -1,
-        swapIdx: -1,
-        profitIdx: -1,
-        magicIdx: -1,
-        commentIdx: -1
-      };
-
-      cols.forEach((c, idx) => {
-        if (!c) return;
-        if (c === '時間' || c === 'time' || c === '日時' || c === 'date' || c === '約定時間' || c === '決済時間' || c === '注文時間' || c === 'open time' || c === 'close time') {
-          map.timeIndices.push(idx);
-        } else if (c === 'ポジション' || c === 'position' || c === 'position id') {
-          map.positionIdx = idx;
-        } else if (c === '注文' || c === 'order') {
-          map.orderIdx = idx;
-        } else if (c === '約定' || c === 'deal' || c === 'チケット' || c === 'ticket') {
-          map.dealIdx = idx;
-        } else if (c === '銘柄' || c === 'symbol' || c === '通貨ペア' || c === 'pair') {
-          map.symbolIdx = idx;
-        } else if (c === 'タイプ' || c === 'type' || c === '種別' || c === '売買') {
-          map.typeIdx = idx;
-        } else if (c === '方向' || c === '向き' || c === 'direction' || c === 'entry') {
-          map.directionIdx = idx;
-        } else if (c === '数量' || c === 'volume' || c === 'ロット' || c === 'lot' || c === 'lots') {
-          map.volumeIdx = idx;
-        } else if (c === '手数料' || c === 'commission' || c === 'fee') {
-          map.commissionIdx = idx;
-        } else if (c === 'スワップ' || c === 'swap') {
-          map.swapIdx = idx;
-        } else if (c === '損益' || c === '利益' || c === 'profit' || c === 'pnl') {
-          map.profitIdx = idx;
-        } else if (c === 'マジック' || c === 'magic' || c === 'magic number' || c === 'ea' || c === 'エキスパート') {
-          map.magicIdx = idx;
-        } else if (c === 'コメント' || c === 'comment' || c === 'メモ') {
-          map.commentIdx = idx;
-        }
-      });
-
-      const valid = map.timeIndices.length > 0 && (map.profitIdx !== -1 || map.symbolIdx !== -1 || map.typeIdx !== -1 || map.orderIdx !== -1);
-      return valid ? map : null;
-    }
-
-    // 3パス横断解析メイン関数
-    function parseMT5GridV9(rows, formatTag) {
-      const sections = {
-        positions: { header: null, rows: [] },
-        orders:    { header: null, rows: [] },
-        deals:     { header: null, rows: [] }
-      };
-
-      let currentSec = null;
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        const secHit = detectMT5Section(row);
-        if (secHit) {
-          currentSec = secHit;
-          continue;
-        }
-        if (currentSec && sections[currentSec]) {
-          if (!sections[currentSec].header) {
-            const hMap = mapMT5HeaderRow(row);
-            if (hMap) {
-              sections[currentSec].header = hMap;
-              continue;
-            }
-          } else {
-            const firstNonEmpty = String(row.find(c => !isBlank(c)) || '').trim().toLowerCase();
-            if (/^(total|合計|総計|summary|結果|残高合計)/.test(firstNonEmpty)) continue;
-            sections[currentSec].rows.push(row);
-          }
-        }
-      }
-
-      // セクション見出しがない単一CSV/Excelシートの場合は自動分類
-      if (!sections.positions.header && !sections.deals.header && !sections.orders.header) {
-        for (let i = 0; i < Math.min(rows.length, 30); i++) {
-          const m = mapMT5HeaderRow(rows[i]);
-          if (m && m.profitIdx !== -1) {
-            if (m.directionIdx !== -1) {
-              sections.deals.header = m;
-              sections.deals.rows = rows.slice(i + 1);
-            } else {
-              sections.positions.header = m;
-              sections.positions.rows = rows.slice(i + 1);
-            }
-            break;
-          }
-        }
-      }
-
-      // =====================================================================
-      // Pass 1: 全テーブル（Orders / Deals / Positions）を横断スキャンしメタデータ辞書を構築
-      // =====================================================================
-      const idToMeta = {};        // Ticket/Order/Position ID -> { eaComment, magic }
-      const timeSymToMeta = {};   // `${openTime}_${symbol}` -> { eaComment, magic }
-      const magicToEaName = {};   // ファイル内自動学習: "91010504" -> "Raven"
-
-      function mergeMeta(mapObj, key, eaComment, magic) {
-        if (!key) return;
-        if (!mapObj[key]) mapObj[key] = { eaComment: '', magic: '' };
-        if (eaComment && !mapObj[key].eaComment) mapObj[key].eaComment = eaComment;
-        if (magic && !mapObj[key].magic) mapObj[key].magic = magic;
-      }
-
-      function scanSectionForMetadata(secObj) {
-        if (!secObj.header) return;
-        const h = secObj.header;
-        secObj.rows.forEach(r => {
-          const rawCmt = h.commentIdx !== -1 ? String(r[h.commentIdx] || '').trim() : '';
-          const eaCmt = cleanEAComment(rawCmt);
-          const magic = h.magicIdx !== -1 ? normalizeMagicStr(r[h.magicIdx]) : '';
-          const sym = h.symbolIdx !== -1 ? String(r[h.symbolIdx] || '').trim().toUpperCase() : '';
-          const dtOpen = h.timeIndices.length > 0 ? parseMT5DateTime(r[h.timeIndices[0]]) : null;
-
-          // 同一行にマジックと有効EAコメントが両方あればファイル内自動学習
-          if (magic && eaCmt && !magicToEaName[magic]) {
-            magicToEaName[magic] = eaCmt;
-          }
-
-          const ids = [];
-          if (h.positionIdx !== -1 && !isBlank(r[h.positionIdx])) ids.push(String(r[h.positionIdx]).trim());
-          if (h.orderIdx !== -1 && !isBlank(r[h.orderIdx])) ids.push(String(r[h.orderIdx]).trim());
-          if (h.dealIdx !== -1 && !isBlank(r[h.dealIdx])) ids.push(String(r[h.dealIdx]).trim());
-
-          ids.forEach(id => mergeMeta(idToMeta, id, eaCmt, magic));
-          if (dtOpen && sym) {
-            mergeMeta(timeSymToMeta, `${dtOpen.normKey}_${sym}`, eaCmt, magic);
-          }
-        });
-      }
-
-      // Orders -> Deals -> Positions の順でスキャン（エントリー時のオリジナルEAコメントを最優先で保持）
-      scanSectionForMetadata(sections.orders);
-      scanSectionForMetadata(sections.deals);
-      scanSectionForMetadata(sections.positions);
-
-      // =====================================================================
-      // Pass 2: 確定決済トレードのみを厳密抽出（非取引行・ボーナス行・0円in行を除外）
-      // =====================================================================
-      const rawClosedTrades = [];
-      let excludedNonTradeCount = 0;
-      let detectLabel = formatTag;
-      const NON_TRADE_TYPES = /^(balance|credit|bonus|deposit|withdrawal|charge|correction|tax|dividend|残高|クレジット|ボーナス|入金|出金)$/i;
-
-      if (sections.positions.header && sections.positions.rows.length > 0) {
-        detectLabel = `${formatTag} / ポジション表＋注文・約定表クロス照合`;
-        const h = sections.positions.header;
-        const hasTwoTimes = h.timeIndices.length >= 2;
-        const openIdx = h.timeIndices[0];
-        const closeIdx = hasTwoTimes ? h.timeIndices[1] : h.timeIndices[0];
-
-        sections.positions.rows.forEach(r => {
-          const typeStr = h.typeIdx !== -1 ? String(r[h.typeIdx] || '').trim() : '';
-          const rawCmt = h.commentIdx !== -1 ? String(r[h.commentIdx] || '').trim() : '';
-          const magicOwn = h.magicIdx !== -1 ? normalizeMagicStr(r[h.magicIdx]) : '';
-
-          if (NON_TRADE_TYPES.test(typeStr) || (!magicOwn && isFundingOrBonusComment(rawCmt))) {
-            excludedNonTradeCount++;
-            return;
-          }
-          if (typeStr && !/^(buy|sell|買い|売り)/i.test(typeStr)) return;
-
-          // 未決済ポジション除外
-          if (hasTwoTimes && isBlank(r[closeIdx])) return;
-          if (h.profitIdx !== -1 && isBlank(r[h.profitIdx])) return;
-
-          const dtClose = parseMT5DateTime(r[closeIdx]);
-          if (!dtClose) return;
-          const dtOpen = parseMT5DateTime(r[openIdx]);
-
-          const posId = String((h.positionIdx !== -1 ? r[h.positionIdx] : (h.orderIdx !== -1 ? r[h.orderIdx] : (h.dealIdx !== -1 ? r[h.dealIdx] : ''))) || '').trim();
-          const symbol = h.symbolIdx !== -1 ? String(r[h.symbolIdx] || '').trim() : '';
-          const lot = h.volumeIdx !== -1 ? parseMT5Num(r[h.volumeIdx]) : 0;
-          const commission = h.commissionIdx !== -1 ? parseMT5Num(r[h.commissionIdx]) : 0;
-          const swap = h.swapIdx !== -1 ? parseMT5Num(r[h.swapIdx]) : 0;
-          const profit = h.profitIdx !== -1 ? parseMT5Num(r[h.profitIdx]) : 0;
-
-          rawClosedTrades.push({
-            ticketId: posId,
-            lookupId: posId,
-            dtOpen,
-            dtClose,
-            symbol,
-            lot,
-            profit,
-            commission,
-            swap,
-            ownMagic: magicOwn,
-            rawComment: rawCmt
-          });
-        });
-      } else if (sections.deals.header && sections.deals.rows.length > 0) {
-        detectLabel = `${formatTag} / 約定(Deals)表 決済(out)行のみ厳密抽出`;
-        const h = sections.deals.header;
-        const timeIdx = h.timeIndices[h.timeIndices.length - 1];
-
-        sections.deals.rows.forEach(r => {
-          const dtClose = parseMT5DateTime(r[timeIdx]);
-          if (!dtClose) return;
-
-          const typeStr = h.typeIdx !== -1 ? String(r[h.typeIdx] || '').trim() : '';
-          const dirStr = h.directionIdx !== -1 ? String(r[h.directionIdx] || '').trim().toLowerCase() : '';
-          const rawCmt = h.commentIdx !== -1 ? String(r[h.commentIdx] || '').trim() : '';
-          const magicOwn = h.magicIdx !== -1 ? normalizeMagicStr(r[h.magicIdx]) : '';
-          const symbol = h.symbolIdx !== -1 ? String(r[h.symbolIdx] || '').trim() : '';
-
-          // 入出金・ボーナス・残高行（15K Deposit Bonus / 仮想通貨(M2P)等）を確実にカウント＆除外
-          if (
-            NON_TRADE_TYPES.test(typeStr) ||
-            (!symbol && !magicOwn) ||
-            (!magicOwn && isFundingOrBonusComment(rawCmt))
-          ) {
-            excludedNonTradeCount++;
-            return;
-          }
-          if (typeStr && !/^(buy|sell|買い|売り)/i.test(typeStr)) {
-            excludedNonTradeCount++;
-            return;
-          }
-
-          // Direction列がある場合は out / in/out 以外のエントリー行(in)を完全除外
-          if (h.directionIdx !== -1 && !/(out|決済)/.test(dirStr)) {
-            return;
-          }
-
-          const commission = h.commissionIdx !== -1 ? parseMT5Num(r[h.commissionIdx]) : 0;
-          const swap = h.swapIdx !== -1 ? parseMT5Num(r[h.swapIdx]) : 0;
-          const profit = h.profitIdx !== -1 ? parseMT5Num(r[h.profitIdx]) : 0;
-
-          if (!dirStr && profit === 0 && commission === 0 && swap === 0) return;
-
-          const posId = String((h.positionIdx !== -1 && !isBlank(r[h.positionIdx])) ? r[h.positionIdx] : (h.orderIdx !== -1 ? r[h.orderIdx] : '') || '').trim();
-          const dealId = String((h.dealIdx !== -1 ? r[h.dealIdx] : posId) || '').trim();
-          const lot = h.volumeIdx !== -1 ? parseMT5Num(r[h.volumeIdx]) : 0;
-
-          rawClosedTrades.push({
-            ticketId: dealId || posId,
-            lookupId: posId || dealId,
-            dtOpen: null,
-            dtClose,
-            symbol,
-            lot,
-            profit,
-            commission,
-            swap,
-            ownMagic: magicOwn,
-            rawComment: rawCmt
-          });
-        });
-      }
-
-      // =====================================================================
-      // Pass 3: 全決済トレードに対して マジックナンバー ＆ EAタグ を完全解決
-      // =====================================================================
-      const resolvedItems = rawClosedTrades.map(item => {
-        const idMeta = item.lookupId ? idToMeta[item.lookupId] : null;
-        const tsKey = (item.dtOpen && item.symbol) ? `${item.dtOpen.normKey}_${item.symbol.toUpperCase()}` : null;
-        const tsMeta = tsKey ? timeSymToMeta[tsKey] : null;
-
-        // マジックナンバー復元
-        const magic = item.ownMagic
-          || (idMeta && idMeta.magic)
-          || (tsMeta && tsMeta.magic)
-          || '';
-
-        // クリーンEAコメント復元（決済行が [tp]/[sl] でもエントリー行から復元）
-        const ownClean = cleanEAComment(item.rawComment);
-        const recoveredComment = ownClean
-          || (idMeta && idMeta.eaComment)
-          || (tsMeta && tsMeta.eaComment)
-          || '';
-
-        // 優先順位: 1. カスタム変換ルール -> 2. 自身/復元EAコメント -> 3. ファイル内マジック学習 -> 4. Magic_番号
-        let eaTag = matchCustomEaRules(magic, recoveredComment, item.rawComment);
-        if (!eaTag && recoveredComment) eaTag = recoveredComment;
-        if (!eaTag && magic && magicToEaName[magic]) eaTag = magicToEaName[magic];
-        if (!eaTag && magic) eaTag = `Magic_${magic}`;
-
-        return {
-          ...item,
-          magic,
-          eaTag
-        };
-      });
+      const currentPhase = phases[activeIdx];
+      const prevRestart = activeIdx > 0
+        ? Number(phases[activeIdx - 1].restartBalance || initCap)
+        : initCap;
+      const targetBal = Number(currentPhase.triggerBalance || 250000);
+      const remainToTrigger = Math.max(0, targetBal - balance);
+      const span = Math.max(1, targetBal - prevRestart);
+      const pct = allCleared
+        ? 100
+        : Math.min(100, Math.max(0, ((balance - prevRestart) / span) * 100));
+      const reachedTrigger = !allCleared && balance >= targetBal;
 
       return {
-        detectLabel,
-        excludedCount: excludedNonTradeCount,
-        learnedMagicRules: magicToEaName,
-        items: resolvedItems
+        phases,
+        activeIdx,
+        currentPhase,
+        balance,
+        walletCum,
+        prevRestart,
+        targetBal,
+        remainToTrigger,
+        pct,
+        reachedTrigger,
+        allCleared
       };
     }
 
-    async function processMT5File(file) {
-      try {
-        const name = file.name || 'mt5_report';
-        const ext = name.split('.').pop().toLowerCase();
-        const buffer = await file.arrayBuffer();
-        let grid = [];
-        let formatTag = 'CSV';
+    // 4段階の稼働ステータス ＆ 死活監視 評価
+    function evaluateCockpitStatus() {
+      const now = new Date();
+      const cockpit = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const live = appState.mt5Live || null;
 
-        if (ext === 'xlsx' || ext === 'xls') {
-          if (typeof XLSX === 'undefined') {
-            showToast('Excel解析ライブラリが読み込まれていません', 'error');
-            return;
-          }
-          const wb = XLSX.read(buffer, { type: 'array', raw: false });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          grid = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
-          formatTag = 'Excel (.xlsx)';
-        } else if (ext === 'html' || ext === 'htm') {
-          const text = decodeBufferAuto(buffer);
-          grid = htmlToGridWithHidden(text);
-          formatTag = 'HTMLレポート';
+      const hasLive = !!(live && live.updatedAt);
+      const liveTs = hasLive ? Date.parse(live.updatedAt) : 0;
+      const elapsedMin = hasLive && liveTs > 0 ? Math.max(0, Math.floor((now.getTime() - liveTs) / 60000)) : null;
+
+      // 週末クローズ判定（土曜 07:00 JST 〜 月曜 06:55 JST）
+      const dow = now.getDay();
+      const hr = now.getHours();
+      const isWeekendClosed = (dow === 6 && hr >= 7) || (dow === 0) || (dow === 1 && hr < 7);
+      const staleLimit = Number(cockpit.staleMinutes || 30);
+      const isStale = hasLive ? (!isWeekendClosed && elapsedMin >= staleLimit) : false;
+
+      const openPositions = hasLive ? Number(live.openPositions || 0) : 0;
+      const floatingPnl = hasLive ? Math.round(Number(live.floatingPnl || 0)) : 0;
+      const mt5AlgoOn = hasLive ? (live.algoEnabled !== false) : !cockpit.manualStopped;
+      const isStoppedSafe = cockpit.manualStopped || (hasLive && !mt5AlgoOn && openPositions === 0);
+
+      // 有効な停止予定（再開時刻を過ぎていないものを時刻順ソート）
+      const activeSchedules = (cockpit.stopSchedules || [])
+        .filter(s => {
+          if (!s || !s.stopAt || s.completed) return false;
+          const stopMs = new Date(s.stopAt).getTime();
+          const resumeMs = s.resumeAt ? new Date(s.resumeAt).getTime() : (stopMs + 16 * 3600 * 1000);
+          return now.getTime() <= resumeMs;
+        })
+        .sort((a, b) => a.stopAt.localeCompare(b.stopAt));
+
+      const nextSched = activeSchedules[0] || null;
+      let stateKey = 'normal'; // 'normal' | 'warning_today' | 'overdue_danger' | 'stopped_safe'
+      let badgeLabel = '🟢 通常稼働';
+      let headlineText = nextSched
+        ? `⚠️ 次回停止: ${formatScheduleShortJST(nextSched.stopAt)}${nextSched.reason ? ` (${nextSched.reason})` : ''}`
+        : '停止予定なし（通常監視中）';
+
+      if (nextSched) {
+        const stopDateObj = new Date(nextSched.stopAt);
+        const stopYmd = nextSched.stopAt.slice(0, 10);
+        const nowYmd = formatDateYMD(now);
+        const isPastStop = now.getTime() >= stopDateObj.getTime();
+        const isSameDayWarningWindow = (stopYmd === nowYmd) && (now.getHours() >= 6) && !isPastStop;
+
+        if (isStoppedSafe) {
+          stateKey = 'stopped_safe';
+          badgeLabel = '🛡️ 停止完了';
+          headlineText = `ノーポジ安全圏｜${nextSched.reason || '停止予定'}クリア`;
+        } else if (isPastStop && (mt5AlgoOn || openPositions > 0)) {
+          stateKey = 'overdue_danger';
+          badgeLabel = '🚨 停止超過！';
+          headlineText = `至急MT5をOFF！${openPositions > 0 ? ` (残${openPositions}pos)` : ''}${nextSched.reason ? ` [${nextSched.reason}]` : ''}`;
+        } else if (isSameDayWarningWindow) {
+          stateKey = 'warning_today';
+          badgeLabel = '⚠️ 本日停止日';
+          headlineText = `本日 ${nextSched.stopAt.slice(11, 16)}停止${nextSched.reason ? `（${nextSched.reason}）` : ''}`;
+        }
+      } else if (isStoppedSafe) {
+        stateKey = 'stopped_safe';
+        badgeLabel = '🛡️ 停止完了';
+        headlineText = 'MT5停止中（ノーポジ安全圏）';
+      } else if (hasLive && !mt5AlgoOn && openPositions > 0) {
+        stateKey = 'warning_today';
+        badgeLabel = '⚠️ 残ポジ注意';
+        headlineText = `EA停止済・保有ポジ残り ${openPositions} pos`;
+      }
+
+      return {
+        stateKey,
+        badgeLabel,
+        headlineText,
+        nextSched,
+        hasLive,
+        elapsedMin,
+        isWeekendClosed,
+        isStale,
+        staleLimit,
+        openPositions,
+        floatingPnl,
+        mt5AlgoOn,
+        cockpit
+      };
+    }
+
+    function renderCockpitPanel() {
+      const card = document.getElementById('cockpit-main-card');
+      if (!card) return;
+
+      const st = evaluateCockpitStatus();
+      const ph = evaluatePhaseProgress();
+
+      // 4段階ステータス別のヘッダー＆ボーダー配色
+      const topBar = document.getElementById('cockpit-top-bar');
+      const badge = document.getElementById('cockpit-state-badge');
+      const schedTxt = document.getElementById('cockpit-schedule-text');
+
+      if (st.stateKey === 'overdue_danger') {
+        card.style.borderColor = '#dc2626';
+        topBar.style.cssText = 'background: linear-gradient(90deg, #991b1b, #dc2626); color: #ffffff; border-color: rgba(255,255,255,0.2);';
+        badge.style.cssText = 'background-color: #ffffff; color: #b91c1c;';
+      } else if (st.stateKey === 'warning_today') {
+        card.style.borderColor = '#d97706';
+        topBar.style.cssText = 'background: linear-gradient(90deg, #fef3c7, #fde68a); color: #78350f; border-color: rgba(217,119,6,0.3);';
+        badge.style.cssText = 'background-color: #d97706; color: #ffffff;';
+      } else if (st.stateKey === 'stopped_safe') {
+        card.style.borderColor = '#0284c7';
+        topBar.style.cssText = 'background: linear-gradient(90deg, #e0f2fe, #bae6fd); color: #0c4a6e; border-color: rgba(2,132,199,0.28);';
+        badge.style.cssText = 'background-color: #0284c7; color: #ffffff;';
+      } else {
+        card.style.borderColor = 'var(--card-border)';
+        topBar.style.cssText = 'background-color: var(--card-sub); color: var(--text-main); border-color: var(--card-border);';
+        badge.style.cssText = 'background-color: var(--accent); color: var(--accent-fg);';
+      }
+
+      badge.textContent = st.badgeLabel;
+      schedTxt.textContent = st.headlineText;
+
+      // 今日・今月の確定損益（前日残高比%）
+      const nowObj = new Date();
+      const curYmd = formatDateYMD(nowObj);
+      const curYm = curYmd.slice(0, 7);
+      // MT5サーバー日付基準の最新営業日も考慮（MT5のserverDateがあれば優先）
+      const activeTodayDate = (appState.mt5Live && appState.mt5Live.serverDate) ? appState.mt5Live.serverDate : curYmd;
+      const todayPnl = appState.trades
+        .filter(t => t.date === activeTodayDate)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const monthPnl = appState.trades
+        .filter(t => (t.date || '').startsWith(curYm))
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const prevDayBal = Math.max(1, ph.balance - todayPnl);
+      const todayPct = (todayPnl / prevDayBal) * 100;
+
+      const todayPnlEl = document.getElementById('cockpit-today-pnl');
+      todayPnlEl.textContent = formatYen(todayPnl);
+      todayPnlEl.className = `text-base sm:text-lg font-extrabold ${todayPnl > 0 ? 't-profit' : todayPnl < 0 ? 't-loss' : 't-text'}`;
+
+      const todayPctEl = document.getElementById('cockpit-today-pct');
+      todayPctEl.textContent = `(${todayPct >= 0 ? '+' : ''}${todayPct.toFixed(1)}%)`;
+      todayPctEl.className = `text-xs font-extrabold ml-1 ${todayPct > 0 ? 't-profit' : todayPct < 0 ? 't-loss' : 't-subtxt'}`;
+
+      const monthPnlEl = document.getElementById('cockpit-month-pnl');
+      monthPnlEl.textContent = formatYen(monthPnl);
+      monthPnlEl.className = `text-sm sm:text-base font-extrabold ${monthPnl > 0 ? 't-profit' : monthPnl < 0 ? 't-loss' : 't-text'}`;
+
+      // 含み損益 ＆ 保有ポジ数（閾値に応じた警戒色変化）
+      const flEl = document.getElementById('cockpit-floating-pnl');
+      const posEl = document.getElementById('cockpit-open-pos');
+      if (!st.hasLive) {
+        flEl.textContent = '未受信';
+        flEl.className = 'text-sm sm:text-base font-bold t-muted';
+        posEl.textContent = '- pos';
+      } else {
+        flEl.textContent = formatYen(st.floatingPnl);
+        if (st.floatingPnl <= Number(st.cockpit.dangerFloatingLoss || -20000)) {
+          flEl.className = 'text-base sm:text-lg font-extrabold';
+          flEl.style.color = '#dc2626';
+        } else if (st.floatingPnl <= Number(st.cockpit.warnFloatingLoss || -10000)) {
+          flEl.className = 'text-base sm:text-lg font-extrabold';
+          flEl.style.color = '#d97706';
         } else {
-          const text = decodeBufferAuto(buffer);
-          if (/<table[\s>]/i.test(text) && /<tr[\s>]/i.test(text)) {
-            grid = htmlToGridWithHidden(text);
-            formatTag = 'HTMLレポート';
-          } else {
-            grid = csvToGrid(text);
-            formatTag = 'CSV';
-          }
+          flEl.style.color = '';
+          flEl.className = `text-base sm:text-lg font-extrabold ${st.floatingPnl > 0 ? 't-profit' : st.floatingPnl < 0 ? 't-loss' : 't-text'}`;
         }
+        posEl.textContent = `${st.openPositions} pos`;
+      }
 
-        const parsed = parseMT5GridV9(grid, formatTag);
-        if (!parsed.items || parsed.items.length === 0) {
-          showToast('有効な決済トレード行が見つかりませんでした', 'error');
-          return;
-        }
+      // 残高 ＆ ウォレット隔離累計
+      document.getElementById('cockpit-balance-val').textContent = formatYen(ph.balance, false);
+      document.getElementById('cockpit-wallet-val').textContent = `(隔 ${formatShortManYen(ph.walletCum)})`;
 
-        mt5PreviewState = {
-          fileName: name,
-          detectLabel: parsed.detectLabel,
-          excludedCount: parsed.excludedCount,
-          learnedMagicRules: parsed.learnedMagicRules || {},
-          rawItems: parsed.items.map(it => ({ ...it, checked: true, isDuplicate: false })),
-          dateMode: 'mt5',
-          includeFees: true
-        };
+      // 下段：フェーズ進捗 ＆ 死活監視
+      document.getElementById('cockpit-phase-badge').textContent = ph.currentPhase.name;
+      const targetTxtEl = document.getElementById('cockpit-phase-target-text');
+      if (ph.allCleared) {
+        targetTxtEl.textContent = '🏆 全フェーズ（100万円ロードマップ）達成済！';
+        targetTxtEl.className = 'font-extrabold t-profit truncate';
+      } else if (ph.reachedTrigger) {
+        targetTxtEl.textContent = `🎉 到達！${formatShortManYen(ph.currentPhase.isolateAmount)}をウォレット隔離してください`;
+        targetTxtEl.className = 'font-extrabold t-profit truncate';
+      } else {
+        targetTxtEl.textContent = `次回隔離(${formatShortManYen(ph.targetBal)})まで あと${formatYen(ph.remainToTrigger, false)}`;
+        targetTxtEl.className = 'font-extrabold t-text truncate';
+      }
 
-        document.getElementById('mt5-opt-date-mode').value = 'mt5';
-        document.getElementById('mt5-opt-include-fees').checked = true;
-        document.getElementById('mt5-prev-detect-info').textContent = `${parsed.detectLabel}（${name}）`;
+      document.getElementById('cockpit-phase-bar').style.width = `${ph.pct.toFixed(1)}%`;
+      document.getElementById('cockpit-phase-action-sub').textContent =
+        `${formatShortManYen(ph.currentPhase.isolateAmount)}隔離 → ${formatShortManYen(ph.currentPhase.restartBalance)}で再開 ｜ 目安Lot: ${ph.currentPhase.recLot || '-'}`;
+      document.getElementById('cockpit-phase-purpose-sub').textContent = ph.currentPhase.purpose || '';
 
-        recalcMT5Preview(true);
-        document.getElementById('mt5-preview-modal').classList.remove('hidden');
-      } catch (err) {
-        console.error(err);
-        showToast(`MT5ファイルの解析に失敗しました: ${err.message}`, 'error');
+      const hbEl = document.getElementById('cockpit-heartbeat-text');
+      if (!st.hasLive) {
+        hbEl.textContent = '📡 MT5 EA v2.0 未接続（設定タブ参照）';
+        hbEl.className = 'text-[11px] font-bold t-muted shrink-0 hover:underline';
+      } else if (st.isStale) {
+        hbEl.textContent = `⚠️ 通信確認 (${st.elapsedMin}分前)`;
+        hbEl.className = 'text-[11px] font-extrabold t-loss shrink-0 hover:underline';
+      } else if (st.isWeekendClosed && st.elapsedMin > 60) {
+        hbEl.textContent = `🌙 週末休場 (最終 ${Math.floor(st.elapsedMin / 60)}時間前)`;
+        hbEl.className = 'text-[11px] font-bold t-subtxt shrink-0 hover:underline';
+      } else {
+        hbEl.textContent = `🔄 ${st.elapsedMin === 0 ? 'たった今' : `${st.elapsedMin}分前`}`;
+        hbEl.className = 'text-[11px] font-extrabold t-profit shrink-0 hover:underline';
       }
     }
 
@@ -2988,6 +3042,7 @@
       }
 
       document.getElementById('calendar-grid').innerHTML = html;
+      renderCockpitPanel();
       renderSelectedDayPreview();
     }
 
@@ -4416,6 +4471,14 @@
       document.getElementById('gas-url-input').value = cloudConfig.gasUrl || '';
       document.getElementById('gas-key-input').value = cloudConfig.secretKey || '';
       document.getElementById('settings-initial-capital').value = appState.settings.initialCapital || 100000;
+      const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const warnInp = document.getElementById('cockpit-warn-dd-input');
+      const dngInp = document.getElementById('cockpit-danger-dd-input');
+      const stlInp = document.getElementById('cockpit-stale-min-input');
+      if (warnInp) warnInp.value = ck.warnFloatingLoss ?? -10000;
+      if (dngInp) dngInp.value = ck.dangerFloatingLoss ?? -20000;
+      if (stlInp) stlInp.value = ck.staleMinutes ?? 30;
+      renderIntegrationCodeBoxes();
       renderThemePresets();
 
       const undoBox = document.getElementById('undo-import-box');
@@ -4628,7 +4691,797 @@
     }
 
     // =========================================================================
-    // 13. 全体再描画 ＆ 初期化処理
+    // 13. コックピット管理モーダル（停止予定登録・100万円フェーズ表・連携コード出力）
+    // =========================================================================
+    function openStopScheduleModal() {
+      const ck = appState.settings.cockpit || DEFAULT_COCKPIT_CONFIG;
+      const dateInp = document.getElementById('sched-stop-date');
+      const resDateInp = document.getElementById('sched-resume-date');
+      if (!dateInp.value) dateInp.value = todayStr;
+      if (!resDateInp.value) resDateInp.value = addDaysToDateStr(dateInp.value || todayStr, 1);
+      document.getElementById('manual-stopped-toggle').checked = !!ck.manualStopped;
+      renderStopSchedulesList();
+      document.getElementById('stop-schedule-modal').classList.remove('hidden');
+    }
+
+    function closeStopScheduleModal() {
+      document.getElementById('stop-schedule-modal').classList.add('hidden');
+    }
+
+    function setStopReasonPreset(reason, defaultTime) {
+      document.getElementById('sched-reason-input').value = reason;
+      if (defaultTime) document.getElementById('sched-stop-time').value = defaultTime;
+      const stopDate = document.getElementById('sched-stop-date').value || todayStr;
+      document.getElementById('sched-resume-date').value = addDaysToDateStr(stopDate, 1);
+    }
+
+    function addStopScheduleItem() {
+      const sDate = document.getElementById('sched-stop-date').value;
+      const sTime = document.getElementById('sched-stop-time').value || '17:00';
+      const reason = document.getElementById('sched-reason-input').value.trim() || '経済指標・イベント停止';
+      const rDate = document.getElementById('sched-resume-date').value || addDaysToDateStr(sDate || todayStr, 1);
+      const rTime = document.getElementById('sched-resume-time').value || '08:00';
+
+      if (!sDate) {
+        showToast('停止する日付を選択してください', 'error');
+        return;
+      }
+
+      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
+      appState.settings.cockpit.stopSchedules.push({
+        id: generateId('stop'),
+        stopAt: `${sDate}T${sTime.slice(0, 5)}`,
+        resumeAt: `${rDate}T${rTime.slice(0, 5)}`,
+        reason,
+        completed: false
+      });
+      appState.settings.cockpit.stopSchedules.sort((a, b) => a.stopAt.localeCompare(b.stopAt));
+
+      document.getElementById('sched-reason-input').value = '';
+      persistAppState(true);
+      renderStopSchedulesList();
+      renderCockpitPanel();
+      showToast(`停止予定「${formatScheduleShortJST(`${sDate}T${sTime}`)} ${reason}」を保存しました`, 'success');
+    }
+
+    function toggleManualStoppedMode(checked) {
+      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
+      appState.settings.cockpit.manualStopped = !!checked;
+      persistAppState(true);
+      renderCockpitPanel();
+      showToast(checked ? '🛡️ 手動「停止完了」モードをONにしました' : '通常監視モードに戻しました', 'success');
+    }
+
+    function removeStopScheduleItem(id) {
+      appState.settings.cockpit.stopSchedules = (appState.settings.cockpit.stopSchedules || []).filter(s => s.id !== id);
+      persistAppState(true);
+      renderStopSchedulesList();
+      renderCockpitPanel();
+    }
+
+    function renderStopSchedulesList() {
+      const list = (appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [];
+      const wrap = document.getElementById('stop-schedules-list');
+      if (list.length === 0) {
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-4 t-sub border rounded-xl">現在登録されている停止予定はありません</p>`;
+        return;
+      }
+      wrap.innerHTML = list.map(s => `
+        <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-extrabold t-amber">⏰ ${escapeHtml(formatScheduleShortJST(s.stopAt))} 停止</span>
+              <span class="font-extrabold px-2 py-0.5 rounded t-card border t-text">${escapeHtml(s.reason)}</span>
+            </div>
+            <p class="text-[10px] t-muted">自動解除目安: ${escapeHtml(formatScheduleShortJST(s.resumeAt))}</p>
+          </div>
+          <button type="button" onclick="removeStopScheduleItem('${s.id}')" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold shrink-0" style="background-color: var(--loss-bg); color: var(--loss-color); border-color: var(--loss-border);">
+            削除
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function saveCockpitThresholds() {
+      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
+      const w = Number(document.getElementById('cockpit-warn-dd-input').value || -10000);
+      const d = Number(document.getElementById('cockpit-danger-dd-input').value || -20000);
+      const m = Math.max(5, Number(document.getElementById('cockpit-stale-min-input').value || 30));
+      appState.settings.cockpit.warnFloatingLoss = w > 0 ? -w : w;
+      appState.settings.cockpit.dangerFloatingLoss = d > 0 ? -d : d;
+      appState.settings.cockpit.staleMinutes = m;
+      persistAppState(true);
+      renderCockpitPanel();
+      showToast('コックピットの警戒閾値を保存しました', 'success');
+    }
+
+    // 100万円フェーズ定義テーブルモーダル制御
+    function openPhaseRoadmapModal() {
+      renderPhaseRoadmapModal();
+      document.getElementById('phase-roadmap-modal').classList.remove('hidden');
+    }
+
+    function closePhaseRoadmapModal() {
+      document.getElementById('phase-roadmap-modal').classList.add('hidden');
+    }
+
+    function renderPhaseRoadmapModal() {
+      const ph = evaluatePhaseProgress();
+      const banner = document.getElementById('phase-modal-current-banner');
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg t-accent">現在地: ${escapeHtml(ph.currentPhase.name)}</span>
+            <span class="text-xs sm:text-sm font-extrabold t-text">口座残高 ${formatYen(ph.balance, false)} ／ ウォレット隔離累計 ${formatYen(ph.walletCum, false)}</span>
+          </div>
+          <span class="text-xs font-extrabold t-profit">${ph.allCleared ? '🏆 100万円達成！' : `次の隔離トリガー(${formatYen(ph.targetBal, false)})まで あと${formatYen(ph.remainToTrigger, false)}`}</span>
+        </div>
+        <p class="text-[11px] t-subtxt">💡 「資金移動」からウォレット隔離を記録すると、累計隔離額に応じて自動で次のフェーズへ昇格します。</p>
+      `;
+
+      const rowsWrap = document.getElementById('phase-roadmap-rows');
+      rowsWrap.innerHTML = ph.phases.map((p, idx) => {
+        const isCleared = ph.walletCum >= (Number(p.targetWalletCum || 0) - 500);
+        const isCurrent = !ph.allCleared && idx === ph.activeIdx;
+        const statusPill = isCleared
+          ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white">✅ 達成済</span>`
+          : isCurrent
+          ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-600 text-white">🔥 現在挑戦中</span>`
+          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded t-card border t-muted">待機中</span>`;
+
+        return `
+          <div class="p-3.5 rounded-2xl border space-y-2.5 ${isCurrent ? 'ring-2 ring-blue-500 t-card' : 't-sub'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <input type="text" value="${escapeHtml(p.name)}" onchange="updatePhaseField(${idx}, 'name', this.value)" class="w-28 t-input border rounded-lg px-2.5 py-1 text-xs font-extrabold outline-none">
+                ${statusPill}
+              </div>
+              <button type="button" onclick="deletePhaseRow(${idx})" class="text-xs font-bold t-muted hover:text-rose-500 px-1.5">✕ 削除</button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold t-subtxt mb-0.5">到達トリガー残高(円)</label>
+                <input type="number" step="5000" value="${p.triggerBalance}" onchange="updatePhaseField(${idx}, 'triggerBalance', Number(this.value))" class="w-full t-input border rounded-lg px-2.5 py-1.5 font-extrabold outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold t-subtxt mb-0.5">今回隔離額(円)</label>
+                <input type="number" step="5000" value="${p.isolateAmount}" onchange="updatePhaseField(${idx}, 'isolateAmount', Number(this.value))" class="w-full t-input border rounded-lg px-2.5 py-1.5 font-extrabold outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold t-subtxt mb-0.5">再開残高(円)</label>
+                <input type="number" step="5000" value="${p.restartBalance}" onchange="updatePhaseField(${idx}, 'restartBalance', Number(this.value))" class="w-full t-input border rounded-lg px-2.5 py-1.5 font-extrabold outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold t-amber mb-0.5">完了判定 隔離累計(円)</label>
+                <input type="number" step="5000" value="${p.targetWalletCum}" onchange="updatePhaseField(${idx}, 'targetWalletCum', Number(this.value))" class="w-full t-input border rounded-lg px-2.5 py-1.5 font-extrabold outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+              <div class="sm:col-span-4">
+                <label class="block text-[10px] font-bold t-subtxt mb-0.5">推奨ロット目安（合計）</label>
+                <input type="text" value="${escapeHtml(p.recLot)}" onchange="updatePhaseField(${idx}, 'recLot', this.value)" class="w-full t-input border rounded-lg px-2.5 py-1.5 font-bold outline-none">
+              </div>
+              <div class="sm:col-span-8">
+                <label class="block text-[10px] font-bold t-subtxt mb-0.5">達成時の状態・目的</label>
+                <input type="text" value="${escapeHtml(p.purpose)}" onchange="updatePhaseField(${idx}, 'purpose', this.value)" class="w-full t-input border rounded-lg px-2.5 py-1.5 font-bold outline-none">
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updatePhaseField(idx, key, val) {
+      if (!appState.settings.phases || !appState.settings.phases[idx]) return;
+      appState.settings.phases[idx][key] = val;
+    }
+
+    function addNewPhaseRow() {
+      const list = appState.settings.phases || [];
+      const last = list[list.length - 1] || { triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000, targetWalletCum: 585000 };
+      list.push({
+        id: generateId('phase'),
+        name: `Phase ${list.length + 1}`,
+        triggerBalance: Number(last.triggerBalance) + 300000,
+        isolateAmount: 200000,
+        restartBalance: Number(last.triggerBalance) + 100000,
+        targetWalletCum: Number(last.targetWalletCum) + 200000,
+        recLot: '1.50',
+        purpose: '次期マイルストーン'
+      });
+      renderPhaseRoadmapModal();
+    }
+
+    function deletePhaseRow(idx) {
+      if ((appState.settings.phases || []).length <= 1) return;
+      appState.settings.phases.splice(idx, 1);
+      renderPhaseRoadmapModal();
+    }
+
+    function resetPhasesToDefault() {
+      openConfirmModal(
+        'フェーズ定義テーブルを初期化',
+        'Phase 1〜Phase 6（100万円ロードマップ標準設定）に戻しますか？',
+        '標準に戻す',
+        false,
+        () => {
+          appState.settings.phases = JSON.parse(JSON.stringify(DEFAULT_PHASES));
+          persistAppState(true);
+          renderPhaseRoadmapModal();
+          renderCockpitPanel();
+          showToast('フェーズ定義テーブルを初期値に戻しました', 'success');
+        }
+      );
+    }
+
+    function savePhaseRoadmapChanges() {
+      persistAppState(true);
+      closePhaseRoadmapModal();
+      renderCockpitPanel();
+      showToast('フェーズ定義テーブルを保存してクラウドへ同期しました', 'success');
+    }
+
+    // =========================================================================
+    // 14. 連携コード3点セット自動生成（Scriptable / MT5 EA v2.0 / GAS v2.0）
+    // =========================================================================
+    function buildScriptableWidgetCode() {
+      const gasUrl = cloudConfig.gasUrl || 'https://script.google.com/macros/s/YOUR_GAS_DEPLOYMENT_ID/exec';
+      const secretKey = cloudConfig.secretKey || 'YOUR_SECRET_KEY';
+      const webAppUrl = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://tonsuke-hue.github.io/';
+
+      return [
+        '// =====================================================================',
+        '// FX Cockpit Widget v11 for iOS Scriptable（1秒チラ見コックピット・Medium推奨）',
+        '// =====================================================================',
+        `const GAS_URL = "${gasUrl}";`,
+        `const SECRET_KEY = "${secretKey}";`,
+        `const WEB_APP_URL = "${webAppUrl}";`,
+        '',
+        'const fm = FileManager.local();',
+        'const cachePath = fm.joinPath(fm.documentsDirectory(), "fx_cockpit_v11_cache.json");',
+        '',
+        'async function fetchPayload() {',
+        '  try {',
+        '    const sep = GAS_URL.includes("?") ? "&" : "?";',
+        '    const req = new Request(`${GAS_URL}${sep}key=${encodeURIComponent(SECRET_KEY)}&t=${Date.now()}`);',
+        '    req.timeoutInterval = 12;',
+        '    const res = await req.loadJSON();',
+        '    if (res && res.ok && res.data) {',
+        '      fm.writeString(cachePath, JSON.stringify(res.data));',
+        '      return { data: res.data, offline: false };',
+        '    }',
+        '  } catch (e) {}',
+        '  if (fm.fileExists(cachePath)) {',
+        '    return { data: JSON.parse(fm.readString(cachePath)), offline: true };',
+        '  }',
+        '  return { data: null, offline: true };',
+        '}',
+        '',
+        'function yen(n, sign = false) {',
+        '  const v = Math.round(Number(n) || 0);',
+        '  const s = Math.abs(v).toLocaleString("ja-JP");',
+        '  if (v > 0) return (sign ? "+" : "") + "¥" + s;',
+        '  if (v < 0) return "-¥" + s;',
+        '  return "¥0";',
+        '}',
+        '',
+        'function man(n) {',
+        '  const v = Math.round(Number(n) || 0);',
+        '  if (Math.abs(v) >= 10000) return (v / 10000).toFixed(1).replace(/\\.0$/, "") + "万";',
+        '  return "¥" + v.toLocaleString("ja-JP");',
+        '}',
+        '',
+        'function ymd(d) {',
+        '  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;',
+        '}',
+        '',
+        'function fmtSched(iso) {',
+        '  if (!iso || !iso.includes("T")) return "";',
+        '  const [dp, tp] = iso.split("T");',
+        '  const [y, m, d] = dp.split("-").map(Number);',
+        '  const w = ["日","月","火","水","木","金","土"][new Date(y, m - 1, d).getDay()];',
+        '  return `${m}/${d}(${w}) ${tp.slice(0, 5)}`;',
+        '}',
+        '',
+        'const { data, offline } = await fetchPayload();',
+        'const w = new ListWidget();',
+        'w.url = WEB_APP_URL;',
+        'w.setPadding(11, 13, 11, 13);',
+        '',
+        'if (!data) {',
+        '  w.backgroundColor = new Color("#0f172a");',
+        '  const t = w.addText("⚠️ データ未取得：GAS URLと合言葉を確認してください");',
+        '  t.textColor = Color.white(); t.font = Font.boldSystemFont(12);',
+        '  Script.setWidget(w); Script.complete(); return;',
+        '}',
+        '',
+        'const now = new Date();',
+        'const trades = Array.isArray(data.trades) ? data.trades : [];',
+        'const transfers = Array.isArray(data.transfers) ? data.transfers : [];',
+        'const settings = data.settings || {};',
+        'const cockpit = settings.cockpit || {};',
+        'const live = data.mt5Live || null;',
+        'const initCap = Number(settings.initialCapital) || 100000;',
+        '',
+        '// 残高＆ウォレット隔離累計',
+        'let estBal = initCap;',
+        'trades.forEach(t => estBal += Number(t.amount || 0));',
+        'transfers.forEach(tr => {',
+        '  const a = Math.abs(Number(tr.amount || 0));',
+        '  if (tr.type === "deposit") estBal += a; else estBal -= a;',
+        '});',
+        'const balance = (live && Number(live.balance) > 0) ? Math.round(Number(live.balance)) : Math.round(estBal);',
+        'const walletCum = transfers.filter(t => t.type === "wallet" || t.type === "isolation").reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);',
+        '',
+        '// 今日＆今月の確定損益',
+        'const todayStr = (live && live.serverDate) ? live.serverDate : ymd(now);',
+        'const ymStr = ymd(now).slice(0, 7);',
+        'const todayPnl = trades.filter(t => t.date === todayStr).reduce((s, t) => s + Number(t.amount || 0), 0);',
+        'const monthPnl = trades.filter(t => String(t.date || "").startsWith(ymStr)).reduce((s, t) => s + Number(t.amount || 0), 0);',
+        'const prevBal = Math.max(1, balance - todayPnl);',
+        'const todayPct = (todayPnl / prevBal) * 100;',
+        '',
+        '// 4段階ステータス＆死活監視判定',
+        'const hasLive = !!(live && live.updatedAt);',
+        'const elapsedMin = hasLive ? Math.max(0, Math.floor((now.getTime() - Date.parse(live.updatedAt)) / 60000)) : null;',
+        'const dow = now.getDay(); const hr = now.getHours();',
+        'const weekend = (dow === 6 && hr >= 7) || dow === 0 || (dow === 1 && hr < 7);',
+        'const staleLimit = Number(cockpit.staleMinutes || 30);',
+        'const isStale = hasLive && !weekend && elapsedMin >= staleLimit;',
+        'const openPos = hasLive ? Number(live.openPositions || 0) : 0;',
+        'const floatPnl = hasLive ? Math.round(Number(live.floatingPnl || 0)) : 0;',
+        'const algoOn = hasLive ? (live.algoEnabled !== false) : !cockpit.manualStopped;',
+        'const stoppedSafe = cockpit.manualStopped || (hasLive && !algoOn && openPos === 0);',
+        '',
+        'const scheds = (cockpit.stopSchedules || []).filter(s => {',
+        '  if (!s || !s.stopAt || s.completed) return false;',
+        '  const sm = new Date(s.stopAt).getTime();',
+        '  const rm = s.resumeAt ? new Date(s.resumeAt).getTime() : sm + 16 * 3600000;',
+        '  return now.getTime() <= rm;',
+        '}).sort((a, b) => a.stopAt.localeCompare(b.stopAt));',
+        'const nextS = scheds[0] || null;',
+        '',
+        'let state = "normal";',
+        'let topText = nextS ? `🟢 稼働中｜次: ${fmtSched(nextS.stopAt)}停止` : "🟢 通常稼働｜停止予定なし";',
+        'if (nextS) {',
+        '  const past = now.getTime() >= new Date(nextS.stopAt).getTime();',
+        '  const sameDayWarn = nextS.stopAt.slice(0, 10) === ymd(now) && hr >= 6 && !past;',
+        '  if (stoppedSafe) {',
+        '    state = "safe"; topText = `🛡️ 停止完了（ノーポジ安全圏）`;',
+        '  } else if (past && (algoOn || openPos > 0)) {',
+        '    state = "danger"; topText = `🚨 停止超過！至急MT5をOFF (残${openPos}pos)`;',
+        '  } else if (sameDayWarn) {',
+        '    state = "warn"; topText = `⚠️ 本日 ${nextS.stopAt.slice(11, 16)}停止（${nextS.reason || "指標"}）`;',
+        '  }',
+        '} else if (stoppedSafe) {',
+        '  state = "safe"; topText = "🛡️ 停止完了（ノーポジ安全圏）";',
+        '}',
+        '',
+        '// 背景テーマと緊急状態のカラーパレット決定',
+        'let bgHex = settings.themeBg || data.themeBg || "#0f172a";',
+        'if (state === "danger") bgHex = "#7f1d1d";',
+        'else if (state === "warn") bgHex = "#FEF3C7";',
+        'else if (state === "safe") bgHex = "#1e293b";',
+        '',
+        'const rC = parseInt(bgHex.slice(1,3),16), gC = parseInt(bgHex.slice(3,5),16), bC = parseInt(bgHex.slice(5,7),16);',
+        'const isLight = (0.299*rC + 0.587*gC + 0.114*bC)/255 > 0.55;',
+        'w.backgroundColor = new Color(bgHex);',
+        '',
+        'const cMain  = new Color(isLight ? "#0f172a" : "#f8fafc");',
+        'const cSub   = new Color(isLight ? "#475569" : "#cbd5e1");',
+        'const cPlus  = new Color(isLight ? "#1d4ed8" : "#4ade80");',
+        'const cMinus = new Color(isLight ? "#dc2626" : "#f87171");',
+        'const cWarn  = new Color(isLight ? "#b45309" : "#fbbf24");',
+        'const cLine  = new Color(isLight ? "#0f172a" : "#ffffff", 0.14);',
+        '',
+        '// 1. 上段：行動リマインドバー',
+        'const topRow = w.addStack();',
+        'topRow.layoutHorizontally(); topRow.centerAlignContent();',
+        'const topLbl = topRow.addText(topText);',
+        'topLbl.font = Font.boldSystemFont(12);',
+        'topLbl.textColor = state === "danger" ? Color.white() : (state === "warn" ? new Color("#92400e") : cMain);',
+        'topLbl.lineLimit = 1; topLbl.minimumScaleFactor = 0.75;',
+        'w.addSpacer(6);',
+        '',
+        'const div1 = w.addStack(); div1.size = new Size(0, 1); div1.backgroundColor = cLine;',
+        'w.addSpacer(6);',
+        '',
+        '// 2. 中段：左右2カラム（今日・今月 ／ 含み・残高）',
+        'const mid = w.addStack(); mid.layoutHorizontally(); mid.centerAlignContent();',
+        'const left = mid.addStack(); left.layoutVertically();',
+        'const r1 = left.addStack(); r1.centerAlignContent();',
+        'const k1 = r1.addText("今日 "); k1.font = Font.systemFont(11); k1.textColor = cSub;',
+        'const v1 = r1.addText(`${yen(todayPnl, true)} (${todayPct >= 0 ? "+" : ""}${todayPct.toFixed(1)}%)`);',
+        'v1.font = Font.boldSystemFont(12.5); v1.textColor = todayPnl > 0 ? cPlus : (todayPnl < 0 ? cMinus : cMain);',
+        'v1.lineLimit = 1; v1.minimumScaleFactor = 0.7;',
+        'left.addSpacer(4);',
+        'const r2 = left.addStack(); r2.centerAlignContent();',
+        'const k2 = r2.addText("今月 "); k2.font = Font.systemFont(11); k2.textColor = cSub;',
+        'const v2 = r2.addText(yen(monthPnl, true));',
+        'v2.font = Font.boldSystemFont(12.5); v2.textColor = monthPnl >= 0 ? cPlus : cMinus;',
+        '',
+        'mid.addSpacer();',
+        'const right = mid.addStack(); right.layoutVertically();',
+        'const r3 = right.addStack(); r3.centerAlignContent();',
+        'const k3 = r3.addText("含み "); k3.font = Font.systemFont(11); k3.textColor = cSub;',
+        'const flTxt = hasLive ? `${yen(floatPnl, true)} (${openPos} pos)` : "未受信";',
+        'const v3 = r3.addText(flTxt); v3.font = Font.boldSystemFont(12.5);',
+        'const dngLim = Number(cockpit.dangerFloatingLoss ?? -20000);',
+        'const wrnLim = Number(cockpit.warnFloatingLoss ?? -10000);',
+        'v3.textColor = !hasLive ? cSub : (floatPnl <= dngLim ? new Color("#ef4444") : (floatPnl <= wrnLim ? cWarn : (floatPnl > 0 ? cPlus : cMain)));',
+        'v3.lineLimit = 1; v3.minimumScaleFactor = 0.7;',
+        'right.addSpacer(4);',
+        'const r4 = right.addStack(); r4.centerAlignContent();',
+        'const k4 = r4.addText("残高 "); k4.font = Font.systemFont(11); k4.textColor = cSub;',
+        'const v4 = r4.addText(`${yen(balance)} (隔${man(walletCum)})`);',
+        'v4.font = Font.boldSystemFont(12); v4.textColor = cMain; v4.lineLimit = 1; v4.minimumScaleFactor = 0.7;',
+        '',
+        'w.addSpacer(6);',
+        'const div2 = w.addStack(); div2.size = new Size(0, 1); div2.backgroundColor = cLine;',
+        'w.addSpacer(6);',
+        '',
+        '// 3. 下段：次フェーズまでの進捗 ＆ 最終同期（死活監視）',
+        'const phases = Array.isArray(settings.phases) && settings.phases.length > 0 ? settings.phases : [{ name: "Phase 2", triggerBalance: 250000, isolateAmount: 50000 }];',
+        'let pIdx = phases.findIndex(p => walletCum < Number(p.targetWalletCum || 0) - 500);',
+        'const allDone = pIdx === -1; if (allDone) pIdx = phases.length - 1;',
+        'const curP = phases[pIdx];',
+        'const rem = Math.max(0, Number(curP.triggerBalance || 0) - balance);',
+        'const goalStr = allDone ? "🏆 100万ロードマップ達成！" : (rem === 0 ? `🎉 ${man(curP.isolateAmount)}隔離ライン到達！` : `次回隔離(${man(curP.triggerBalance)})まで あと${yen(rem)}`);',
+        '',
+        'const bot = w.addStack(); bot.layoutHorizontally(); bot.centerAlignContent();',
+        'const gLbl = bot.addText(goalStr); gLbl.font = Font.boldSystemFont(11); gLbl.textColor = rem === 0 ? cPlus : cMain;',
+        'gLbl.lineLimit = 1; gLbl.minimumScaleFactor = 0.75;',
+        'bot.addSpacer();',
+        '',
+        'let syncStr = "📡 未接続"; let syncCol = cSub;',
+        'if (offline) { syncStr = "⚠️ オフライン"; syncCol = cMinus; }',
+        'else if (hasLive && isStale) { syncStr = `⚠️通信確認(${elapsedMin}分)`; syncCol = new Color("#ef4444"); }',
+        'else if (hasLive && weekend && elapsedMin > 60) { syncStr = "🌙 休場中"; syncCol = cSub; }',
+        'else if (hasLive) { syncStr = `🔄 ${elapsedMin}分前`; syncCol = cSub; }',
+        'const sLbl = bot.addText(syncStr); sLbl.font = Font.boldSystemFont(11); sLbl.textColor = syncCol;',
+        '',
+        'w.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);',
+        'Script.setWidget(w);',
+        'Script.complete();'
+      ].join('\n');
+    }
+
+    function buildMql5CockpitCode() {
+      const gasUrl = cloudConfig.gasUrl || 'https://script.google.com/macros/s/YOUR_GAS_DEPLOYMENT_ID/exec';
+      const secretKey = cloudConfig.secretKey || 'YOUR_SECRET_KEY';
+
+      return [
+        '//+------------------------------------------------------------------+',
+        '//|                                             FX_CloudAutoSync.mq5 |',
+        '//|   MT5決済履歴＋コックピット死活監視・含み損益リアルタイム同期 v2.0 |',
+        '//+------------------------------------------------------------------+',
+        '#property copyright "FX Calendar Cockpit Sync"',
+        '#property version   "2.00"',
+        '',
+        'input group "=== クラウド接続設定 ==="',
+        `input string InpGasUrl            = "${gasUrl}";`,
+        `input string InpSecretKey         = "${secretKey}";`,
+        'input string InpStartDate         = "2026.01.01";',
+        '',
+        'input group "=== EA自動タグ登録（番号=EA名 / 前方一致）==="',
+        'input string InpEaRule01          = "910112=Ghost";',
+        'input string InpEaRule02          = "910105=Raven";',
+        'input string InpEaRule03          = "910106=Storm";',
+        'input string InpEaRule04          = "910104=Phantom";',
+        'input string InpEaRule05          = "910102=Orbit USDJPY";',
+        'input string InpEaRuleExtra       = "";',
+        '',
+        'input group "=== コックピット死活監視・市場設定 ==="',
+        'input int    InpHeartbeatMin      = 5;     // 生存報告＆含み損益の送信間隔（分）',
+        'input int    InpTokyoStartHour    = 9;     // 東京市場開始（JST: 9=8時台までオセアニア）',
+        'input bool   InpUseUsDstForJst    = true;  // 夏GMT+3 / 冬GMT+2 自動判定',
+        '',
+        'datetime g_pendingTradeSync = 0;',
+        'datetime g_lastHeartbeat    = 0;',
+        'bool     g_lastAlgoState    = false;',
+        'int      g_lastOpenPos      = -1;',
+        '',
+        'struct MagicRule { string prefix; string eaName; };',
+        'MagicRule g_rules[];',
+        '',
+        'void AddRuleStr(string raw) {',
+        '   StringTrimLeft(raw); StringTrimRight(raw); if(raw=="") return;',
+        '   string arr[]; int n = StringSplit(raw, \',\', arr);',
+        '   for(int i=0; i<n; i++) {',
+        '      string kv[];',
+        '      if(StringSplit(arr[i], \'=\', kv) == 2) {',
+        '         StringTrimLeft(kv[0]); StringTrimRight(kv[0]);',
+        '         StringTrimLeft(kv[1]); StringTrimRight(kv[1]);',
+        '         int c = ArraySize(g_rules); ArrayResize(g_rules, c+1);',
+        '         g_rules[c].prefix = kv[0]; g_rules[c].eaName = kv[1];',
+        '      }',
+        '   }',
+        '}',
+        '',
+        'void InitRules() {',
+        '   ArrayResize(g_rules, 0);',
+        '   AddRuleStr(InpEaRule01); AddRuleStr(InpEaRule02); AddRuleStr(InpEaRule03);',
+        '   AddRuleStr(InpEaRule04); AddRuleStr(InpEaRule05); AddRuleStr(InpEaRuleExtra);',
+        '}',
+        '',
+        'string EscJson(string s) {',
+        '   StringReplace(s, "\\\\", "\\\\\\\\"); StringReplace(s, "\\"", "\\\\\\"");',
+        '   StringReplace(s, "\\r", " "); StringReplace(s, "\\n", " ");',
+        '   return s;',
+        '}',
+        '',
+        '// 現在の残高・含み損益・保有ポジ数・アルゴリズム取引ON/OFFをJSON化',
+        'string BuildLiveJson() {',
+        '   double bal = AccountInfoDouble(ACCOUNT_BALANCE);',
+        '   double eq  = AccountInfoDouble(ACCOUNT_EQUITY);',
+        '   bool algo  = (bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED);',
+        '   int totalP = PositionsTotal();',
+        '   double flPnl = 0.0;',
+        '   for(int i=0; i<totalP; i++) {',
+        '      ulong tk = PositionGetTicket(i);',
+        '      if(tk > 0) flPnl += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);',
+        '   }',
+        '   MqlDateTime srv; TimeToStruct(TimeCurrent(), srv);',
+        '   string sDate = StringFormat("%04d-%02d-%02d", srv.year, srv.mon, srv.day);',
+        '   return StringFormat(',
+        '      "{\\"balance\\":%.0f,\\"equity\\":%.0f,\\"floatingPnl\\":%.0f,\\"openPositions\\":%d,\\"algoEnabled\\":%s,\\"serverDate\\":\\"%s\\"}",',
+        '      bal, eq, flPnl, totalP, (algo ? "true" : "false"), sDate',
+        '   );',
+        '}',
+        '',
+        'void SendHeartbeatOnly() {',
+        '   string payload = StringFormat("{\\"action\\":\\"mt5_heartbeat\\",\\"key\\":\\"%s\\",\\"live\\":%s}", EscJson(InpSecretKey), BuildLiveJson());',
+        '   char post[], res[]; string rHead, reqHead = "Content-Type: application/json; charset=utf-8\\r\\n";',
+        '   int b = StringToCharArray(payload, post, 0, WHOLE_ARRAY, CP_UTF8);',
+        '   if(b > 0 && post[b-1] == 0) ArrayResize(post, b-1);',
+        '   int code = WebRequest("POST", InpGasUrl, reqHead, 15000, post, res, rHead);',
+        '   if(code == 200 || code == 405) {',
+        '      g_lastHeartbeat = TimeLocal();',
+        '      g_lastAlgoState = (bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED);',
+        '      g_lastOpenPos   = PositionsTotal();',
+        '      Comment(StringFormat("☁ FXコックピット同期済 %s | Algo:%s | 保有:%d pos", TimeToString(g_lastHeartbeat, TIME_SECONDS), (g_lastAlgoState?"ON":"OFF"), g_lastOpenPos));',
+        '   }',
+        '}',
+        '',
+        'bool IsUsDst(datetime t) {',
+        '   MqlDateTime dt; TimeToStruct(t, dt);',
+        '   if(dt.mon > 3 && dt.mon < 11) return true;',
+        '   if(dt.mon < 3 || dt.mon > 11) return false;',
+        '   int dow1 = (dt.day_of_week - ((dt.day - 1) % 7) + 7) % 7;',
+        '   int firstSun = 1 + ((7 - dow1) % 7);',
+        '   if(dt.mon == 3) { int secSun = firstSun + 7; return (dt.day > secSun || (dt.day == secSun && dt.hour >= 2)); }',
+        '   return (dt.day < firstSun || (dt.day == firstSun && dt.hour < 2));',
+        '}',
+        '',
+        'string ResolveEa(long magic, string cmt) {',
+        '   string ms = (magic > 0) ? IntegerToString(magic) : "";',
+        '   for(int i=0; i<ArraySize(g_rules); i++) if(ms != "" && StringFind(ms, g_rules[i].prefix) == 0) return g_rules[i].eaName;',
+        '   int p = StringFind(cmt, "["); if(p >= 0) cmt = StringSubstr(cmt, 0, p);',
+        '   StringTrimLeft(cmt); StringTrimRight(cmt);',
+        '   if(cmt != "" && cmt != "tp" && cmt != "sl") return cmt;',
+        '   return (magic > 0) ? ("EA_" + ms) : "裁量";',
+        '}',
+        '',
+        'void SyncRecentTrades(bool fullHistory) {',
+        '   datetime from = fullHistory ? StringToTime(InpStartDate + " 00:00:00") : (TimeCurrent() - 14 * 86400);',
+        '   if(!HistorySelect(0, TimeCurrent() + 86400)) return;',
+        '   int total = HistoryDealsTotal();',
+        '   string json = ""; int cnt = 0;',
+        '   for(int i=0; i<total; i++) {',
+        '      ulong tk = HistoryDealGetTicket(i); if(tk == 0) continue;',
+        '      long dtype = HistoryDealGetInteger(tk, DEAL_TYPE);',
+        '      if(dtype != DEAL_TYPE_BUY && dtype != DEAL_TYPE_SELL) continue;',
+        '      long entry = HistoryDealGetInteger(tk, DEAL_ENTRY);',
+        '      if(entry != DEAL_ENTRY_OUT && entry != DEAL_ENTRY_INOUT && entry != DEAL_ENTRY_OUT_BY) continue;',
+        '      datetime ct = (datetime)HistoryDealGetInteger(tk, DEAL_TIME);',
+        '      if(ct < from) continue;',
+        '      long magic = HistoryDealGetInteger(tk, DEAL_MAGIC);',
+        '      double vol = HistoryDealGetDouble(tk, DEAL_VOLUME);',
+        '      double net = HistoryDealGetDouble(tk, DEAL_PROFIT) + HistoryDealGetDouble(tk, DEAL_SWAP) + HistoryDealGetDouble(tk, DEAL_COMMISSION) + HistoryDealGetDouble(tk, DEAL_FEE);',
+        '      string sym = HistoryDealGetString(tk, DEAL_SYMBOL);',
+        '      string cmt = HistoryDealGetString(tk, DEAL_COMMENT);',
+        '      string ea  = ResolveEa(magic, cmt);',
+        '      MqlDateTime sdt; TimeToStruct(ct, sdt);',
+        '      string dStr = StringFormat("%04d-%02d-%02d", sdt.year, sdt.mon, sdt.day);',
+        '      bool dst = IsUsDst(ct);',
+        '      datetime jt = ct + (InpUseUsDstForJst ? (dst ? 6*3600 : 7*3600) : 0);',
+        '      MqlDateTime jdt; TimeToStruct(jt, jdt);',
+        '      string tStr = StringFormat("%02d:%02d", jdt.hour, jdt.min);',
+        '      int nyClose = dst ? 6 : 7; int lonStart = dst ? 16 : 17; int nyStart = dst ? 21 : 22;',
+        '      string sess = (jdt.hour >= nyStart || jdt.hour < nyClose) ? "ny" : (jdt.hour < InpTokyoStartHour ? "oceania" : (jdt.hour < lonStart ? "tokyo" : "london"));',
+        '      string item = StringFormat("{\\"id\\":\\"mt5_%I64u\\",\\"date\\":\\"%s\\",\\"time\\":\\"%s\\",\\"jstHour\\":%d,\\"session\\":\\"%s\\",\\"amount\\":%d,\\"symbol\\":\\"%s\\",\\"lot\\":%.2f,\\"lots\\":%.2f,\\"tags\\":[\\"%s\\"],\\"magic\\":\\"%s\\"}",',
+        '         tk, dStr, tStr, jdt.hour, sess, (int)MathRound(net), EscJson(sym), vol, vol, EscJson(ea), (magic>0?IntegerToString(magic):""));',
+        '      if(cnt > 0) json += ",";',
+        '      json += item; cnt++;',
+        '   }',
+        '   string payload = StringFormat("{\\"action\\":\\"mt5_sync\\",\\"key\\":\\"%s\\",\\"cleanImport\\":false,\\"live\\":%s,\\"trades\\":[%s]}", EscJson(InpSecretKey), BuildLiveJson(), json);',
+        '   char post[], res[]; string rHead, reqHead = "Content-Type: application/json; charset=utf-8\\r\\n";',
+        '   int b = StringToCharArray(payload, post, 0, WHOLE_ARRAY, CP_UTF8);',
+        '   if(b > 0 && post[b-1] == 0) ArrayResize(post, b-1);',
+        '   WebRequest("POST", InpGasUrl, reqHead, 20000, post, res, rHead);',
+        '   g_lastHeartbeat = TimeLocal();',
+        '}',
+        '',
+        'int OnInit() {',
+        '   InitRules();',
+        '   g_lastAlgoState = (bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED);',
+        '   g_lastOpenPos   = PositionsTotal();',
+        '   EventSetTimer(3);',
+        '   g_pendingTradeSync = TimeLocal() + 2;',
+        '   return(INIT_SUCCEEDED);',
+        '}',
+        '',
+        'void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }',
+        '',
+        'void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &req, const MqlTradeResult &res) {',
+        '   if(trans.type == TRADE_TRANSACTION_DEAL_ADD) g_pendingTradeSync = TimeLocal() + 4;',
+        '}',
+        '',
+        'void OnTimer() {',
+        '   datetime now = TimeLocal();',
+        '   if(g_pendingTradeSync > 0 && now >= g_pendingTradeSync) {',
+        '      bool first = (g_lastHeartbeat == 0);',
+        '      g_pendingTradeSync = 0;',
+        '      SyncRecentTrades(first);',
+        '      return;',
+        '   }',
+        '   // アルゴリズム取引ボタンON/OFF切替 または 保有ポジ数の変化を検知したら即時ハートビート送信！',
+        '   bool curAlgo = (bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED);',
+        '   int  curPos  = PositionsTotal();',
+        '   if(curAlgo != g_lastAlgoState || curPos != g_lastOpenPos || (now - g_lastHeartbeat) >= InpHeartbeatMin * 60) {',
+        '      SendHeartbeatOnly();',
+        '   }',
+        '}'
+      ].join('\n');
+    }
+
+    function buildGasCockpitCode() {
+      const secretKey = cloudConfig.secretKey || 'YOUR_SECRET_KEY';
+
+      return [
+        '// =====================================================================',
+        '// FX Calendar & Cockpit GAS v2.0（MT5死活監視ハートビート＆設定保護対応）',
+        '// =====================================================================',
+        `const SECRET_KEY = "${secretKey}";`,
+        'const STATE_SHEET = "AppState";',
+        'const TRADES_SHEET = "Trades";',
+        'const CHUNK_SIZE = 40000;',
+        '',
+        'function jsonOut(obj) {',
+        '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+        '}',
+        '',
+        'function loadAppState(ss) {',
+        '  const fallback = { trades: [], transfers: [], mt5Live: null, settings: { themeBg: "#fdfbf7" } };',
+        '  const sh = ss.getSheetByName(STATE_SHEET);',
+        '  if (!sh) return fallback;',
+        '  const vals = sh.getDataRange().getValues();',
+        '  if (!vals || vals.length === 0) return fallback;',
+        '  try {',
+        '    if (vals[0][0] === "__CHUNKED_V2__") {',
+        '      let s = "";',
+        '      for (let r = 1; r < vals.length; r++) if (vals[r][1]) s += String(vals[r][1]);',
+        '      return s ? JSON.parse(s) : fallback;',
+        '    }',
+        '  } catch (e) {}',
+        '  return fallback;',
+        '}',
+        '',
+        'function saveStateOnly(ss, stateObj) {',
+        '  let sh = ss.getSheetByName(STATE_SHEET) || ss.insertSheet(STATE_SHEET);',
+        '  const raw = JSON.stringify(stateObj);',
+        '  const nowIso = new Date().toISOString();',
+        '  const rows = [["__CHUNKED_V2__", "JSON_DATA", nowIso]];',
+        '  for (let i = 0; i < raw.length; i += CHUNK_SIZE) {',
+        '    rows.push([Math.floor(i / CHUNK_SIZE) + 1, raw.substring(i, i + CHUNK_SIZE), ""]);',
+        '  }',
+        '  sh.clearContents();',
+        '  sh.getRange(1, 1, rows.length, 3).setValues(rows);',
+        '  return nowIso;',
+        '}',
+        '',
+        'function doGet(e) {',
+        '  const key = String((e && e.parameter && e.parameter.key) || "");',
+        '  if (SECRET_KEY && key !== SECRET_KEY) return jsonOut({ ok: false, error: "Invalid secret key" });',
+        '  const ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '  return jsonOut({ ok: true, updatedAt: new Date().toISOString(), data: loadAppState(ss) });',
+        '}',
+        '',
+        'function doPost(e) {',
+        '  const lock = LockService.getScriptLock();',
+        '  lock.waitLock(15000);',
+        '  try {',
+        '    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents.replace(/\\0/g, "").trim() : "{}";',
+        '    const body = JSON.parse(raw);',
+        '    const reqKey = String(body.key ?? body.secret ?? "");',
+        '    if (SECRET_KEY && reqKey !== SECRET_KEY) return jsonOut({ ok: false, error: "Invalid secret key" });',
+        '',
+        '    const ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '    const current = loadAppState(ss);',
+        '',
+        '    // 1. MT5からの5分おき死活監視＆含み損益・稼働ON/OFFハートビート（高速保存）',
+        '    if (body.action === "mt5_heartbeat") {',
+        '      current.mt5Live = Object.assign({}, body.live || {}, { updatedAt: new Date().toISOString() });',
+        '      const updatedAt = saveStateOnly(ss, current);',
+        '      return jsonOut({ ok: true, mode: "heartbeat", updatedAt: updatedAt });',
+        '    }',
+        '',
+        '    // 2. MT5からの決済履歴同期（停止予定・フェーズ設定・資金移動を完全保護）',
+        '    if (body.action === "mt5_sync") {',
+        '      if (body.live) current.mt5Live = Object.assign({}, body.live, { updatedAt: new Date().toISOString() });',
+        '      const incoming = Array.isArray(body.trades) ? body.trades : [];',
+        '      if (body.cleanImport === true) {',
+        '        current.trades = incoming;',
+        '      } else {',
+        '        const ex = Array.isArray(current.trades) ? current.trades : [];',
+        '        const manual = ex.filter(t => !String(t.id || "").startsWith("mt5_"));',
+        '        const map = new Map();',
+        '        ex.forEach(t => { if (String(t.id || "").startsWith("mt5_")) map.set(String(t.id), t); });',
+        '        incoming.forEach(t => { if (t && t.id) map.set(String(t.id), t); });',
+        '        current.trades = manual.concat(Array.from(map.values()));',
+        '      }',
+        '      const updatedAt = saveStateOnly(ss, current);',
+        '      return jsonOut({ ok: true, mode: "mt5_sync", totalTrades: current.trades.length, updatedAt: updatedAt });',
+        '    }',
+        '',
+        '    // 3. WebアプリからのPush（最新のmt5Live生存報告を上書きで消さないよう保護）',
+        '    const nextState = Object.assign({}, body.data || body.state || body);',
+        '    delete nextState.key; delete nextState.secret; delete nextState.action;',
+        '    if (current.mt5Live) {',
+        '      const curLiveTs = Date.parse(current.mt5Live.updatedAt || "") || 0;',
+        '      const incLiveTs = (nextState.mt5Live && Date.parse(nextState.mt5Live.updatedAt || "")) || 0;',
+        '      if (curLiveTs >= incLiveTs) nextState.mt5Live = current.mt5Live;',
+        '    }',
+        '    const updatedAt = saveStateOnly(ss, nextState);',
+        '    return jsonOut({ ok: true, updatedAt: updatedAt });',
+        '  } catch (err) {',
+        '    return jsonOut({ ok: false, error: String(err) });',
+        '  } finally {',
+        '    lock.releaseLock();',
+        '  }',
+        '}'
+      ].join('\n');
+    }
+
+    function renderIntegrationCodeBoxes() {
+      const sBox = document.getElementById('code-box-scriptable');
+      const mBox = document.getElementById('code-box-mql5');
+      const gBox = document.getElementById('code-box-gas');
+      if (sBox) sBox.textContent = buildScriptableWidgetCode();
+      if (mBox) mBox.textContent = buildMql5CockpitCode();
+      if (gBox) gBox.textContent = buildGasCockpitCode();
+    }
+
+    function copyIntegrationCode(kind) {
+      renderIntegrationCodeBoxes();
+      const map = {
+        scriptable: { id: 'code-box-scriptable', msg: 'Scriptable用コックピットウィジェットコードをコピーしました！' },
+        mql5:       { id: 'code-box-mql5',       msg: 'MT5 EA v2.0 コードをコピーしました！' },
+        gas:        { id: 'code-box-gas',        msg: 'GAS v2.0 コードをコピーしました！' }
+      };
+      const target = map[kind];
+      if (!target) return;
+      const text = document.getElementById(target.id).textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(target.msg, 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました。コード欄から手動選択してください', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 15. 全体再描画 ＆ 初期化処理
     // =========================================================================
     function renderAllViews() {
       renderCalendar();
