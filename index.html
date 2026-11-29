@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="FX Calendar v9">
+  <meta name="apple-mobile-web-app-title" content="FX Calendar v10">
   <meta name="mobile-web-app-capable" content="yes">
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
-  <title>FX損益カレンダー＆分析アプリ v9</title>
+  <title>FX損益カレンダー＆分析アプリ v10</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -122,7 +122,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX Calendar</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);">v9</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);">v10</span>
           </div>
           <button onclick="handleHeaderSyncClick()" id="header-sync-badge" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 transition-opacity truncate" title="タップで今すぐクラウド同期 / 設定を開く">
             <span id="header-sync-text" class="truncate">● 未連携（ローカル保存）</span>
@@ -381,36 +381,102 @@
       </div>
     </section>
 
-    <!-- ########## タブ3: 分析（EA比較・4大市場・曜日別・時間帯別） ########## -->
+    <!-- ########## タブ3: 分析（全体＆EA別・週別・4大市場・曜日別・時間帯別） ########## -->
     <section id="view-analytics" class="hidden space-y-3.5">
-      <!-- グローバル分析フィルター（全EA or 単一EAへのドリルダウン） -->
+      <!-- 1. グローバル分析コントロール（全期間 / 年別 / 月別 / 週別 ＆ 全体 vs EA別切替） -->
       <div class="t-card rounded-2xl border p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold t-subtxt">集計期間</span>
-          <div class="inline-flex t-sub border p-1 rounded-xl gap-0.5">
-            <button onclick="setAnalyticsPeriod('all')" id="period-btn-all" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all">全期間</button>
-            <button onclick="setAnalyticsPeriod('month')" id="period-btn-month" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all">
-              表示月 (<span id="analytics-month-text">今月</span>)
+          <span class="text-xs font-extrabold t-subtxt">📅 集計期間の切替</span>
+          <div class="inline-flex flex-wrap t-sub border p-1 rounded-xl gap-0.5">
+            <button type="button" onclick="setAnalyticsPeriod('week')" id="period-btn-week" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition-all">週別</button>
+            <button type="button" onclick="setAnalyticsPeriod('month')" id="period-btn-month" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition-all">
+              月別 (<span id="analytics-month-text">今月</span>)
             </button>
-            <button onclick="setAnalyticsPeriod('year')" id="period-btn-year" class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all">今年</button>
+            <button type="button" onclick="setAnalyticsPeriod('year')" id="period-btn-year" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition-all">年別</button>
+            <button type="button" onclick="setAnalyticsPeriod('all')" id="period-btn-all" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition-all">全期間</button>
           </div>
         </div>
 
+        <!-- 週別・月別・年別 選択時の期間ナビゲーター（◀ 期間 ▶ ＋ クイック選択） -->
+        <div id="analytics-subperiod-bar" class="hidden t-sub border rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="shiftAnalyticsSubPeriod(-1)" class="w-8 h-8 rounded-lg t-card border font-extrabold text-xs t-text t-hover flex items-center justify-center active:scale-95" aria-label="前の期間">◀</button>
+            <span id="analytics-subperiod-label" class="px-2.5 text-xs sm:text-sm font-extrabold t-text whitespace-nowrap">-</span>
+            <button type="button" onclick="shiftAnalyticsSubPeriod(1)" class="w-8 h-8 rounded-lg t-card border font-extrabold text-xs t-text t-hover flex items-center justify-center active:scale-95" aria-label="次の期間">▶</button>
+          </div>
+          <div class="flex items-center gap-1.5 ml-auto">
+            <select id="analytics-week-jump" onchange="selectAnalyticsWeek(this.value)" class="hidden t-input border rounded-lg px-2.5 py-1.5 text-[11px] font-bold outline-none cursor-pointer max-w-[210px]"></select>
+            <button type="button" onclick="resetAnalyticsSubPeriodToCurrent()" id="analytics-subperiod-today-btn" class="px-2.5 py-1.5 rounded-lg t-card border text-[11px] font-extrabold t-sky t-hover whitespace-nowrap">今週</button>
+          </div>
+        </div>
+
+        <!-- 全体 vs EA別 分析スコープ切替 -->
         <div class="pt-2 border-t t-border space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold t-subtxt">🤖 分析対象EAドリルダウン（特定のEAだけの曜日・市場勝率を検証）</span>
-            <span id="analytics-filter-summary" class="text-[11px] font-semibold t-sky">対象 0件</span>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold t-subtxt">🎯 分析対象スコープ（🌐 全体分析 ／ 🤖 個別EAドリルダウン）</span>
+            <span id="analytics-filter-summary" class="text-[11px] font-extrabold t-sky">対象 0件</span>
           </div>
           <div id="analytics-tag-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
         </div>
       </div>
 
-      <!-- 1. EA別パフォーマンス比較カード＆ランキングテーブル -->
+      <!-- 2. 選択スコープ（🌐 ポートフォリオ全体 または 🤖 選択EA）総合サマリーパネル -->
+      <div class="t-card rounded-2xl border-2 p-4 space-y-3" id="analytics-scope-summary-card" style="border-color: var(--profit-border);">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b t-border pb-2.5">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="analytics-scope-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg t-accent">🌐 ポートフォリオ全体</span>
+              <h3 id="analytics-scope-title" class="text-sm sm:text-base font-extrabold t-text">総合パフォーマンス分析</h3>
+            </div>
+            <p id="analytics-scope-subtitle" class="text-[11px] t-subtxt mt-0.5">全EA合算の純損益・勝率・PF・最大ドローダウン・ロット効率</p>
+          </div>
+          <button type="button" id="analytics-back-to-all-btn" onclick="setAnalyticsTag('ALL')" class="hidden px-3 py-1.5 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover">
+            🌐 全体分析へ戻る
+          </button>
+        </div>
+
+        <div id="analytics-overall-kpi-panel" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- 3. NEW: 週別パフォーマンス推移（週ごとの全体成績 ＆ EA別クロス集計） -->
       <div class="t-card rounded-2xl border overflow-hidden">
         <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-extrabold t-text">🤖 EA別パフォーマンス比較（Ghost / Raven 等）</h3>
-            <p id="analytics-overview" class="text-[11px] t-subtxt mt-0.5">総損益・勝率・PF・平均勝ち/負け・総ロット・得意/苦手市場を一括比較</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-extrabold t-text">📆 週別パフォーマンス推移（全体 ＆ EA別内訳）</h3>
+              <span id="weekly-section-scope-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-card border t-sky">週次比較</span>
+            </div>
+            <p class="text-[11px] t-subtxt mt-0.5">月曜〜日曜単位の週次成績とEA別内訳を比較（行をタップするとその週の詳細分析へ切り替わります）</p>
+          </div>
+          <div class="inline-flex t-card border p-0.5 rounded-xl text-[11px] font-extrabold">
+            <button type="button" onclick="setWeeklyChartMode('stacked')" id="weekly-mode-stacked" class="px-2.5 py-1 rounded-lg transition-all">EA別内訳＋全体線</button>
+            <button type="button" onclick="setWeeklyChartMode('total')" id="weekly-mode-total" class="px-2.5 py-1 rounded-lg transition-all">損益シンプル棒</button>
+          </div>
+        </div>
+
+        <div class="p-4 border-b t-border">
+          <div class="relative w-full h-56">
+            <canvas id="weekly-trend-chart-canvas"></canvas>
+            <div id="weekly-empty-state" class="hidden absolute inset-0 flex items-center justify-center t-card rounded-xl">
+              <p class="text-xs font-bold t-subtxt">対象期間に週別集計できるトレードがありません</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[380px]">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead id="weekly-breakdown-thead" class="sticky top-0 z-10 t-card border-b t-border text-[11px] font-bold t-subtxt"></thead>
+            <tbody id="weekly-breakdown-tbody" class="divide-y t-border text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. 全体 ＆ EA別パフォーマンス比較カード・一覧テーブル -->
+      <div class="t-card rounded-2xl border overflow-hidden">
+        <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">📊 全体 ＆ EA別パフォーマンス比較</h3>
+            <p id="analytics-overview" class="text-[11px] t-subtxt mt-0.5">ポートフォリオ全体と各EAの総損益・勝率・PF・平均利/損・総ロット・得意市場を一括比較</p>
           </div>
           <select id="analytics-sort" onchange="renderAnalytics()" class="t-input border text-xs font-bold rounded-xl px-3 py-1.5 outline-none cursor-pointer">
             <option value="pnl">合計損益順</option>
@@ -420,17 +486,17 @@
           </select>
         </div>
 
-        <!-- EAサマリーカードグリッド -->
+        <!-- 全体カード ＋ EAサマリーカードグリッド -->
         <div id="ea-performance-cards" class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-b t-border"></div>
 
-        <!-- EA詳細比較テーブル -->
+        <!-- 全体固定行 ＋ EA詳細比較テーブル -->
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[680px]">
+          <table class="w-full text-left border-collapse min-w-[700px]">
             <thead>
               <tr class="border-b t-border text-[11px] font-bold t-subtxt t-sub">
-                <th class="py-2.5 px-3">EA / タグ</th>
+                <th class="py-2.5 px-3">区分 / EA名</th>
                 <th class="py-2.5 px-2 text-right">件数</th>
-                <th class="py-2.5 px-2 text-right">勝率</th>
+                <th class="py-2.5 px-2 text-right">日次 / 取引勝率</th>
                 <th class="py-2.5 px-2 text-right">PF</th>
                 <th class="py-2.5 px-2 text-right">平均利 / 平均損</th>
                 <th class="py-2.5 px-2 text-right">合計Lot</th>
@@ -443,14 +509,14 @@
         </div>
       </div>
 
-      <!-- 2. 4大市場セッション別分析（JST自動換算） -->
+      <!-- 5. 4大市場セッション別分析（JST自動換算・夏冬対応） -->
       <div class="t-card rounded-2xl border p-4 space-y-3">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-sm font-extrabold t-text">🌍 4大市場セッション別分析</h3>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md t-sub border t-sky">JST日本時間へ自動換算</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md t-sub border t-sky">JST日本時間・夏冬対応</span>
           </div>
-          <p class="text-[11px] t-subtxt mt-0.5">オセアニア(05-08)・東京(09-15)・ロンドン(16-20)・NY(21-04)の勝率とPFを比較</p>
+          <p class="text-[11px] t-subtxt mt-0.5">選択中の対象（全体または個別EA）におけるオセアニア・東京・ロンドン・NY市場の勝率とPFを比較</p>
         </div>
 
         <div class="relative w-full h-44">
@@ -460,16 +526,16 @@
         <div id="session-cards-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
 
         <div class="pt-2 border-t t-border space-y-1.5">
-          <p class="text-[11px] font-bold t-subtxt">⚡ ロンドン・NY重複（21-01時） vs NY後半（02-04時）</p>
+          <p class="text-[11px] font-bold t-subtxt">⚡ ロンドン・NY重複（21-01時） vs NY後半（02-06時）</p>
           <div id="ny-overlap-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
       </div>
 
-      <!-- 3. 曜日別（月〜金）自動集計 -->
+      <!-- 6. 曜日別（月〜金）自動集計 -->
       <div class="t-card rounded-2xl border p-4 space-y-3">
         <div>
           <h3 class="text-sm font-extrabold t-text">📅 曜日別（月〜金）自動集計</h3>
-          <p class="text-[11px] t-subtxt">曜日ごとの合計損益・勝率・平均利率を算出し、「得意」「要注意」バッジを表示</p>
+          <p class="text-[11px] t-subtxt">選択中の対象（全体または個別EA）の曜日ごとの合計損益・勝率・PFを算出</p>
         </div>
         <div class="relative w-full h-44">
           <canvas id="weekday-chart-canvas"></canvas>
@@ -477,7 +543,7 @@
         <div id="weekday-cards-list" class="space-y-2"></div>
       </div>
 
-      <!-- 4. 時間帯別（0時〜23時 JST）損益チャート -->
+      <!-- 7. 時間帯別（0時〜23時 JST）損益チャート -->
       <div class="t-card rounded-2xl border p-4 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
@@ -1036,8 +1102,8 @@
     // =========================================================================
     // 1. ストレージキー・テーマプリセット・デフォルトEAルール定義
     // =========================================================================
-    const PRIMARY_STATE_KEY = 'fx_trade_calendar_v9';
-    const PRIMARY_CLOUD_KEY = 'fx_cloud_config_v9';
+    const PRIMARY_STATE_KEY = 'fx_trade_calendar_v10';
+    const PRIMARY_CLOUD_KEY = 'fx_cloud_config_v10';
 
     const THEME_PRESETS = [
       { id: 'pastel-cream',    name: 'パステルクリーム',   hex: '#fdfbf7' },
@@ -1053,7 +1119,10 @@
 
     const DEFAULT_EA_RULES = [
       { matchType: 'magicPrefix', pattern: '910112', tagName: 'Ghost' },
-      { matchType: 'magicPrefix', pattern: '910105', tagName: 'Raven' }
+      { matchType: 'magicPrefix', pattern: '910105', tagName: 'Raven' },
+      { matchType: 'magicPrefix', pattern: '910106', tagName: 'Storm' },
+      { matchType: 'magicPrefix', pattern: '910104', tagName: 'Phantom' },
+      { matchType: 'magicPrefix', pattern: '910102', tagName: 'Orbit USDJPY' }
     ];
 
     const EA_LINE_COLORS = [
@@ -1067,7 +1136,7 @@
     let appState = {
       trades: [],
       transfers: [],
-      tags: ['Ghost', 'Raven', '裁量'],
+      tags: ['Ghost', 'Raven', 'Storm', 'Phantom', 'Orbit USDJPY', '裁量'],
       themeBg: '#fdfbf7', // Scriptableの appData.themeBg 直接参照にも対応
       settings: {
         initialCapital: 100000,
@@ -1095,8 +1164,11 @@
       chartPeriod: 'month',      // 'month' | '30d' | 'all'
       chartTag: 'ALL',
       barGranularity: 'daily',   // 'daily' | 'monthly'
-      analyticsPeriod: 'all',    // 'all' | 'month' | 'year'
-      analyticsTag: 'ALL',
+      analyticsPeriod: 'all',    // 'week' | 'month' | 'year' | 'all'
+      analyticsWeekStart: null,  // 週別分析時の月曜日 YYYY-MM-DD
+      analyticsYear: todayObj.getFullYear(),
+      analyticsTag: 'ALL',       // 'ALL' (ポートフォリオ全体) | 各EA名
+      weeklyChartMode: 'stacked',// 'stacked' (EA別積み上げ＋全体線) | 'total' (損益シンプル棒)
       lastImportUndo: null       // { fileName, count, previousTrades }
     };
 
@@ -1124,6 +1196,7 @@
       cumulative: null,
       eaCompare: null,
       daily: null,
+      weeklyTrend: null,
       session: null,
       weekday: null,
       hourly: null
@@ -1207,30 +1280,82 @@
     function getSessionFromHour(jstHour) {
       if (jstHour === null || jstHour === undefined || jstHour === '' || isNaN(Number(jstHour))) return null;
       const h = ((Number(jstHour) % 24) + 24) % 24;
-      if (h >= 5 && h <= 8) return 'oceania';
-      if (h >= 9 && h <= 15) return 'tokyo';
+      if (h >= 6 && h <= 7) return 'oceania';
+      if (h >= 8 && h <= 15) return 'tokyo';
       if (h >= 16 && h <= 20) return 'london';
       return 'ny';
+    }
+
+    function resolveTradeSession(t) {
+      if (t && t.session && ['oceania', 'tokyo', 'london', 'ny'].includes(String(t.session).toLowerCase())) {
+        return String(t.session).toLowerCase();
+      }
+      const h = resolveTradeJstHour(t);
+      if (h === null) return null;
+      if (t && t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+        const [yy, mm, dd] = t.date.split('-').map(Number);
+        const dst = isUSDaylightSaving(yy, mm, dd);
+        const nyClose = dst ? 6 : 7;
+        const londonStart = dst ? 16 : 17;
+        const nyStart = dst ? 21 : 22;
+        if (h >= nyStart || h < nyClose) return 'ny';
+        if (h >= nyClose && h < 8) return 'oceania';
+        if (h >= 8 && h < londonStart) return 'tokyo';
+        return 'london';
+      }
+      return getSessionFromHour(h);
     }
 
     function resolveTradeJstHour(t) {
       if (t.jstHour !== null && t.jstHour !== undefined && t.jstHour !== '' && !isNaN(Number(t.jstHour))) {
         return Number(t.jstHour);
       }
-      if (t.time && /^\d{1,2}:\d{2}/.test(t.time)) {
-        return parseInt(t.time.split(':')[0], 10);
+      const tm = t.jstTime || t.time || '';
+      if (tm && /^\d{1,2}:\d{2}/.test(tm)) {
+        return parseInt(tm.split(':')[0], 10);
       }
       return null;
     }
 
     function getSessionMeta(key) {
       const map = {
-        oceania: { name: 'オセアニア', range: '05-08時', emoji: '🌏' },
-        tokyo:   { name: '東京',       range: '09-15時', emoji: '🗼' },
-        london:  { name: 'ロンドン',   range: '16-20時', emoji: '🇬🇧' },
-        ny:      { name: 'ニューヨーク', range: '21-04時', emoji: '🗽' }
+        oceania: { name: 'オセアニア', range: '早朝薄商い', emoji: '🌏' },
+        tokyo:   { name: '東京',       range: '08-16時頃', emoji: '🗼' },
+        london:  { name: 'ロンドン',   range: '16-21時頃', emoji: '🇬🇧' },
+        ny:      { name: 'ニューヨーク', range: '21-翌06時頃', emoji: '🗽' }
       };
       return map[key] || { name: '時刻なし', range: '-', emoji: '⏱️' };
+    }
+
+    // 週別分析用：任意の日付文字列(YYYY-MM-DD)が含まれる週の「月曜日」を返す
+    function getMondayOfDateStr(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return todayStr;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dow = dt.getDay(); // 0=日, 1=月 ... 6=土
+      const diffToMon = dow === 0 ? -6 : 1 - dow;
+      dt.setDate(dt.getDate() + diffToMon);
+      return formatDateYMD(dt);
+    }
+
+    function addDaysToDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return formatDateYMD(dt);
+    }
+
+    function formatWeekLabel(mondayStr, compact = false) {
+      const sundayStr = addDaysToDateStr(mondayStr, 6);
+      const [y1, m1, d1] = mondayStr.split('-').map(Number);
+      const [y2, m2, d2] = sundayStr.split('-').map(Number);
+      if (compact) {
+        return `${m1}/${d1}〜${m2}/${d2}`;
+      }
+      if (y1 !== y2) {
+        return `${y1}/${m1}/${d1} 〜 ${y2}/${m2}/${d2}`;
+      }
+      return `${y1}年 ${m1}/${d1}(月)〜${m2}/${d2}(日)`;
     }
 
     function showToast(message, type = 'info') {
@@ -1403,7 +1528,7 @@
     }
 
     function normalizeTradeRecord(t) {
-      const timeStr = String(t.time || '').trim();
+      const timeStr = String(t.jstTime || t.time || '').trim();
       let jstHour = null;
       if (t.jstHour !== undefined && t.jstHour !== null && t.jstHour !== '' && !isNaN(Number(t.jstHour))) {
         jstHour = Number(t.jstHour);
@@ -1411,19 +1536,30 @@
         jstHour = parseInt(timeStr.split(':')[0], 10);
       }
 
+      const rawLot = t.lot ?? t.lots ?? t.volume ?? 0;
+      const parsedLot = rawLot !== '' && rawLot !== null && !isNaN(Number(rawLot)) ? Number(rawLot) : 0;
+
+      let rawTags = [];
+      if (Array.isArray(t.tags) && t.tags.length > 0) {
+        rawTags = t.tags;
+      } else if (t.ea || t.tag) {
+        rawTags = [t.ea || t.tag];
+      }
+
       return {
         id: t.id || generateId('tr'),
         date: t.date || todayStr,
         time: timeStr,
         jstHour,
-        symbol: String(t.symbol || '').trim(),
-        lot: t.lot !== '' && t.lot !== undefined && t.lot !== null && !isNaN(Number(t.lot)) ? Number(t.lot) : 0,
+        session: t.session || '',
+        symbol: String(t.symbol || t.pair || '').trim(),
+        lot: parsedLot,
         pips: t.pips !== '' && t.pips !== undefined && t.pips !== null && !isNaN(Number(t.pips)) ? Number(t.pips) : 0,
         amount: Math.round(Number(t.amount || 0)),
         magic: String(t.magic || '').trim(),
-        rawComment: String(t.rawComment ?? t.comment ?? '').trim(),
-        tags: Array.isArray(t.tags) ? [...new Set(t.tags.map(x => String(x || '').trim()).filter(Boolean))] : [],
-        memo: String(t.memo || '').trim(),
+        rawComment: String(t.rawComment ?? t.comment ?? t.note ?? '').trim(),
+        tags: [...new Set(rawTags.map(x => String(x || '').trim()).filter(Boolean))],
+        memo: String(t.memo || t.note || '').trim(),
         ticketId: String(t.ticketId || '').trim()
       };
     }
@@ -1444,13 +1580,20 @@
       const detectedBg = s.themeBg || raw.themeBg || s.bgColor || raw.bgColor || '#fdfbf7';
 
       let rules = Array.isArray(s.eaRules) && s.eaRules.length > 0
-        ? s.eaRules
+        ? [...s.eaRules]
         : JSON.parse(JSON.stringify(DEFAULT_EA_RULES));
+
+      // デフォルト5大EAルールが未登録なら補完
+      DEFAULT_EA_RULES.forEach(defRule => {
+        if (!rules.some(r => r.pattern === defRule.pattern)) {
+          rules.push({ ...defRule });
+        }
+      });
 
       const trades = Array.isArray(raw.trades) ? raw.trades.map(normalizeTradeRecord) : [];
       const transfers = Array.isArray(raw.transfers) ? raw.transfers.map(normalizeTransferRecord) : [];
 
-      const tagSet = new Set(['Ghost', 'Raven']);
+      const tagSet = new Set(['Ghost', 'Raven', 'Storm', 'Phantom', 'Orbit USDJPY']);
       if (Array.isArray(raw.tags)) raw.tags.forEach(x => { if (x) tagSet.add(String(x).trim()); });
       trades.forEach(t => (t.tags || []).forEach(x => { if (x) tagSet.add(x); }));
       rules.forEach(r => { if (r.tagName) tagSet.add(r.tagName); });
@@ -1469,7 +1612,7 @@
       };
     }
 
-    // 起動時に既存の全localStorageキーをスキャンし、v5〜v8のデータ＆GAS設定を自動引き継ぎ
+    // 起動時に既存の全localStorageキーをスキャンし、v5〜v9のデータ＆GAS設定を自動引き継ぎ
     function loadAndMigrateLocalStorage() {
       // 1. Cloud設定の読み込み・自動移行
       let foundCloud = null;
@@ -1478,7 +1621,7 @@
         if (directCloud) {
           foundCloud = JSON.parse(directCloud);
         } else {
-          const priorityCloudKeys = ['fx_calendar_gas_config', 'fx_gas_config', 'fx_cloud_config'];
+          const priorityCloudKeys = ['fx_cloud_config_v9', 'fx_calendar_gas_config', 'fx_gas_config', 'fx_cloud_config'];
           for (const k of priorityCloudKeys) {
             const raw = localStorage.getItem(k);
             if (raw) {
@@ -1523,14 +1666,15 @@
         localStorage.setItem(PRIMARY_CLOUD_KEY, JSON.stringify(cloudConfig));
       }
 
-      // 2. アプリ本体データの読み込み・v5〜v8からの自動移行
+      // 2. アプリ本体データの読み込み・v5〜v9からの自動移行
       let foundState = null;
       try {
-        const directV9 = localStorage.getItem(PRIMARY_STATE_KEY);
-        if (directV9) {
-          foundState = JSON.parse(directV9);
+        const directV10 = localStorage.getItem(PRIMARY_STATE_KEY);
+        if (directV10) {
+          foundState = JSON.parse(directV10);
         } else {
           const priorityKeys = [
+            'fx_trade_calendar_v9', 'fx_calendar_v9',
             'fx_calendar_v8', 'fx_trade_calendar_v8',
             'fx_calendar_v7', 'fx_trade_calendar_v7',
             'fx_calendar_v6', 'fx_trade_calendar_v6',
@@ -2880,7 +3024,7 @@
       });
 
       dayTrades.forEach(t => {
-        const sess = getSessionMeta(getSessionFromHour(resolveTradeJstHour(t)));
+        const sess = getSessionMeta(resolveTradeSession(t));
         const pnlClass = t.amount > 0 ? 't-profit' : t.amount < 0 ? 't-loss' : 't-muted';
         html += `
           <div class="p-3 rounded-2xl t-sub border flex items-center justify-between gap-2 transition-all t-hover">
@@ -2956,85 +3100,93 @@
     }
 
     // =========================================================================
-    // 8. 記録モーダル（トレード / 資金移動）
+    // 8. 記録追加・編集モーダル（トレード損益 ＆ 資金移動）
     // =========================================================================
     function openRecordModal(mode = 'trade', editingId = null, defaultDate = null) {
       modalState.mode = mode;
       modalState.editingId = editingId;
       modalState.selectedTags = [];
 
-      document.getElementById('record-modal-title').textContent = editingId ? '記録を編集' : '記録を追加';
-      document.getElementById('rec-delete-btn').classList.toggle('hidden', !editingId);
-      document.getElementById('record-type-switcher').classList.toggle('hidden', !!editingId);
+      const dateVal = defaultDate || uiState.selectedDateStr || todayStr;
+      document.getElementById('rec-date').value = dateVal;
+      document.getElementById('rec-time').value = '';
+      document.getElementById('rec-amount').value = '';
+      document.getElementById('rec-symbol').value = 'XAUUSD';
+      document.getElementById('rec-lot').value = '';
+      document.getElementById('rec-pips').value = '';
+      document.getElementById('rec-magic').value = '';
       document.getElementById('rec-custom-tag').value = '';
+      document.getElementById('rec-transfer-type').value = 'wallet';
+      document.getElementById('rec-transfer-amount').value = '';
+      document.getElementById('rec-memo').value = '';
+
+      document.getElementById('record-type-switcher').classList.toggle('hidden', !!editingId);
+      document.getElementById('rec-delete-btn').classList.toggle('hidden', !editingId);
+      document.getElementById('record-modal-title').textContent = editingId ? '記録を編集' : '記録を追加';
 
       if (editingId && mode === 'trade') {
         const t = appState.trades.find(x => x.id === editingId);
-        if (!t) return;
-        document.getElementById('rec-date').value = t.date;
-        document.getElementById('rec-time').value = t.time || '';
-        document.getElementById('rec-amount').value = t.amount;
-        document.getElementById('rec-symbol').value = t.symbol || '';
-        document.getElementById('rec-lot').value = t.lot > 0 ? t.lot : '';
-        document.getElementById('rec-pips').value = t.pips !== 0 ? t.pips : '';
-        document.getElementById('rec-magic').value = t.magic || '';
-        document.getElementById('rec-memo').value = t.memo || '';
-        modalState.selectedTags = [...(t.tags || [])];
+        if (t) {
+          document.getElementById('rec-date').value = t.date || dateVal;
+          document.getElementById('rec-time').value = t.time || '';
+          document.getElementById('rec-amount').value = t.amount;
+          document.getElementById('rec-symbol').value = t.symbol || '';
+          document.getElementById('rec-lot').value = t.lot || '';
+          document.getElementById('rec-pips').value = t.pips || '';
+          document.getElementById('rec-magic').value = t.magic || '';
+          document.getElementById('rec-memo').value = t.memo || '';
+          modalState.selectedTags = [...(t.tags || [])];
+        }
       } else if (editingId && mode === 'transfer') {
         const tr = appState.transfers.find(x => x.id === editingId);
-        if (!tr) return;
-        document.getElementById('rec-date').value = tr.date;
-        document.getElementById('rec-transfer-type').value = normalizeTransferType(tr.type);
-        document.getElementById('rec-transfer-amount').value = Math.abs(tr.amount || 0);
-        document.getElementById('rec-memo').value = tr.memo || '';
-      } else {
-        document.getElementById('rec-date').value = defaultDate || uiState.selectedDateStr || todayStr;
-        const now = new Date();
-        document.getElementById('rec-time').value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`;
-        document.getElementById('rec-amount').value = '';
-        document.getElementById('rec-symbol').value = '';
-        document.getElementById('rec-lot').value = '';
-        document.getElementById('rec-pips').value = '';
-        document.getElementById('rec-magic').value = '';
-        document.getElementById('rec-transfer-type').value = 'wallet';
-        document.getElementById('rec-transfer-amount').value = '';
-        document.getElementById('rec-memo').value = '';
-        if (uiState.calendarTag !== 'ALL') {
-          modalState.selectedTags = [uiState.calendarTag];
+        if (tr) {
+          document.getElementById('rec-date').value = tr.date || dateVal;
+          document.getElementById('rec-transfer-type').value = tr.type || 'wallet';
+          document.getElementById('rec-transfer-amount').value = tr.amount || '';
+          document.getElementById('rec-memo').value = tr.memo || '';
         }
       }
 
       setRecordModalMode(mode);
-      renderRecordModalTagChips();
+      renderModalTagChips();
       document.getElementById('record-modal').classList.remove('hidden');
+    }
+
+    function closeRecordModal() {
+      document.getElementById('record-modal').classList.add('hidden');
     }
 
     function setRecordModalMode(mode) {
       modalState.mode = mode;
       const isTrade = mode === 'trade';
+      document.getElementById('rec-tab-trade').style.cssText = isTrade
+        ? 'background-color: var(--accent); color: var(--accent-fg);'
+        : 'background-color: transparent; color: var(--text-sub);';
+      document.getElementById('rec-tab-transfer').style.cssText = !isTrade
+        ? 'background-color: var(--transfer-color); color: #ffffff;'
+        : 'background-color: transparent; color: var(--text-sub);';
+
       document.getElementById('rec-trade-fields').classList.toggle('hidden', !isTrade);
       document.getElementById('rec-time-wrap').classList.toggle('hidden', !isTrade);
       document.getElementById('rec-transfer-fields').classList.toggle('hidden', isTrade);
-
-      const tBtn = document.getElementById('rec-tab-trade');
-      const trBtn = document.getElementById('rec-tab-transfer');
-      if (isTrade) {
-        tBtn.style.cssText = 'background-color: var(--accent); color: var(--accent-fg);';
-        trBtn.style.cssText = 'background-color: transparent; color: var(--text-sub);';
-      } else {
-        trBtn.style.cssText = 'background-color: var(--transfer-color); color: #ffffff;';
-        tBtn.style.cssText = 'background-color: transparent; color: var(--text-sub);';
-      }
     }
 
-    function renderRecordModalTagChips() {
+    function toggleAmountSign() {
+      const inp = document.getElementById('rec-amount');
+      const v = Number(inp.value);
+      if (!isNaN(v) && v !== 0) inp.value = String(-v);
+      else if (inp.value.startsWith('-')) inp.value = inp.value.slice(1);
+      else inp.value = '-' + inp.value;
+    }
+
+    function renderModalTagChips() {
       const { tags } = getAllActiveEaTags();
       const merged = [...new Set([...tags, ...modalState.selectedTags])];
       document.getElementById('rec-tag-chips').innerHTML = merged.map(tag => {
         const active = modalState.selectedTags.includes(tag);
         return `
           <button type="button" onclick="toggleModalTag('${escapeHtml(tag)}')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-all"
+                  class="px-2.5 py-1 rounded-xl text-xs font-extrabold border transition-all"
                   style="${active
                     ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
                     : 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);'}">
@@ -3050,7 +3202,7 @@
       } else {
         modalState.selectedTags.push(tag);
       }
-      renderRecordModalTagChips();
+      renderModalTagChips();
     }
 
     function addInlineModalTag() {
@@ -3060,82 +3212,61 @@
       if (!appState.tags.includes(val)) appState.tags.push(val);
       if (!modalState.selectedTags.includes(val)) modalState.selectedTags.push(val);
       inp.value = '';
-      renderRecordModalTagChips();
-    }
-
-    function toggleAmountSign() {
-      const el = document.getElementById('rec-amount');
-      const v = parseFloat(el.value);
-      if (!isNaN(v)) el.value = -v;
-      else el.value = '-';
-    }
-
-    function closeRecordModal() {
-      document.getElementById('record-modal').classList.add('hidden');
+      renderModalTagChips();
     }
 
     function saveRecordModal() {
-      const date = document.getElementById('rec-date').value;
-      const memo = document.getElementById('rec-memo').value.trim();
-      if (!date) { showToast('日付を選択してください', 'error'); return; }
+      const dateVal = document.getElementById('rec-date').value || todayStr;
+      const memoVal = document.getElementById('rec-memo').value.trim();
 
       if (modalState.mode === 'trade') {
-        const amount = parseFloat(document.getElementById('rec-amount').value);
-        if (isNaN(amount)) { showToast('損益金額を入力してください', 'error'); return; }
-        const timeVal = document.getElementById('rec-time').value || '';
-        const jstHour = timeVal && /^\d{1,2}:\d{2}/.test(timeVal) ? parseInt(timeVal.split(':')[0], 10) : null;
-        const magicVal = document.getElementById('rec-magic').value.trim();
-
-        let tags = [...modalState.selectedTags];
-        if (tags.length === 0 && magicVal) {
-          const autoTag = matchCustomEaRules(magicVal, '', '');
-          if (autoTag) tags.push(autoTag);
+        const amt = Number(document.getElementById('rec-amount').value);
+        if (isNaN(amt) || document.getElementById('rec-amount').value === '') {
+          showToast('純損益金額を入力してください', 'error');
+          return;
         }
-
         const rec = normalizeTradeRecord({
           id: modalState.editingId || generateId('tr'),
-          date,
-          time: timeVal,
-          jstHour,
-          symbol: document.getElementById('rec-symbol').value.trim().toUpperCase(),
-          lot: parseFloat(document.getElementById('rec-lot').value) || 0,
-          pips: parseFloat(document.getElementById('rec-pips').value) || 0,
-          amount: Math.round(amount),
-          magic: magicVal,
-          rawComment: '',
-          tags,
-          memo
+          date: dateVal,
+          time: document.getElementById('rec-time').value,
+          symbol: document.getElementById('rec-symbol').value.trim(),
+          lot: Number(document.getElementById('rec-lot').value || 0),
+          pips: Number(document.getElementById('rec-pips').value || 0),
+          amount: Math.round(amt),
+          magic: document.getElementById('rec-magic').value.trim(),
+          tags: [...modalState.selectedTags],
+          memo: memoVal
         });
 
         if (modalState.editingId) {
-          const idx = appState.trades.findIndex(t => t.id === modalState.editingId);
-          if (idx !== -1) {
-            rec.rawComment = appState.trades[idx].rawComment || '';
-            rec.ticketId = appState.trades[idx].ticketId || '';
-            appState.trades[idx] = rec;
-          }
+          const idx = appState.trades.findIndex(x => x.id === modalState.editingId);
+          if (idx !== -1) appState.trades[idx] = rec;
         } else {
           appState.trades.push(rec);
         }
       } else {
-        const amt = Math.abs(parseFloat(document.getElementById('rec-transfer-amount').value));
-        if (isNaN(amt) || amt <= 0) { showToast('正の金額を入力してください', 'error'); return; }
-        const tr = normalizeTransferRecord({
+        const tfAmt = Math.abs(Number(document.getElementById('rec-transfer-amount').value));
+        if (!tfAmt || isNaN(tfAmt)) {
+          showToast('資金移動の金額を入力してください', 'error');
+          return;
+        }
+        const tf = normalizeTransferRecord({
           id: modalState.editingId || generateId('tf'),
-          date,
+          date: dateVal,
           type: document.getElementById('rec-transfer-type').value,
-          amount: Math.round(amt),
-          memo
+          amount: tfAmt,
+          memo: memoVal
         });
+
         if (modalState.editingId) {
           const idx = appState.transfers.findIndex(x => x.id === modalState.editingId);
-          if (idx !== -1) appState.transfers[idx] = tr;
+          if (idx !== -1) appState.transfers[idx] = tf;
         } else {
-          appState.transfers.push(tr);
+          appState.transfers.push(tf);
         }
       }
 
-      uiState.selectedDateStr = date;
+      uiState.selectedDateStr = dateVal;
       persistAppState(true);
       closeRecordModal();
       renderAllViews();
@@ -3144,226 +3275,112 @@
 
     function deleteEditingRecord() {
       if (!modalState.editingId) return;
-      openConfirmModal('記録を削除', 'この記録を削除しますか？', '削除する', true, () => {
-        if (modalState.mode === 'trade') {
-          appState.trades = appState.trades.filter(t => t.id !== modalState.editingId);
-        } else {
-          appState.transfers = appState.transfers.filter(x => x.id !== modalState.editingId);
-        }
-        persistAppState(true);
-        closeRecordModal();
-        renderAllViews();
-        showToast('削除しました');
-      });
+      const targetId = modalState.editingId;
+      const mode = modalState.mode;
+      closeRecordModal();
+      quickDeleteRecord(mode, targetId);
     }
 
     // =========================================================================
-    // 9. タブ2: グラフ描画（資産曲線＋EA別比較マルチライン＋日別/月別棒グラフ）
+    // 9. タブ2: グラフ描画（資産曲線・EA別比較マルチライン・日別/月別棒・KPI）
     // =========================================================================
-    function setChartMode(m) { uiState.chartMode = m; renderCharts(); }
-    function setChartPeriod(p) { uiState.chartPeriod = p; renderCharts(); }
+    function setChartMode(mode) { uiState.chartMode = mode; renderCharts(); }
+    function setChartPeriod(period) { uiState.chartPeriod = period; renderCharts(); }
     function setChartTagFilter(tag) { uiState.chartTag = tag; renderCharts(); }
-    function setBarGranularity(g) { uiState.barGranularity = g; renderCharts(); }
+    function setBarGranularity(gran) { uiState.barGranularity = gran; renderCharts(); }
 
     function renderCharts() {
-      const { tags: allTags } = getAllActiveEaTags();
-      const chartSel = document.getElementById('chart-tag-select');
-      if (uiState.chartTag !== 'ALL' && !allTags.includes(uiState.chartTag)) uiState.chartTag = 'ALL';
-      chartSel.innerHTML = `<option value="ALL">すべてのEA・タグ</option>` +
-        allTags.map(t => `<option value="${escapeHtml(t)}" ${uiState.chartTag === t ? 'selected' : ''}>🤖 #${escapeHtml(t)}</option>`).join('');
-
       ['yen', 'roi'].forEach(m => {
-        document.getElementById(`chart-mode-${m}`).style.cssText = uiState.chartMode === m
-          ? 'background-color: var(--accent); color: var(--accent-fg);'
-          : 'background-color: transparent; color: var(--text-sub);';
+        const btn = document.getElementById(`chart-mode-${m}`);
+        if (btn) {
+          btn.style.cssText = uiState.chartMode === m
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
       });
       ['month', '30d', 'all'].forEach(p => {
-        document.getElementById(`chart-period-${p}`).style.cssText = uiState.chartPeriod === p
-          ? 'background-color: var(--accent); color: var(--accent-fg);'
-          : 'background-color: transparent; color: var(--text-sub);';
+        const btn = document.getElementById(`chart-period-${p}`);
+        if (btn) {
+          btn.style.cssText = uiState.chartPeriod === p
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
       });
       ['daily', 'monthly'].forEach(g => {
-        document.getElementById(`bar-gran-${g}`).style.cssText = uiState.barGranularity === g
-          ? 'background-color: var(--accent); color: var(--accent-fg);'
-          : 'background-color: transparent; color: var(--text-sub);';
+        const btn = document.getElementById(`bar-gran-${g}`);
+        if (btn) {
+          btn.style.cssText = uiState.barGranularity === g
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
       });
 
+      const { tags: allTags } = getAllActiveEaTags();
+      const sel = document.getElementById('chart-tag-select');
+      if (uiState.chartTag !== 'ALL' && !allTags.includes(uiState.chartTag)) {
+        uiState.chartTag = 'ALL';
+      }
+      sel.innerHTML = `<option value="ALL">すべてのEA・タグ</option>` +
+        allTags.map(t => `<option value="${escapeHtml(t)}" ${t === uiState.chartTag ? 'selected' : ''}>🤖 #${escapeHtml(t)}</option>`).join('');
+
       const monthPrefix = `${uiState.viewYear}-${String(uiState.viewMonth + 1).padStart(2, '0')}`;
-      const cutoff30 = formatDateYMD(new Date(Date.now() - 30 * 86400000));
+      const cutoff30 = addDaysToDateStr(todayStr, -29);
 
       const periodTrades = appState.trades.filter(t => {
-        if (uiState.chartPeriod === 'month' && !(t.date || '').startsWith(monthPrefix)) return false;
-        if (uiState.chartPeriod === '30d' && (t.date || '') < cutoff30) return false;
+        if (!t.date) return false;
+        if (uiState.chartPeriod === 'month') return t.date.startsWith(monthPrefix);
+        if (uiState.chartPeriod === '30d') return t.date >= cutoff30;
         return true;
-      }).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+      });
 
-      const filtered = periodTrades.filter(t =>
-        uiState.chartTag === 'ALL' || (t.tags || []).includes(uiState.chartTag)
-      );
+      const filtered = periodTrades
+        .filter(t => uiState.chartTag === 'ALL' || (t.tags || []).includes(uiState.chartTag))
+        .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 
       document.getElementById('chart-filter-count').textContent = `(${filtered.length}件)`;
 
-      // KPI算出
-      const totalPnl = filtered.reduce((s, t) => s + t.amount, 0);
-      const dWin = calcDailyWinStats(filtered);
-      const tWin = calcTradeWinStats(filtered);
-      const gp = filtered.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-      const gl = Math.abs(filtered.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0));
-      const pf = gl > 0 ? (gp / gl).toFixed(2) : (gp > 0 ? '∞' : '-');
+      const c = getThemeChartColors();
+      const isRoi = uiState.chartMode === 'roi';
+      const firstDate = filtered.length > 0 ? filtered[0].date : `${monthPrefix}-01`;
+      const baseBal = Math.max(1, getBalanceBeforeDate(firstDate));
 
-      let peak = 0, cur = 0, maxDD = 0, streak = 0, maxStreak = 0;
-      filtered.forEach(t => {
-        cur += t.amount;
-        if (cur > peak) peak = cur;
-        if (peak - cur > maxDD) maxDD = peak - cur;
-        if (t.amount > 0) { streak++; if (streak > maxStreak) maxStreak = streak; }
-        else if (t.amount < 0) streak = 0;
+      // 1. 累計損益チャート
+      if (charts.cumulative) { charts.cumulative.destroy(); charts.cumulative = null; }
+      document.getElementById('cumulative-empty-state').classList.toggle('hidden', filtered.length > 0);
+
+      const dailyMap = {};
+      filtered.forEach(t => { dailyMap[t.date] = (dailyMap[t.date] || 0) + Number(t.amount || 0); });
+      const dateKeys = Object.keys(dailyMap).sort();
+
+      let cumSum = 0;
+      const cumData = dateKeys.map(d => {
+        cumSum += dailyMap[d];
+        return isRoi ? Number(((cumSum / baseBal) * 100).toFixed(2)) : Math.round(cumSum);
       });
 
-      const baseBal = filtered.length > 0 ? getBalanceBeforeDate(filtered[0].date) : (Number(appState.settings.initialCapital) || 100000);
-      const totalRoi = baseBal > 0 ? (totalPnl / baseBal) * 100 : 0;
+      const badgeEl = document.getElementById('cumulative-chart-badge');
+      if (isRoi) {
+        const lastRoi = cumData.length > 0 ? cumData[cumData.length - 1] : 0;
+        badgeEl.textContent = `${lastRoi >= 0 ? '+' : ''}${lastRoi.toFixed(1)}%`;
+        badgeEl.className = `text-sm font-extrabold ${lastRoi >= 0 ? 't-profit' : 't-loss'}`;
+      } else {
+        badgeEl.textContent = formatYen(cumSum);
+        badgeEl.className = `text-sm font-extrabold ${cumSum >= 0 ? 't-profit' : 't-loss'}`;
+      }
 
-      const kpiPnl = document.getElementById('kpi-total-pnl');
-      kpiPnl.textContent = formatYen(totalPnl);
-      kpiPnl.className = `text-xl sm:text-2xl font-extrabold tracking-tight ${totalPnl >= 0 ? 't-profit' : 't-loss'}`;
-      document.getElementById('kpi-win-rate').textContent =
-        `日次勝率 ${dWin.rate.toFixed(1)}% / 取引勝率 ${tWin.rate.toFixed(1)}%`;
-      document.getElementById('kpi-pf').textContent = pf;
-      document.getElementById('kpi-max-dd').textContent = maxDD > 0 ? `-${formatYen(maxDD, false)}` : '¥0';
-      document.getElementById('kpi-max-streak').textContent = `${maxStreak}連勝`;
-      document.getElementById('kpi-trade-count-sub').textContent = `有効取引 ${tWin.total}戦`;
-
-      const isRoi = uiState.chartMode === 'roi';
-      document.getElementById('cumulative-chart-title').textContent = isRoi ? '累計利益率推移（%）' : '累計損益（資産曲線）';
-      document.getElementById('bar-chart-title').textContent =
-        `${uiState.barGranularity === 'monthly' ? '月別' : '日別'}${isRoi ? '利益率（%）' : '損益（棒グラフ）'}`;
-
-      const badge = document.getElementById('cumulative-chart-badge');
-      badge.textContent = isRoi ? `${totalRoi >= 0 ? '+' : ''}${totalRoi.toFixed(1)}%` : formatYen(totalPnl);
-      badge.className = `text-sm font-extrabold ${totalPnl >= 0 ? 't-profit' : 't-loss'}`;
-
-      const c = getThemeChartColors();
-
-      // --- チャート1: 累計損益曲線 ---
-      const dailyMap = dWin.dailyMap;
-      const dates = Object.keys(dailyMap).filter(d => Math.round(dailyMap[d]) !== 0).sort();
-      document.getElementById('cumulative-empty-state').classList.toggle('hidden', dates.length > 0);
-      if (charts.cumulative) { charts.cumulative.destroy(); charts.cumulative = null; }
-
-      if (dates.length > 0) {
-        let run = 0;
-        const cumVals = dates.map(d => {
-          run += dailyMap[d];
-          return isRoi ? Number(((run / (baseBal || 100000)) * 100).toFixed(2)) : Math.round(run);
-        });
+      if (dateKeys.length > 0) {
         charts.cumulative = new Chart(document.getElementById('cumulative-chart-canvas'), {
           type: 'line',
           data: {
-            labels: dates.map(d => d.slice(5)),
+            labels: dateKeys.map(d => d.slice(5)),
             datasets: [{
-              label: isRoi ? '累計利益率(%)' : '累計損益(円)',
-              data: cumVals,
-              borderColor: totalPnl >= 0 ? c.profit : c.loss,
-              backgroundColor: totalPnl >= 0 ? 'rgba(37,99,235,0.12)' : 'rgba(220,38,38,0.12)',
+              data: cumData,
+              borderColor: cumSum >= 0 ? c.profit : c.loss,
+              backgroundColor: cumSum >= 0 ? 'rgba(29, 78, 216, 0.10)' : 'rgba(220, 38, 38, 0.10)',
+              borderWidth: 2.5,
               fill: true,
-              tension: 0.25,
-              pointRadius: 3
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
-              y: { ticks: { color: c.text, font: { size: 10 }, callback: v => isRoi ? `${v}%` : formatAxisShort(v) }, grid: { color: c.grid } }
-            }
-          }
-        });
-      }
-
-      // --- チャート2: EA別累積損益比較マルチラインチャート（Ghost vs Raven 等） ---
-      const eaTagsInPeriod = [...new Set(periodTrades.flatMap(t => (t.tags && t.tags.length) ? t.tags : []))];
-      const allPeriodDates = [...new Set(periodTrades.map(t => t.date))].sort();
-      document.getElementById('ea-compare-empty-state').classList.toggle('hidden', eaTagsInPeriod.length > 0 && allPeriodDates.length > 0);
-      if (charts.eaCompare) { charts.eaCompare.destroy(); charts.eaCompare = null; }
-
-      if (eaTagsInPeriod.length > 0 && allPeriodDates.length > 0) {
-        const pBase = getBalanceBeforeDate(allPeriodDates[0]) || 100000;
-        const datasets = eaTagsInPeriod.slice(0, 8).map((eaName, idx) => {
-          const eaDayMap = {};
-          periodTrades.filter(t => (t.tags || []).includes(eaName)).forEach(t => {
-            eaDayMap[t.date] = (eaDayMap[t.date] || 0) + t.amount;
-          });
-          let acc = 0;
-          const series = allPeriodDates.map(d => {
-            acc += (eaDayMap[d] || 0);
-            return isRoi ? Number(((acc / pBase) * 100).toFixed(2)) : Math.round(acc);
-          });
-          const color = EA_LINE_COLORS[idx % EA_LINE_COLORS.length];
-          return {
-            label: `#${eaName}`,
-            data: series,
-            borderColor: color,
-            backgroundColor: color,
-            borderWidth: 2.4,
-            tension: 0.25,
-            pointRadius: 2.5,
-            fill: false
-          };
-        });
-
-        charts.eaCompare = new Chart(document.getElementById('ea-compare-chart-canvas'), {
-          type: 'line',
-          data: {
-            labels: allPeriodDates.map(d => d.slice(5)),
-            datasets
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                display: true,
-                position: 'top',
-                labels: { color: c.text, boxWidth: 12, font: { size: 11, weight: 'bold' } }
-              }
-            },
-            scales: {
-              x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
-              y: { ticks: { color: c.text, font: { size: 10 }, callback: v => isRoi ? `${v}%` : formatAxisShort(v) }, grid: { color: c.grid } }
-            }
-          }
-        });
-      }
-
-      // --- チャート3: 日別 / 月別 棒グラフ ---
-      const barBucket = {};
-      filtered.forEach(t => {
-        const key = uiState.barGranularity === 'monthly' ? (t.date || '').slice(0, 7) : t.date;
-        if (key) barBucket[key] = (barBucket[key] || 0) + t.amount;
-      });
-      const barKeys = Object.keys(barBucket).filter(k => Math.round(barBucket[k]) !== 0).sort();
-      document.getElementById('daily-empty-state').classList.toggle('hidden', barKeys.length > 0);
-      if (charts.daily) { charts.daily.destroy(); charts.daily = null; }
-
-      if (barKeys.length > 0) {
-        const barVals = barKeys.map(k => {
-          const val = barBucket[k];
-          if (!isRoi) return Math.round(val);
-          const refDate = uiState.barGranularity === 'monthly' ? `${k}-01` : k;
-          const b = getBalanceBeforeDate(refDate) || baseBal || 100000;
-          return Number(((val / b) * 100).toFixed(2));
-        });
-
-        charts.daily = new Chart(document.getElementById('daily-chart-canvas'), {
-          type: 'bar',
-          data: {
-            labels: barKeys.map(k => uiState.barGranularity === 'monthly' ? k : k.slice(5)),
-            datasets: [{
-              data: barVals,
-              backgroundColor: barVals.map(v => v >= 0 ? c.profit : c.loss),
-              borderRadius: 6
+              tension: 0.22,
+              pointRadius: 2.5
             }]
           },
           options: {
@@ -3372,40 +3389,219 @@
             plugins: { legend: { display: false } },
             scales: {
               x: { ticks: { color: c.text, font: { size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: c.text, font: { size: 10 }, callback: v => isRoi ? `${v}%` : formatAxisShort(v) }, grid: { color: c.grid } }
+              y: {
+                ticks: { color: c.text, font: { size: 10 }, callback: v => isRoi ? `${v}%` : formatAxisShort(v) },
+                grid: { color: c.grid }
+              }
             }
           }
         });
       }
+
+      // 2. EA別マルチライン比較チャート
+      if (charts.eaCompare) { charts.eaCompare.destroy(); charts.eaCompare = null; }
+      const allPeriodDates = [...new Set(periodTrades.map(t => t.date))].sort();
+      const eaTagsInPeriod = [...new Set(periodTrades.flatMap(t => t.tags || []))];
+      document.getElementById('ea-compare-empty-state').classList.toggle('hidden', eaTagsInPeriod.length > 0 && allPeriodDates.length > 0);
+
+      if (eaTagsInPeriod.length > 0 && allPeriodDates.length > 0) {
+        const datasets = eaTagsInPeriod.slice(0, 8).map((ea, idx) => {
+          let run = 0;
+          const col = EA_LINE_COLORS[idx % EA_LINE_COLORS.length];
+          const series = allPeriodDates.map(d => {
+            const daySum = periodTrades
+              .filter(t => t.date === d && (t.tags || []).includes(ea))
+              .reduce((s, t) => s + Number(t.amount || 0), 0);
+            run += daySum;
+            return isRoi ? Number(((run / baseBal) * 100).toFixed(2)) : Math.round(run);
+          });
+          return {
+            label: `#${ea}`,
+            data: series,
+            borderColor: col,
+            backgroundColor: col,
+            borderWidth: 2,
+            tension: 0.2,
+            pointRadius: 2,
+            fill: false
+          };
+        });
+
+        charts.eaCompare = new Chart(document.getElementById('ea-compare-chart-canvas'), {
+          type: 'line',
+          data: { labels: allPeriodDates.map(d => d.slice(5)), datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { color: c.text, boxWidth: 10, font: { size: 10, weight: 'bold' } } }
+            },
+            scales: {
+              x: { ticks: { color: c.text, font: { size: 10 } }, grid: { display: false } },
+              y: {
+                ticks: { color: c.text, font: { size: 10 }, callback: v => isRoi ? `${v}%` : formatAxisShort(v) },
+                grid: { color: c.grid }
+              }
+            }
+          }
+        });
+      }
+
+      // 3. 日別 / 月別 棒グラフ
+      if (charts.daily) { charts.daily.destroy(); charts.daily = null; }
+      document.getElementById('daily-empty-state').classList.toggle('hidden', filtered.length > 0);
+
+      if (filtered.length > 0) {
+        const barMap = {};
+        filtered.forEach(t => {
+          const k = uiState.barGranularity === 'monthly' ? t.date.slice(0, 7) : t.date;
+          barMap[k] = (barMap[k] || 0) + Number(t.amount || 0);
+        });
+        const bKeys = Object.keys(barMap).sort();
+        const bVals = bKeys.map(k => isRoi ? Number(((barMap[k] / baseBal) * 100).toFixed(2)) : Math.round(barMap[k]));
+
+        charts.daily = new Chart(document.getElementById('daily-chart-canvas'), {
+          type: 'bar',
+          data: {
+            labels: bKeys.map(k => uiState.barGranularity === 'monthly' ? k : k.slice(5)),
+            datasets: [{
+              data: bVals,
+              backgroundColor: bVals.map(v => v >= 0 ? c.profit : c.loss),
+              borderRadius: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: c.text, font: { size: 10 } }, grid: { display: false } },
+              y: {
+                ticks: { color: c.text, font: { size: 10 }, callback: v => isRoi ? `${v}%` : formatAxisShort(v) },
+                grid: { color: c.grid }
+              }
+            }
+          }
+        });
+      }
+
+      // 4. 下部KPI更新
+      const st = calcDetailedStats(filtered, firstDate);
+      let curStreak = 0, maxStreak = 0;
+      filtered.forEach(t => {
+        if (t.amount > 0) { curStreak++; if (curStreak > maxStreak) maxStreak = curStreak; }
+        else if (t.amount < 0) { curStreak = 0; }
+      });
+
+      const kpiPnl = document.getElementById('kpi-total-pnl');
+      kpiPnl.textContent = formatYen(st.pnl);
+      kpiPnl.className = `text-xl sm:text-2xl font-extrabold tracking-tight ${st.pnl >= 0 ? 't-profit' : 't-loss'}`;
+      document.getElementById('kpi-win-rate').textContent = `日次勝率 ${st.dailyWinRate.toFixed(1)}% / 取引勝率 ${st.winRate.toFixed(1)}%`;
+      document.getElementById('kpi-pf').textContent = st.pfStr;
+      document.getElementById('kpi-max-dd').textContent = st.maxDD > 0 ? `-${formatYen(st.maxDD, false)}` : '¥0';
+      document.getElementById('kpi-max-streak').textContent = `${maxStreak}連勝`;
+      document.getElementById('kpi-trade-count-sub').textContent = `有効取引 ${st.count}戦`;
     }
 
     // =========================================================================
-    // 10. タブ3: 分析（EAパフォーマンス比較・4大市場・曜日別・時間帯別）
+    // 10. タブ3: 分析（全体 vs EA別・週別分析・4大市場・曜日別・時間帯別）
     // =========================================================================
-    function setAnalyticsPeriod(p) { uiState.analyticsPeriod = p; renderAnalytics(); }
-    function setAnalyticsTag(tag) { uiState.analyticsTag = tag; renderAnalytics(); }
+    function getDefaultAnalyticsWeekMonday() {
+      const sortedDates = appState.trades.map(t => t.date).filter(Boolean).sort();
+      const latestTradeDate = sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : todayStr;
+      return getMondayOfDateStr(latestTradeDate);
+    }
 
-    function calcDetailedStats(list) {
-      const tWin = calcTradeWinStats(list);
+    function setAnalyticsPeriod(p) {
+      uiState.analyticsPeriod = p;
+      if (p === 'week' && !uiState.analyticsWeekStart) {
+        uiState.analyticsWeekStart = getDefaultAnalyticsWeekMonday();
+      }
+      if (p === 'year' && !uiState.analyticsYear) {
+        uiState.analyticsYear = uiState.viewYear;
+      }
+      renderAnalytics();
+    }
+
+    function shiftAnalyticsSubPeriod(delta) {
+      if (uiState.analyticsPeriod === 'week') {
+        const base = uiState.analyticsWeekStart || getDefaultAnalyticsWeekMonday();
+        uiState.analyticsWeekStart = addDaysToDateStr(base, delta * 7);
+      } else if (uiState.analyticsPeriod === 'month') {
+        const d = new Date(uiState.viewYear, uiState.viewMonth + delta, 1);
+        uiState.viewYear = d.getFullYear();
+        uiState.viewMonth = d.getMonth();
+      } else if (uiState.analyticsPeriod === 'year') {
+        uiState.analyticsYear = (uiState.analyticsYear || uiState.viewYear) + delta;
+      }
+      renderAnalytics();
+    }
+
+    function resetAnalyticsSubPeriodToCurrent() {
+      const now = new Date();
+      if (uiState.analyticsPeriod === 'week') {
+        uiState.analyticsWeekStart = getMondayOfDateStr(formatDateYMD(now));
+      } else if (uiState.analyticsPeriod === 'month') {
+        uiState.viewYear = now.getFullYear();
+        uiState.viewMonth = now.getMonth();
+      } else if (uiState.analyticsPeriod === 'year') {
+        uiState.analyticsYear = now.getFullYear();
+      }
+      renderAnalytics();
+    }
+
+    function selectAnalyticsWeek(mondayStr) {
+      if (!mondayStr) return;
+      uiState.analyticsPeriod = 'week';
+      uiState.analyticsWeekStart = mondayStr;
+      renderAnalytics();
+    }
+
+    function setAnalyticsTag(tag) {
+      uiState.analyticsTag = tag;
+      renderAnalytics();
+    }
+
+    function setWeeklyChartMode(mode) {
+      uiState.weeklyChartMode = mode;
+      renderAnalytics();
+    }
+
+    function calcDetailedStats(list, refStartDate = null) {
+      const sorted = [...list].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+      const tWin = calcTradeWinStats(sorted);
+      const dWin = calcDailyWinStats(sorted);
       const count = tWin.total;
-      const pnl = list.reduce((s, t) => s + Number(t.amount || 0), 0);
-      const winList = list.filter(t => t.amount > 0);
-      const lossList = list.filter(t => t.amount < 0);
+      const pnl = sorted.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const winList = sorted.filter(t => t.amount > 0);
+      const lossList = sorted.filter(t => t.amount < 0);
       const gp = winList.reduce((s, t) => s + t.amount, 0);
       const gl = Math.abs(lossList.reduce((s, t) => s + t.amount, 0));
       const pf = gl > 0 ? gp / gl : (gp > 0 ? 99 : 0);
       const pfStr = gl > 0 ? pf.toFixed(2) : (gp > 0 ? '∞' : '-');
       const avgWin = winList.length > 0 ? gp / winList.length : 0;
       const avgLoss = lossList.length > 0 ? -gl / lossList.length : 0;
-      const totalLots = list.reduce((s, t) => s + (Number(t.lot) || 0), 0);
-      const initCap = Number(appState.settings.initialCapital) || 100000;
-      const avgRoi = count > 0 ? ((pnl / count) / initCap) * 100 : 0;
+
+      const lotTrades = sorted.filter(t => Number(t.lot) > 0);
+      const totalLots = lotTrades.reduce((s, t) => s + Number(t.lot || 0), 0);
+      const avgLot = lotTrades.length > 0 ? totalLots / lotTrades.length : 0;
+
+      let peak = 0, cur = 0, maxDD = 0;
+      sorted.forEach(t => {
+        cur += Number(t.amount || 0);
+        if (cur > peak) peak = cur;
+        if (peak - cur > maxDD) maxDD = peak - cur;
+      });
+
+      const firstDate = refStartDate || (sorted.length > 0 ? sorted[0].date : null);
+      const baseBal = firstDate ? getBalanceBeforeDate(firstDate) : (Number(appState.settings.initialCapital) || 100000);
+      const roi = baseBal > 0 ? (pnl / baseBal) * 100 : 0;
 
       // 得意・要注意セッション計算
       const sessMap = { oceania: 0, tokyo: 0, london: 0, ny: 0 };
       const sessCnt = { oceania: 0, tokyo: 0, london: 0, ny: 0 };
-      list.forEach(t => {
-        const sk = getSessionFromHour(resolveTradeJstHour(t));
+      sorted.forEach(t => {
+        const sk = resolveTradeSession(t);
         if (sk && sessMap[sk] !== undefined) {
           sessMap[sk] += t.amount;
           sessCnt[sk]++;
@@ -3419,43 +3615,122 @@
         count,
         pnl,
         winRate: tWin.rate,
+        wins: tWin.wins,
+        losses: tWin.losses,
+        dailyWinRate: dWin.rate,
+        winDays: dWin.winDays,
+        lossDays: dWin.lossDays,
+        totalDays: dWin.totalDays,
         pf,
         pfStr,
         avgWin,
         avgLoss,
         totalLots,
-        avgRoi,
+        avgLot,
+        maxDD,
+        roi,
+        baseBal,
         bestSession: bestS && sessMap[bestS] > 0 ? getSessionMeta(bestS).name : '-',
         worstSession: worstS && sessMap[worstS] < 0 ? getSessionMeta(worstS).name : '-'
       };
     }
 
     function renderAnalytics() {
+      if (!uiState.analyticsWeekStart) {
+        uiState.analyticsWeekStart = getDefaultAnalyticsWeekMonday();
+      }
+      if (!uiState.analyticsYear) {
+        uiState.analyticsYear = uiState.viewYear;
+      }
+
       const monthPrefix = `${uiState.viewYear}-${String(uiState.viewMonth + 1).padStart(2, '0')}`;
-      const yearPrefix = `${uiState.viewYear}-`;
+      const yearPrefix = `${uiState.analyticsYear}-`;
+      const weekMonday = uiState.analyticsWeekStart;
+      const weekSunday = addDaysToDateStr(weekMonday, 6);
+
       document.getElementById('analytics-month-text').textContent = `${uiState.viewMonth + 1}月`;
 
-      ['all', 'month', 'year'].forEach(p => {
-        document.getElementById(`period-btn-${p}`).style.cssText = uiState.analyticsPeriod === p
-          ? 'background-color: var(--accent); color: var(--accent-fg);'
-          : 'background-color: transparent; color: var(--text-sub);';
+      ['week', 'month', 'year', 'all'].forEach(p => {
+        const btn = document.getElementById(`period-btn-${p}`);
+        if (btn) {
+          btn.style.cssText = uiState.analyticsPeriod === p
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
       });
 
+      // サブ期間ナビゲーターバー（週別 / 月別 / 年別）の制御
+      const subBar = document.getElementById('analytics-subperiod-bar');
+      const subLbl = document.getElementById('analytics-subperiod-label');
+      const weekSelect = document.getElementById('analytics-week-jump');
+      const todayBtn = document.getElementById('analytics-subperiod-today-btn');
+
+      // 全トレードから存在する週のリストを生成
+      const allWeekMondays = [...new Set(appState.trades.map(t => t.date ? getMondayOfDateStr(t.date) : null).filter(Boolean))].sort().reverse();
+      if (weekMonday && !allWeekMondays.includes(weekMonday)) {
+        allWeekMondays.unshift(weekMonday);
+      }
+
+      if (uiState.analyticsPeriod === 'all') {
+        subBar.classList.add('hidden');
+      } else {
+        subBar.classList.remove('hidden');
+        if (uiState.analyticsPeriod === 'week') {
+          subLbl.textContent = `📆 ${formatWeekLabel(weekMonday, false)}`;
+          todayBtn.textContent = '今週';
+          weekSelect.classList.remove('hidden');
+          weekSelect.innerHTML = allWeekMondays.map(mon => {
+            const cnt = appState.trades.filter(t => t.date >= mon && t.date <= addDaysToDateStr(mon, 6)).length;
+            return `<option value="${mon}" ${mon === weekMonday ? 'selected' : ''}>${formatWeekLabel(mon, true)} (${cnt}件)</option>`;
+          }).join('');
+        } else if (uiState.analyticsPeriod === 'month') {
+          subLbl.textContent = `📅 ${uiState.viewYear}年 ${uiState.viewMonth + 1}月`;
+          todayBtn.textContent = '今月';
+          weekSelect.classList.add('hidden');
+        } else if (uiState.analyticsPeriod === 'year') {
+          subLbl.textContent = `🗓️ ${uiState.analyticsYear}年（年間）`;
+          todayBtn.textContent = '今年';
+          weekSelect.classList.add('hidden');
+        }
+      }
+
+      // 対象期間のトレード抽出（全体）
+      let refPeriodStart = null;
       const periodTrades = appState.trades.filter(t => {
-        if (uiState.analyticsPeriod === 'month' && !(t.date || '').startsWith(monthPrefix)) return false;
-        if (uiState.analyticsPeriod === 'year' && !(t.date || '').startsWith(yearPrefix)) return false;
+        if (!t.date) return false;
+        if (uiState.analyticsPeriod === 'week') {
+          refPeriodStart = weekMonday;
+          return t.date >= weekMonday && t.date <= weekSunday;
+        }
+        if (uiState.analyticsPeriod === 'month') {
+          refPeriodStart = `${monthPrefix}-01`;
+          return t.date.startsWith(monthPrefix);
+        }
+        if (uiState.analyticsPeriod === 'year') {
+          refPeriodStart = `${yearPrefix}01-01`;
+          return t.date.startsWith(yearPrefix);
+        }
         return true;
       });
 
+      // スコープ選択チップ（🌐 ポートフォリオ全体 ＋ 各EA）
       const { tags: allTags } = getAllActiveEaTags();
-      if (uiState.analyticsTag !== 'ALL' && !allTags.includes(uiState.analyticsTag)) uiState.analyticsTag = 'ALL';
+      if (uiState.analyticsTag !== 'ALL' && !allTags.includes(uiState.analyticsTag)) {
+        uiState.analyticsTag = 'ALL';
+      }
+
+      const periodTagCounts = {};
+      periodTrades.forEach(t => {
+        (t.tags || []).forEach(tg => { periodTagCounts[tg] = (periodTagCounts[tg] || 0) + 1; });
+      });
 
       document.getElementById('analytics-tag-chips').innerHTML = ['ALL', ...allTags].map(tag => {
         const active = uiState.analyticsTag === tag;
-        const label = tag === 'ALL' ? 'すべてのEA' : `🤖 #${escapeHtml(tag)}`;
+        const cnt = tag === 'ALL' ? periodTrades.length : (periodTagCounts[tag] || 0);
+        const label = tag === 'ALL' ? `🌐 ポートフォリオ全体 (${cnt})` : `🤖 #${escapeHtml(tag)} (${cnt})`;
         return `
           <button type="button" onclick="setAnalyticsTag('${escapeHtml(tag)}')"
-                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold border shrink-0 transition-all"
+                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold border shrink-0 transition-all active:scale-95"
                   style="${active
                     ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
                     : 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);'}">
@@ -3468,10 +3743,246 @@
         uiState.analyticsTag === 'ALL' || (t.tags || []).includes(uiState.analyticsTag)
       );
 
-      document.getElementById('analytics-filter-summary').textContent =
-        `${uiState.analyticsTag === 'ALL' ? '全EA' : '#' + uiState.analyticsTag}: ${filtered.length}件`;
+      const periodNameMap = {
+        week:  formatWeekLabel(weekMonday, true),
+        month: `${uiState.viewYear}年${uiState.viewMonth + 1}月`,
+        year:  `${uiState.analyticsYear}年`,
+        all:   '全期間'
+      };
+      const curPeriodLabel = periodNameMap[uiState.analyticsPeriod] || '全期間';
 
-      // --- 1. EA別パフォーマンス比較カード ＆ テーブル ---
+      document.getElementById('analytics-filter-summary').textContent =
+        `${curPeriodLabel} ／ ${uiState.analyticsTag === 'ALL' ? '🌐 全EA合算' : '🤖 #' + uiState.analyticsTag}: ${filtered.length}件`;
+
+      // --- 2. 選択スコープ（全体 or 個別EA）総合サマリーKPIパネル ---
+      const overallStats = calcDetailedStats(periodTrades, refPeriodStart);
+      const scopeStats = uiState.analyticsTag === 'ALL'
+        ? overallStats
+        : calcDetailedStats(filtered, refPeriodStart);
+
+      const isAllScope = uiState.analyticsTag === 'ALL';
+      document.getElementById('analytics-scope-badge').textContent =
+        isAllScope ? '🌐 ポートフォリオ全体' : `🤖 #${uiState.analyticsTag} 単体分析`;
+      document.getElementById('analytics-scope-title').textContent =
+        `${curPeriodLabel} の${isAllScope ? '全体総合' : 'EA個別'}パフォーマンス`;
+      document.getElementById('analytics-scope-subtitle').textContent = isAllScope
+        ? `全EAを合算したポートフォリオ全体の成績（期首残高 ${formatYen(overallStats.baseBal, false)} 基準）`
+        : `全体損益（${formatYen(overallStats.pnl)}）に対する #${uiState.analyticsTag} の単独成績・貢献度を表示中`;
+      document.getElementById('analytics-back-to-all-btn').classList.toggle('hidden', isAllScope);
+
+      const lotEfficiency = scopeStats.totalLots > 0 ? Math.round(scopeStats.pnl / scopeStats.totalLots) : 0;
+      document.getElementById('analytics-overall-kpi-panel').innerHTML = `
+        <div class="t-sub border rounded-xl p-3">
+          <span class="text-[10px] font-bold t-subtxt block">純損益 ／ 期間利益率</span>
+          <span class="text-lg sm:text-xl font-extrabold block mt-0.5 ${scopeStats.pnl >= 0 ? 't-profit' : 't-loss'}">${formatYen(scopeStats.pnl)}</span>
+          <span class="text-[11px] font-bold ${scopeStats.roi >= 0 ? 't-profit' : 't-loss'}">利益率 ${scopeStats.roi >= 0 ? '+' : ''}${scopeStats.roi.toFixed(1)}%</span>
+        </div>
+        <div class="t-sub border rounded-xl p-3">
+          <span class="text-[10px] font-bold t-subtxt block">日次勝率 ／ 取引勝率</span>
+          <span class="text-lg sm:text-xl font-extrabold t-text block mt-0.5">${scopeStats.dailyWinRate.toFixed(1)}% <span class="text-[11px] font-semibold t-muted">(${scopeStats.winDays}勝${scopeStats.lossDays}敗)</span></span>
+          <span class="text-[11px] font-semibold t-subtxt">取引勝率 ${scopeStats.winRate.toFixed(1)}% (${scopeStats.wins}/${scopeStats.count}戦)</span>
+        </div>
+        <div class="t-sub border rounded-xl p-3">
+          <span class="text-[10px] font-bold t-subtxt block">PF ／ 平均利・平均損</span>
+          <span class="text-lg sm:text-xl font-extrabold t-sky block mt-0.5">PF ${scopeStats.pfStr}</span>
+          <span class="text-[10px] font-mono t-subtxt"><strong class="t-profit">${formatYen(scopeStats.avgWin)}</strong> / <strong class="t-loss">${formatYen(scopeStats.avgLoss)}</strong></span>
+        </div>
+        <div class="t-sub border rounded-xl p-3">
+          <span class="text-[10px] font-bold t-subtxt block">総ロット ／ 最大DD</span>
+          <span class="text-lg sm:text-xl font-extrabold t-text block mt-0.5">${scopeStats.totalLots.toFixed(2)} <span class="text-xs font-semibold t-sky">Lot</span></span>
+          <span class="text-[10px] font-semibold t-subtxt">最大DD <strong class="t-loss">${scopeStats.maxDD > 0 ? '-' + formatYen(scopeStats.maxDD, false) : '¥0'}</strong> (1Lot比 ${formatYen(lotEfficiency)})</span>
+        </div>
+      `;
+
+      const c = getThemeChartColors();
+
+      // --- 3. 週別パフォーマンス推移（全体 ＆ EA別マトリクス） ---
+      // 週別モード選択中でも前後比較ができるよう、週別モード時は直近12週、月別/年別/全期間時はその期間内の全週を表示
+      const weeklySourceTrades = uiState.analyticsPeriod === 'week'
+        ? appState.trades
+        : periodTrades;
+
+      const scopedWeeklyTrades = isAllScope
+        ? weeklySourceTrades
+        : weeklySourceTrades.filter(t => (t.tags || []).includes(uiState.analyticsTag));
+
+      document.getElementById('weekly-section-scope-pill').textContent = isAllScope
+        ? (uiState.analyticsPeriod === 'week' ? '全期間の週次比較（選択週ハイライト）' : `${curPeriodLabel} の週次推移（全EA）`)
+        : `🤖 #${uiState.analyticsTag} の週次推移`;
+
+      ['stacked', 'total'].forEach(m => {
+        const b = document.getElementById(`weekly-mode-${m}`);
+        if (b) {
+          b.style.cssText = uiState.weeklyChartMode === m
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
+      });
+
+      const weekBuckets = {};
+      scopedWeeklyTrades.forEach(t => {
+        if (!t.date) return;
+        const mon = getMondayOfDateStr(t.date);
+        if (!weekBuckets[mon]) weekBuckets[mon] = [];
+        weekBuckets[mon].push(t);
+      });
+
+      let weekKeysAsc = Object.keys(weekBuckets).sort();
+      if (uiState.analyticsPeriod === 'week' && weekKeysAsc.length > 16) {
+        weekKeysAsc = weekKeysAsc.slice(-16);
+      }
+
+      document.getElementById('weekly-empty-state').classList.toggle('hidden', weekKeysAsc.length > 0);
+      if (charts.weeklyTrend) { charts.weeklyTrend.destroy(); charts.weeklyTrend = null; }
+
+      // 対象内の主要EAリスト（最大6個＋その他）
+      const eaTotalsInWeekly = {};
+      scopedWeeklyTrades.forEach(t => {
+        const tg = (t.tags && t.tags[0]) ? t.tags[0] : 'その他';
+        eaTotalsInWeekly[tg] = (eaTotalsInWeekly[tg] || 0) + Math.abs(t.amount || 0);
+      });
+      const activeWeeklyEas = Object.keys(eaTotalsInWeekly).sort((a, b) => eaTotalsInWeekly[b] - eaTotalsInWeekly[a]).slice(0, 6);
+
+      if (weekKeysAsc.length > 0) {
+        const weekLabels = weekKeysAsc.map(mon => formatWeekLabel(mon, true));
+        const weekNetTotals = weekKeysAsc.map(mon =>
+          Math.round(weekBuckets[mon].reduce((s, t) => s + Number(t.amount || 0), 0))
+        );
+
+        if (uiState.weeklyChartMode === 'stacked' && isAllScope && activeWeeklyEas.length > 1) {
+          const barDatasets = activeWeeklyEas.map((eaName, idx) => {
+            const col = EA_LINE_COLORS[idx % EA_LINE_COLORS.length];
+            return {
+              type: 'bar',
+              label: `#${eaName}`,
+              data: weekKeysAsc.map(mon => {
+                return Math.round(
+                  weekBuckets[mon]
+                    .filter(t => ((t.tags && t.tags[0]) ? t.tags[0] : 'その他') === eaName)
+                    .reduce((s, t) => s + Number(t.amount || 0), 0)
+                );
+              }),
+              backgroundColor: col,
+              borderRadius: 4,
+              stack: 'eaStack',
+              order: 2
+            };
+          });
+
+          // 全体純損益の折れ線を重ねて表示
+          barDatasets.unshift({
+            type: 'line',
+            label: '🌐 週合計純損益',
+            data: weekNetTotals,
+            borderColor: c.text,
+            backgroundColor: c.text,
+            borderWidth: 2,
+            borderDash: [4, 3],
+            pointRadius: 3.5,
+            tension: 0.2,
+            fill: false,
+            order: 1
+          });
+
+          charts.weeklyTrend = new Chart(document.getElementById('weekly-trend-chart-canvas'), {
+            data: { labels: weekLabels, datasets: barDatasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: true,
+                  position: 'top',
+                  labels: { color: c.text, boxWidth: 11, font: { size: 10, weight: 'bold' } }
+                }
+              },
+              scales: {
+                x: { stacked: true, ticks: { color: c.text, font: { size: 10 } }, grid: { display: false } },
+                y: { stacked: true, ticks: { color: c.text, font: { size: 10 }, callback: v => formatAxisShort(v) }, grid: { color: c.grid } }
+              }
+            }
+          });
+        } else {
+          charts.weeklyTrend = new Chart(document.getElementById('weekly-trend-chart-canvas'), {
+            type: 'bar',
+            data: {
+              labels: weekLabels,
+              datasets: [{
+                label: isAllScope ? '週次合計損益' : `#${uiState.analyticsTag} 週次損益`,
+                data: weekNetTotals,
+                backgroundColor: weekKeysAsc.map((mon, i) => {
+                  if (uiState.analyticsPeriod === 'week' && mon === weekMonday) return c.sky;
+                  return weekNetTotals[i] >= 0 ? c.profit : c.loss;
+                }),
+                borderRadius: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: c.text, font: { size: 10 } }, grid: { display: false } },
+                y: { ticks: { color: c.text, font: { size: 10 }, callback: v => formatAxisShort(v) }, grid: { color: c.grid } }
+              }
+            }
+          });
+        }
+      }
+
+      // 週別×EA別クロス集計テーブル描画（新しい週が上）
+      const theadEl = document.getElementById('weekly-breakdown-thead');
+      const tbodyWeekly = document.getElementById('weekly-breakdown-tbody');
+      const showEaCols = isAllScope && activeWeeklyEas.length > 0;
+
+      theadEl.innerHTML = `
+        <tr class="t-sub">
+          <th class="py-2.5 px-3 whitespace-nowrap">週期間 (月〜日)</th>
+          <th class="py-2.5 px-2 text-right whitespace-nowrap">取引数</th>
+          <th class="py-2.5 px-2 text-right whitespace-nowrap">日次 / 取引勝率</th>
+          <th class="py-2.5 px-2 text-right whitespace-nowrap">PF</th>
+          <th class="py-2.5 px-2 text-right whitespace-nowrap">週利%</th>
+          <th class="py-2.5 px-3 text-right whitespace-nowrap">${isAllScope ? '🌐 週合計損益' : `🤖 #${escapeHtml(uiState.analyticsTag)} 損益`}</th>
+          ${showEaCols ? activeWeeklyEas.map(ea => `<th class="py-2.5 px-2 text-right whitespace-nowrap">🤖 ${escapeHtml(ea)}</th>`).join('') : ''}
+        </tr>
+      `;
+
+      const weekKeysDesc = [...weekKeysAsc].reverse();
+      if (weekKeysDesc.length === 0) {
+        tbodyWeekly.innerHTML = `<tr><td colspan="${6 + (showEaCols ? activeWeeklyEas.length : 0)}" class="py-6 text-center t-muted">データがありません</td></tr>`;
+      } else {
+        tbodyWeekly.innerHTML = weekKeysDesc.map(mon => {
+          const wList = weekBuckets[mon];
+          const st = calcDetailedStats(wList, mon);
+          const isCurrentSelectedWeek = uiState.analyticsPeriod === 'week' && mon === weekMonday;
+          const rowHighlight = isCurrentSelectedWeek ? 'ring-2 ring-inset ring-emerald-500 t-sub' : '';
+
+          const eaCells = showEaCols ? activeWeeklyEas.map(ea => {
+            const eaTrades = wList.filter(t => (t.tags || []).includes(ea));
+            if (eaTrades.length === 0) return `<td class="py-2.5 px-2 text-right t-muted">-</td>`;
+            const eaSum = eaTrades.reduce((s, t) => s + Number(t.amount || 0), 0);
+            return `<td class="py-2.5 px-2 text-right font-bold whitespace-nowrap ${eaSum > 0 ? 't-profit' : eaSum < 0 ? 't-loss' : 't-muted'}">${formatYen(eaSum)}</td>`;
+          }).join('') : '';
+
+          return `
+            <tr onclick="selectAnalyticsWeek('${mon}')" class="cursor-pointer t-hover transition-colors ${rowHighlight}" title="タップでこの週の詳細分析に切替">
+              <td class="py-2.5 px-3 font-extrabold t-text whitespace-nowrap">
+                <span>${formatWeekLabel(mon, true)}</span>
+                <span class="text-[10px] t-muted font-normal ml-1">(${mon.slice(0, 4)})</span>
+                ${isCurrentSelectedWeek ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded t-accent">選択中</span>` : ''}
+              </td>
+              <td class="py-2.5 px-2 text-right t-subtxt whitespace-nowrap">${st.count}戦</td>
+              <td class="py-2.5 px-2 text-right font-mono text-[11px] t-text whitespace-nowrap">${st.dailyWinRate.toFixed(0)}% / ${st.winRate.toFixed(0)}%</td>
+              <td class="py-2.5 px-2 text-right font-bold t-sky whitespace-nowrap">${st.pfStr}</td>
+              <td class="py-2.5 px-2 text-right font-bold whitespace-nowrap ${st.roi >= 0 ? 't-profit' : 't-loss'}">${st.roi >= 0 ? '+' : ''}${st.roi.toFixed(1)}%</td>
+              <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap ${st.pnl >= 0 ? 't-profit' : 't-loss'}">${formatYen(st.pnl)}</td>
+              ${eaCells}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // --- 4. 全体 ＆ EA別パフォーマンス比較カード ＆ テーブル ---
       const tagBuckets = {};
       periodTrades.forEach(t => {
         const list = (t.tags && t.tags.length > 0) ? t.tags : ['タグなし'];
@@ -3483,17 +3994,47 @@
 
       const sortKey = document.getElementById('analytics-sort').value;
       const eaRows = Object.keys(tagBuckets)
-        .map(tag => ({ tag, ...calcDetailedStats(tagBuckets[tag]) }))
+        .map(tag => ({ tag, ...calcDetailedStats(tagBuckets[tag], refPeriodStart) }))
         .sort((a, b) => b[sortKey] - a[sortKey]);
 
       const cardsWrap = document.getElementById('ea-performance-cards');
       const tbody = document.getElementById('analytics-tag-tbody');
 
-      if (eaRows.length === 0) {
+      if (periodTrades.length === 0) {
         cardsWrap.innerHTML = `<p class="text-xs t-muted col-span-2 text-center py-3">対象期間にトレードデータがありません</p>`;
         tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center t-muted">データがありません</td></tr>`;
       } else {
-        cardsWrap.innerHTML = eaRows.map(r => {
+        // 先頭に「🌐 ポートフォリオ全体（全EA合算）」カードを配置し、続けて各EAカードを表示
+        const overallCardHtml = `
+          <div onclick="setAnalyticsTag('ALL')"
+               class="cursor-pointer t-card border-2 rounded-2xl p-3.5 space-y-2 transition-all t-hover ${isAllScope ? 'ring-2 ring-emerald-500' : ''}"
+               style="border-color: var(--profit-border);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-extrabold t-text">🌐 全体合計（全EA合算）</span>
+              <span class="text-sm sm:text-base font-extrabold ${overallStats.pnl >= 0 ? 't-profit' : 't-loss'}">${formatYen(overallStats.pnl)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+              <div class="t-sub rounded-lg py-1 px-1.5 border t-border">
+                <span class="block text-[9px] t-muted">日次 / 取引勝率</span>
+                <span class="font-extrabold t-text">${overallStats.dailyWinRate.toFixed(0)}% / ${overallStats.winRate.toFixed(0)}%</span>
+              </div>
+              <div class="t-sub rounded-lg py-1 px-1.5 border t-border">
+                <span class="block text-[9px] t-muted">全体PF (${overallStats.count}戦)</span>
+                <span class="font-extrabold t-sky">${overallStats.pfStr}</span>
+              </div>
+              <div class="t-sub rounded-lg py-1 px-1.5 border t-border">
+                <span class="block text-[9px] t-muted">総ロット</span>
+                <span class="font-extrabold t-text">${overallStats.totalLots.toFixed(2)}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] t-subtxt pt-0.5">
+              <span>得意: <strong class="t-profit">${overallStats.bestSession}</strong> / 要注意: <strong class="t-loss">${overallStats.worstSession}</strong></span>
+              <span class="font-bold t-sky">${isAllScope ? '● 全体分析中' : 'タップで全体表示'}</span>
+            </div>
+          </div>
+        `;
+
+        const eaCardsHtml = eaRows.map(r => {
           const isFocused = uiState.analyticsTag === r.tag;
           return `
             <div onclick="setAnalyticsTag('${r.tag === uiState.analyticsTag ? 'ALL' : escapeHtml(r.tag)}')"
@@ -3504,11 +4045,11 @@
               </div>
               <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
                 <div class="t-card rounded-lg py-1 px-1.5 border t-border">
-                  <span class="block text-[9px] t-muted">勝率 (${r.count}戦)</span>
-                  <span class="font-extrabold t-text">${r.winRate.toFixed(1)}%</span>
+                  <span class="block text-[9px] t-muted">日次 / 取引勝率</span>
+                  <span class="font-extrabold t-text">${r.dailyWinRate.toFixed(0)}% / ${r.winRate.toFixed(0)}%</span>
                 </div>
                 <div class="t-card rounded-lg py-1 px-1.5 border t-border">
-                  <span class="block text-[9px] t-muted">PF</span>
+                  <span class="block text-[9px] t-muted">PF (${r.count}戦)</span>
                   <span class="font-extrabold t-sky">${r.pfStr}</span>
                 </div>
                 <div class="t-card rounded-lg py-1 px-1.5 border t-border">
@@ -3518,17 +4059,36 @@
               </div>
               <div class="flex items-center justify-between text-[10px] t-subtxt pt-0.5">
                 <span>得意: <strong class="t-profit">${r.bestSession}</strong> / 要注意: <strong class="t-loss">${r.worstSession}</strong></span>
-                <span class="underline">タップで絞込</span>
+                <span class="underline">${isFocused ? '解除して全体へ' : 'タップで単独分析'}</span>
               </div>
             </div>
           `;
         }).join('');
 
-        tbody.innerHTML = eaRows.map(r => `
-          <tr class="t-hover">
+        cardsWrap.innerHTML = overallCardHtml + eaCardsHtml;
+
+        const overallRowHtml = `
+          <tr onclick="setAnalyticsTag('ALL')" class="cursor-pointer t-sub font-bold border-b-2 t-border t-hover">
+            <td class="py-3 px-3 font-extrabold t-text">🌐 全体合計（全EA合算）</td>
+            <td class="py-3 px-2 text-right t-text">${overallStats.count}戦</td>
+            <td class="py-3 px-2 text-right font-mono text-[11px] t-text">${overallStats.dailyWinRate.toFixed(1)}% / ${overallStats.winRate.toFixed(1)}%</td>
+            <td class="py-3 px-2 text-right font-extrabold t-sky">${overallStats.pfStr}</td>
+            <td class="py-3 px-2 text-right font-mono text-[11px]">
+              <span class="t-profit">${formatYen(overallStats.avgWin)}</span> / <span class="t-loss">${formatYen(overallStats.avgLoss)}</span>
+            </td>
+            <td class="py-3 px-2 text-right font-mono t-text">${overallStats.totalLots.toFixed(2)}</td>
+            <td class="py-3 px-2 text-[11px]">
+              <span class="t-profit font-bold">${overallStats.bestSession}</span> / <span class="t-loss font-bold">${overallStats.worstSession}</span>
+            </td>
+            <td class="py-3 px-3 text-right font-extrabold ${overallStats.pnl >= 0 ? 't-profit' : 't-loss'}">${formatYen(overallStats.pnl)}</td>
+          </tr>
+        `;
+
+        tbody.innerHTML = overallRowHtml + eaRows.map(r => `
+          <tr onclick="setAnalyticsTag('${r.tag === uiState.analyticsTag ? 'ALL' : escapeHtml(r.tag)}')" class="cursor-pointer t-hover ${uiState.analyticsTag === r.tag ? 'ring-1 ring-inset ring-emerald-500' : ''}">
             <td class="py-2.5 px-3 font-extrabold t-text">${r.tag === 'タグなし' ? 'タグなし' : `🤖 #${escapeHtml(r.tag)}`}</td>
             <td class="py-2.5 px-2 text-right t-subtxt">${r.count}戦</td>
-            <td class="py-2.5 px-2 text-right font-bold t-text">${r.winRate.toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right font-mono text-[11px] t-text">${r.dailyWinRate.toFixed(1)}% / ${r.winRate.toFixed(1)}%</td>
             <td class="py-2.5 px-2 text-right font-bold t-sky">${r.pfStr}</td>
             <td class="py-2.5 px-2 text-right font-mono text-[11px]">
               <span class="t-profit">${formatYen(r.avgWin)}</span> / <span class="t-loss">${formatYen(r.avgLoss)}</span>
@@ -3542,13 +4102,11 @@
         `).join('');
       }
 
-      const c = getThemeChartColors();
-
-      // --- 2. 4大市場セッション別分析 ---
+      // --- 5. 4大市場セッション別分析 ---
       const sessionKeys = ['oceania', 'tokyo', 'london', 'ny'];
       const sessStats = sessionKeys.map(k => {
-        const list = filtered.filter(t => getSessionFromHour(resolveTradeJstHour(t)) === k);
-        return { key: k, meta: getSessionMeta(k), ...calcDetailedStats(list) };
+        const list = filtered.filter(t => resolveTradeSession(t) === k);
+        return { key: k, meta: getSessionMeta(k), ...calcDetailedStats(list, refPeriodStart) };
       });
       const activeSess = sessStats.filter(s => s.count > 0);
       const bestSessKey = activeSess.length > 0 ? [...activeSess].sort((a, b) => b.pnl - a.pnl)[0].key : null;
@@ -3601,14 +4159,14 @@
       const ovStats = calcDetailedStats(filtered.filter(t => {
         const h = resolveTradeJstHour(t);
         return h !== null && (h >= 21 || h <= 1);
-      }));
+      }), refPeriodStart);
       const lateStats = calcDetailedStats(filtered.filter(t => {
         const h = resolveTradeJstHour(t);
-        return h !== null && (h >= 2 && h <= 4);
-      }));
+        return h !== null && (h >= 2 && h <= 6);
+      }), refPeriodStart);
       document.getElementById('ny-overlap-breakdown').innerHTML = [
         { title: 'ロンドン・NY重複 (21:00-01:59 JST)', st: ovStats },
-        { title: 'NY後半 (02:00-04:59 JST)', st: lateStats }
+        { title: 'NY後半・引け際 (02:00-06:59 JST)', st: lateStats }
       ].map(b => `
         <div class="t-sub border rounded-xl p-2.5 flex items-center justify-between">
           <div>
@@ -3619,7 +4177,7 @@
         </div>
       `).join('');
 
-      // --- 3. 曜日別（月〜金）自動集計 ---
+      // --- 6. 曜日別（月〜金）自動集計 ---
       const dowLabels = ['月', '火', '水', '木', '金'];
       const dowStats = [1, 2, 3, 4, 5].map((dIdx, idx) => {
         const list = filtered.filter(t => {
@@ -3627,7 +4185,7 @@
           const [yy, mm, dd] = t.date.split('-').map(Number);
           return new Date(yy, mm - 1, dd).getDay() === dIdx;
         });
-        return { name: `${dowLabels[idx]}曜日`, short: dowLabels[idx], ...calcDetailedStats(list) };
+        return { name: `${dowLabels[idx]}曜日`, short: dowLabels[idx], ...calcDetailedStats(list, refPeriodStart) };
       });
       const activeDow = dowStats.filter(d => d.count > 0);
       const bestDow = activeDow.length > 0 ? [...activeDow].sort((a, b) => b.pnl - a.pnl)[0].name : null;
@@ -3676,7 +4234,7 @@
         `;
       }).join('');
 
-      // --- 4. 時間帯別（0〜23時 JST）損益＆勝率チャート ---
+      // --- 7. 時間帯別（0〜23時 JST）損益＆勝率チャート ---
       const timed = filtered.filter(t => resolveTradeJstHour(t) !== null);
       document.getElementById('hourly-chart-count').textContent = `時刻あり: ${timed.length}件`;
       document.getElementById('hourly-empty-state').classList.toggle('hidden', timed.length > 0);
