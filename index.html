@@ -1280,30 +1280,33 @@
     function getSessionFromHour(jstHour) {
       if (jstHour === null || jstHour === undefined || jstHour === '' || isNaN(Number(jstHour))) return null;
       const h = ((Number(jstHour) % 24) + 24) % 24;
-      if (h >= 6 && h <= 7) return 'oceania';
-      if (h >= 8 && h <= 15) return 'tokyo';
+      if (h >= 6 && h <= 8) return 'oceania';
+      if (h >= 9 && h <= 15) return 'tokyo';
       if (h >= 16 && h <= 20) return 'london';
       return 'ny';
     }
 
     function resolveTradeSession(t) {
+      const h = resolveTradeJstHour(t);
+      if (h !== null) {
+        if (t && t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+          const [yy, mm, dd] = t.date.split('-').map(Number);
+          const dst = isUSDaylightSaving(yy, mm, dd);
+          const nyClose = dst ? 6 : 7;       // 夏06:00 / 冬07:00 JST
+          const tokyoStart = 9;              // 東京市場 09:00開始（8時台はオセアニア）
+          const londonStart = dst ? 16 : 17; // 夏16:00 / 冬17:00 JST
+          const nyStart = dst ? 21 : 22;     // 夏21:00 / 冬22:00 JST
+          if (h >= nyStart || h < nyClose) return 'ny';
+          if (h >= nyClose && h < tokyoStart) return 'oceania';
+          if (h >= tokyoStart && h < londonStart) return 'tokyo';
+          return 'london';
+        }
+        return getSessionFromHour(h);
+      }
       if (t && t.session && ['oceania', 'tokyo', 'london', 'ny'].includes(String(t.session).toLowerCase())) {
         return String(t.session).toLowerCase();
       }
-      const h = resolveTradeJstHour(t);
-      if (h === null) return null;
-      if (t && t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
-        const [yy, mm, dd] = t.date.split('-').map(Number);
-        const dst = isUSDaylightSaving(yy, mm, dd);
-        const nyClose = dst ? 6 : 7;
-        const londonStart = dst ? 16 : 17;
-        const nyStart = dst ? 21 : 22;
-        if (h >= nyStart || h < nyClose) return 'ny';
-        if (h >= nyClose && h < 8) return 'oceania';
-        if (h >= 8 && h < londonStart) return 'tokyo';
-        return 'london';
-      }
-      return getSessionFromHour(h);
+      return null;
     }
 
     function resolveTradeJstHour(t) {
@@ -1319,9 +1322,9 @@
 
     function getSessionMeta(key) {
       const map = {
-        oceania: { name: 'オセアニア', range: '早朝薄商い', emoji: '🌏' },
-        tokyo:   { name: '東京',       range: '08-16時頃', emoji: '🗼' },
-        london:  { name: 'ロンドン',   range: '16-21時頃', emoji: '🇬🇧' },
+        oceania: { name: 'オセアニア', range: '早朝〜08:59', emoji: '🌏' },
+        tokyo:   { name: '東京',       range: '09-16時頃',   emoji: '🗼' },
+        london:  { name: 'ロンドン',   range: '16-21時頃',   emoji: '🇬🇧' },
         ny:      { name: 'ニューヨーク', range: '21-翌06時頃', emoji: '🗽' }
       };
       return map[key] || { name: '時刻なし', range: '-', emoji: '⏱️' };
