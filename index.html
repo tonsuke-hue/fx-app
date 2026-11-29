@@ -5550,7 +5550,8 @@
         secretKey: inputKey !== undefined && inputKey !== '' ? inputKey : (cloudConfig.secretKey || 'YOUR_SECRET_KEY')
       };
     }
- function buildScriptableWidgetCode() {
+ 
+    function buildScriptableWidgetCode() {
       const { gasUrl, secretKey } = getActiveIntegrationCredentials();
       const webAppUrl = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://tonsuke-hue.github.io/';
       const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
@@ -5561,7 +5562,8 @@
 
       return [
         '// =====================================================================',
-        '// FX Cockpit Widget v11.2 for iOS Scriptable',
+        '// FX Cockpit Widget v11.3 for iOS Scriptable',
+        '// ・ウィジェットタップ時にChromeを経由せず全画面Webアプリとして起動',
         '// ・小 / 中 / 大（Small / Medium / Large）サイズ自動判別＆特大文字対応',
         '// ・含み損アラート（残高比％ / 固定円）クラウド設定自動連動',
         '// =====================================================================',
@@ -5571,6 +5573,15 @@
         '',
         '// Scriptableアプリ内で▶️再生テストするときのプレビューサイズ ("small" / "medium" / "large")',
         'const PREVIEW_SIZE = "large";',
+        '',
+        '// ウィジェットタップ時：Chromeを開かず全画面Webアプリ（WebView）で直接起動',
+        'if (args.queryParameters && args.queryParameters.open === "1") {',
+        '  const wv = new WebView();',
+        '  await wv.loadURL(WEB_APP_URL);',
+        '  await wv.present(true);',
+        '  Script.complete();',
+        '  return;',
+        '}',
         '',
         'const fm = FileManager.local();',
         'const cachePath = fm.joinPath(fm.documentsDirectory(), "fx_cockpit_v11_cache.json");',
@@ -5658,7 +5669,8 @@
         'const family = config.widgetFamily || PREVIEW_SIZE;',
         'const { data, offline } = await fetchPayload();',
         'const w = new ListWidget();',
-        'w.url = WEB_APP_URL;',
+        'const runUrl = URLScheme.forRunningScript();',
+        'w.url = runUrl + (runUrl.includes("?") ? "&" : "?") + "open=1";',
         '',
         'if (!data) {',
         '  w.setPadding(14, 14, 14, 14);',
@@ -5880,7 +5892,7 @@
         'Script.complete();'
       ].join('\n');
     }
-    
+
 
     function buildMql5CockpitCode() {
       const { gasUrl, secretKey } = getActiveIntegrationCredentials();
