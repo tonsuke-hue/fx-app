@@ -165,7 +165,7 @@
     <!-- ########## タブ1: カレンダー ########## -->
     <section id="view-calendar" class="space-y-3">
 
-      <!-- NEW: 🛡️ 1秒チラ見コックピット（Scriptableウィジェット完全連動プレビュー ＆ 100万円ロードマップ現在地） -->
+      <!-- 🛡️ 1秒チラ見コックピット（Scriptableウィジェット完全連動プレビュー ＆ 100万円ロードマップ現在地） -->
       <div id="cockpit-main-card" class="rounded-2xl border-2 overflow-hidden transition-all shadow-sm">
         <!-- 上段：稼働ステータス ＆ 次回停止予定リマインダー -->
         <div id="cockpit-top-bar" class="px-3.5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2">
@@ -204,12 +204,18 @@
               <span class="text-[11px] font-extrabold t-subtxt">含み損益 ＆ 保有ポジ</span>
               <div class="text-right">
                 <span id="cockpit-floating-pnl" class="text-base sm:text-lg font-extrabold t-text">¥0</span>
+                <span id="cockpit-floating-pct" class="text-[11px] font-extrabold ml-1 t-subtxt"></span>
                 <span id="cockpit-open-pos" class="text-xs font-extrabold ml-1 px-1.5 py-0.5 rounded t-sub border t-subtxt">0 pos</span>
               </div>
             </div>
             <div class="flex items-baseline justify-between gap-2">
-              <span class="text-[11px] font-bold t-subtxt">口座残高（隔離累計）</span>
-              <div class="text-right">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[11px] font-bold t-subtxt shrink-0">口座残高（隔離累計）</span>
+                <button type="button" onclick="jumpToCockpitAlertSettings()" id="cockpit-alert-rule-badge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded border t-sub t-subtxt hover:opacity-80 truncate" title="タップして含み損アラート設定を開く">
+                  警戒 -5%/-10%
+                </button>
+              </div>
+              <div class="text-right shrink-0">
                 <span id="cockpit-balance-val" class="text-sm sm:text-base font-extrabold t-text">¥100,000</span>
                 <span id="cockpit-wallet-val" class="text-[11px] font-extrabold t-amber ml-1">(隔 ¥0)</span>
               </div>
@@ -221,8 +227,8 @@
         <div class="px-3.5 py-2.5 border-t t-border t-sub space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span id="cockpit-phase-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-accent shrink-0">Phase 2</span>
-              <span id="cockpit-phase-target-text" class="font-extrabold t-text truncate">次回隔離(25万)まで あと¥99,715</span>
+              <span id="cockpit-phase-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-accent shrink-0">Phase 1</span>
+              <span id="cockpit-phase-target-text" class="font-extrabold t-text truncate">次回隔離まで計算中...</span>
             </div>
             <button type="button" onclick="manualSyncNow()" id="cockpit-heartbeat-text" class="text-[11px] font-extrabold shrink-0 hover:underline" title="タップで最新状態を取得">
               🔄 MT5未受信
@@ -232,8 +238,8 @@
             <div id="cockpit-phase-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--accent);"></div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] t-subtxt">
-            <span id="cockpit-phase-action-sub">アクション: 5万円隔離 → 20万円で再開 ｜ 推奨ロット: 0.50</span>
-            <span id="cockpit-phase-purpose-sub" class="font-bold t-sky">初期元本100%完全回収ライン</span>
+            <span id="cockpit-phase-action-sub">アクション: -</span>
+            <span id="cockpit-phase-purpose-sub" class="font-bold t-sky">-</span>
           </div>
         </div>
       </div>
@@ -256,7 +262,7 @@
         </button>
       </div>
 
-      <!-- NEW: ワンタップEAクイック絞り込みピルバー ([すべて] [🤖 Ghost] [🤖 Raven] ...) -->
+      <!-- ワンタップEAクイック絞り込みピルバー -->
       <div class="t-card px-3.5 py-2.5 rounded-2xl border space-y-1.5">
         <div class="flex items-center justify-between text-[11px]">
           <span class="font-extrabold t-subtxt">🤖 EAクイック絞り込み（タップでカレンダー・勝率・月利を即時切替）</span>
@@ -304,7 +310,7 @@
         </div>
       </div>
 
-      <!-- MAXBET & ウィジェット統一デザイン 中央揃え7列カレンダー -->
+      <!-- 中央揃え7列カレンダー -->
       <div class="t-card rounded-2xl border overflow-hidden">
         <div class="grid grid-cols-7 border-b t-border t-sub text-center py-2.5 text-[11px] font-extrabold">
           <div style="color: var(--sunday-color);">日</div>
@@ -397,7 +403,7 @@
         </div>
       </div>
 
-      <!-- 2. NEW: EA別 累積損益比較マルチラインチャート（Ghost vs Raven 等） -->
+      <!-- 2. EA別 累積損益比較マルチラインチャート -->
       <div class="t-card rounded-2xl border p-4 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
@@ -461,7 +467,7 @@
 
     <!-- ########## タブ3: 分析（全体＆EA別・週別・4大市場・曜日別・時間帯別） ########## -->
     <section id="view-analytics" class="hidden space-y-3.5">
-      <!-- 1. グローバル分析コントロール（全期間 / 年別 / 月別 / 週別 ＆ 全体 vs EA別切替） -->
+      <!-- 1. グローバル分析コントロール（週別 / 月別 / 年別 / 全期間 ＆ 全体 vs EA別切替） -->
       <div class="t-card rounded-2xl border p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-extrabold t-subtxt">📅 集計期間の切替</span>
@@ -488,55 +494,54 @@
           </div>
         </div>
 
-        <!-- 全体 vs EA別 分析スコープ切替 -->
+        <!-- ポートフォリオ全体 vs 個別EA スコープ切替チップ -->
         <div class="pt-2 border-t t-border space-y-1.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-extrabold t-subtxt">🎯 分析対象スコープ（🌐 全体分析 ／ 🤖 個別EAドリルダウン）</span>
-            <span id="analytics-filter-summary" class="text-[11px] font-extrabold t-sky">対象 0件</span>
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+            <span class="font-extrabold t-subtxt">🎯 分析対象スコープ（全体合算 ／ 個別EA単独）</span>
+            <span id="analytics-filter-summary" class="font-bold t-sky">全期間 ／ 🌐 全EA合算: 0件</span>
           </div>
           <div id="analytics-tag-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
         </div>
       </div>
 
-      <!-- 2. 選択スコープ（🌐 ポートフォリオ全体 または 🤖 選択EA）総合サマリーパネル -->
-      <div class="t-card rounded-2xl border-2 p-4 space-y-3" id="analytics-scope-summary-card" style="border-color: var(--profit-border);">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b t-border pb-2.5">
+      <!-- 2. 総合サマリーパネル（ポートフォリオ全体 or 選択EAのKPI） -->
+      <div class="t-card rounded-2xl border p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span id="analytics-scope-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg t-accent">🌐 ポートフォリオ全体</span>
-              <h3 id="analytics-scope-title" class="text-sm sm:text-base font-extrabold t-text">総合パフォーマンス分析</h3>
+              <span id="analytics-scope-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-accent">🌐 ポートフォリオ全体</span>
+              <h3 id="analytics-scope-title" class="text-sm sm:text-base font-extrabold t-text">全期間 の全体総合パフォーマンス</h3>
             </div>
-            <p id="analytics-scope-subtitle" class="text-[11px] t-subtxt mt-0.5">全EA合算の純損益・勝率・PF・最大ドローダウン・ロット効率</p>
+            <p id="analytics-scope-subtitle" class="text-[11px] t-subtxt mt-0.5">全EAを合算したポートフォリオ全体の成績</p>
           </div>
-          <button type="button" id="analytics-back-to-all-btn" onclick="setAnalyticsTag('ALL')" class="hidden px-3 py-1.5 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover">
-            🌐 全体分析へ戻る
+          <button type="button" id="analytics-back-to-all-btn" onclick="setAnalyticsTag('ALL')" class="hidden px-3 py-1.5 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover shrink-0">
+            🌐 ポートフォリオ全体へ戻す
           </button>
         </div>
-
         <div id="analytics-overall-kpi-panel" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
       </div>
 
-      <!-- 3. NEW: 週別パフォーマンス推移（週ごとの全体成績 ＆ EA別クロス集計） -->
+      <!-- 3. 週別パフォーマンス推移（全体＆EA別クロス集計マトリクス） -->
       <div class="t-card rounded-2xl border overflow-hidden">
-        <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-sm font-extrabold t-text">📆 週別パフォーマンス推移（全体 ＆ EA別内訳）</h3>
-              <span id="weekly-section-scope-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-card border t-sky">週次比較</span>
+        <div class="p-4 border-b t-border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-extrabold t-text">📆 週別パフォーマンス推移（月〜日単位・EA別クロス集計）</h3>
+                <span id="weekly-section-scope-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-md t-sub border t-sky">週次推移</span>
+              </div>
+              <p class="text-[11px] t-subtxt mt-0.5">各行をタップすると、その週の単独詳細分析へワンタップで移動できます</p>
             </div>
-            <p class="text-[11px] t-subtxt mt-0.5">月曜〜日曜単位の週次成績とEA別内訳を比較（行をタップするとその週の詳細分析へ切り替わります）</p>
+            <div class="inline-flex t-sub border p-0.5 rounded-lg text-[11px] font-bold">
+              <button type="button" onclick="setWeeklyChartMode('stacked')" id="weekly-mode-stacked" class="px-2.5 py-1 rounded-md transition-all">EA積上＋合計線</button>
+              <button type="button" onclick="setWeeklyChartMode('total')" id="weekly-mode-total" class="px-2.5 py-1 rounded-md transition-all">シンプル損益棒</button>
+            </div>
           </div>
-          <div class="inline-flex t-card border p-0.5 rounded-xl text-[11px] font-extrabold">
-            <button type="button" onclick="setWeeklyChartMode('stacked')" id="weekly-mode-stacked" class="px-2.5 py-1 rounded-lg transition-all">EA別内訳＋全体線</button>
-            <button type="button" onclick="setWeeklyChartMode('total')" id="weekly-mode-total" class="px-2.5 py-1 rounded-lg transition-all">損益シンプル棒</button>
-          </div>
-        </div>
 
-        <div class="p-4 border-b t-border">
-          <div class="relative w-full h-56">
+          <div class="relative w-full h-56 sm:h-64">
             <canvas id="weekly-trend-chart-canvas"></canvas>
             <div id="weekly-empty-state" class="hidden absolute inset-0 flex items-center justify-center t-card rounded-xl">
-              <p class="text-xs font-bold t-subtxt">対象期間に週別集計できるトレードがありません</p>
+              <p class="text-xs font-bold t-subtxt">週別集計を表示できるトレードデータがありません</p>
             </div>
           </div>
         </div>
@@ -594,7 +599,7 @@
             <h3 class="text-sm font-extrabold t-text">🌍 4大市場セッション別分析</h3>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-md t-sub border t-sky">JST日本時間・夏冬対応</span>
           </div>
-          <p class="text-[11px] t-subtxt mt-0.5">選択中の対象（全体または個別EA）におけるオセアニア・東京・ロンドン・NY市場の勝率とPFを比較</p>
+          <p class="text-[11px] t-subtxt mt-0.5">選択中の対象（全体または個別EA）におけるオセアニア（〜08:59）・東京（09:00〜）・ロンドン・NY市場の勝率とPFを比較</p>
         </div>
 
         <div class="relative w-full h-44">
@@ -710,7 +715,7 @@
       <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--sky-color);">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-sm sm:text-base font-extrabold t-text">📥 MT5取引履歴インポート（v9 EA自動タグ＆複数表横断復元）</h2>
+            <h2 class="text-sm sm:text-base font-extrabold t-text">📥 MT5取引履歴インポート（EA自動タグ＆複数表横断復元）</h2>
             <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-sub border t-sky">.xlsx / .xls / .html / .csv 直接対応</span>
           </div>
           <p class="text-xs t-subtxt mt-1 leading-relaxed">
@@ -753,10 +758,10 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="text-sm sm:text-base font-extrabold t-text">☁️ Googleスプレッドシート自動同期</h2>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md" style="background-color: var(--profit-bg); color: var(--profit-color);">v5〜v9・Scriptable完全互換</span>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md" style="background-color: var(--profit-bg); color: var(--profit-color);">v5〜v11・Scriptable完全互換</span>
           </div>
           <p class="text-xs t-subtxt mt-1 leading-relaxed">
-            起動時やスマホのタブ復帰時に最新データを自動取得（Pull）し、記録・インポート・背景色変更のたびに自動でクラウドへ保存（Push）します。
+            起動時やスマホのタブ復帰時に最新データを自動取得（Pull）し、記録・インポート・アラート設定変更のたびに自動でクラウドへ保存（Push）します。
           </p>
         </div>
 
@@ -770,11 +775,11 @@
         <div class="space-y-2.5">
           <div>
             <label for="gas-url-input" class="block text-xs font-bold t-subtxt mb-1">GAS ウェブアプリURL</label>
-            <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full t-input border rounded-xl px-3.5 py-2.5 text-xs font-mono outline-none">
+            <input type="url" id="gas-url-input" oninput="renderIntegrationCodeBoxes()" placeholder="https://script.google.com/macros/s/.../exec" class="w-full t-input border rounded-xl px-3.5 py-2.5 text-xs font-mono outline-none">
           </div>
           <div>
             <label for="gas-key-input" class="block text-xs font-bold t-subtxt mb-1">合言葉（シークレットキー・任意）</label>
-            <input type="password" id="gas-key-input" placeholder="GAS側と一致する合言葉を入力" class="w-full t-input border rounded-xl px-3.5 py-2.5 text-xs outline-none">
+            <input type="password" id="gas-key-input" oninput="renderIntegrationCodeBoxes()" placeholder="GAS側と一致する合言葉を入力" class="w-full t-input border rounded-xl px-3.5 py-2.5 text-xs outline-none">
           </div>
         </div>
 
@@ -793,16 +798,16 @@
         </div>
       </div>
 
-      <!-- NEW: 🛡️ コックピット＆iPhone Scriptableウィジェット・MT5死活監視 連携コード一式 -->
+      <!-- 3. コックピット含み損アラート設定（残高比％ / 固定円）＆ 連携コード3点セット -->
       <div class="t-card rounded-2xl border-2 p-4 space-y-4" style="border-color: var(--transfer-border);">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h2 class="text-sm sm:text-base font-extrabold t-text">📱 iPhoneコックピットウィジェット ＆ MT5死活監視セットアップ</h2>
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border" style="background-color: var(--transfer-bg); color: var(--transfer-color); border-color: var(--transfer-border);">URL自動埋込</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border" style="background-color: var(--transfer-bg); color: var(--transfer-color); border-color: var(--transfer-border);">残高比％連動・URL自動埋込</span>
             </div>
             <p class="text-xs t-subtxt mt-1 leading-relaxed">
-              含み損益・保有ポジ数・稼働ON/OFF・死活監視（30分停止警告）・次回停止予定・100万円フェーズ進捗をiPhoneホーム画面に常時表示するための専用コード3点セットです。上のGAS URLと合言葉を入力しておくとコード内に自動反映されます。
+              含み損アラートを<strong>口座残高に対する割合（％）</strong>または固定金額で設定できます。設定値はクラウド経由でiPhoneのScriptableウィジェットにもリアルタイムで自動連動します。
             </p>
           </div>
           <div class="flex items-center gap-1.5">
@@ -815,19 +820,58 @@
           </div>
         </div>
 
-        <!-- 警戒閾値・死活監視設定 -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 t-sub border p-3 rounded-xl">
-          <div>
-            <label class="block text-[10px] font-bold t-subtxt mb-1">含み損 オレンジ注意ライン（円）</label>
-            <input type="number" id="cockpit-warn-dd-input" step="1000" placeholder="-10000" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
+        <!-- 警戒閾値・死活監視設定（残高比％ / 固定金額 切替対応） -->
+        <div id="settings-cockpit-alert-box" class="t-sub border p-3.5 rounded-2xl space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-extrabold t-text">🚨 含み損アラート基準</span>
+              <div class="inline-flex t-card border p-0.5 rounded-lg text-[11px] font-extrabold">
+                <button type="button" onclick="setFloatingAlertMode('pct')" id="alert-mode-btn-pct" class="px-2.5 py-1 rounded-md transition-all">残高比（％）</button>
+                <button type="button" onclick="setFloatingAlertMode('yen')" id="alert-mode-btn-yen" class="px-2.5 py-1 rounded-md transition-all">固定金額（円）</button>
+              </div>
+            </div>
+            <div id="alert-pct-presets" class="flex items-center gap-1 flex-wrap">
+              <button type="button" onclick="applyFloatingPctPreset(-3, -5)" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-text t-hover">保守 -3%/-5%</button>
+              <button type="button" onclick="applyFloatingPctPreset(-5, -10)" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-sky t-hover">標準 -5%/-10%</button>
+              <button type="button" onclick="applyFloatingPctPreset(-10, -20)" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-amber t-hover">積極 -10%/-20%</button>
+            </div>
           </div>
-          <div>
-            <label class="block text-[10px] font-bold t-subtxt mb-1">含み損 レッド危険ライン（円）</label>
-            <input type="number" id="cockpit-danger-dd-input" step="1000" placeholder="-20000" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold t-subtxt mb-1">死活監視 アラート分数（分）</label>
-            <input type="number" id="cockpit-stale-min-input" step="5" min="10" placeholder="30" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- オレンジ注意ライン -->
+            <div>
+              <label id="cockpit-warn-label" class="block text-[10px] font-bold t-subtxt mb-1">含み損 オレンジ注意ライン（残高比 %）</label>
+              <div id="cockpit-warn-pct-wrap" class="relative">
+                <input type="number" id="cockpit-warn-pct-input" step="0.5" placeholder="-5" oninput="updateFloatingAlertPreview()" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg pl-2.5 pr-7 py-1.5 text-xs font-extrabold outline-none">
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-extrabold t-muted">%</span>
+              </div>
+              <div id="cockpit-warn-yen-wrap" class="hidden relative">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold t-muted">¥</span>
+                <input type="number" id="cockpit-warn-dd-input" step="1000" placeholder="-10000" oninput="updateFloatingAlertPreview()" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg pl-6 pr-2.5 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <p id="cockpit-warn-equiv" class="text-[10px] font-bold t-amber mt-1">現在残高の -5% ＝ -¥5,000</p>
+            </div>
+
+            <!-- レッド危険ライン -->
+            <div>
+              <label id="cockpit-danger-label" class="block text-[10px] font-bold t-subtxt mb-1">含み損 レッド危険ライン（残高比 %）</label>
+              <div id="cockpit-danger-pct-wrap" class="relative">
+                <input type="number" id="cockpit-danger-pct-input" step="0.5" placeholder="-10" oninput="updateFloatingAlertPreview()" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg pl-2.5 pr-7 py-1.5 text-xs font-extrabold outline-none">
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-extrabold t-muted">%</span>
+              </div>
+              <div id="cockpit-danger-yen-wrap" class="hidden relative">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold t-muted">¥</span>
+                <input type="number" id="cockpit-danger-dd-input" step="1000" placeholder="-20000" oninput="updateFloatingAlertPreview()" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg pl-6 pr-2.5 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <p id="cockpit-danger-equiv" class="text-[10px] font-bold t-loss mt-1">現在残高の -10% ＝ -¥10,000</p>
+            </div>
+
+            <!-- 死活監視分数 -->
+            <div>
+              <label class="block text-[10px] font-bold t-subtxt mb-1">死活監視 アラート分数（分）</label>
+              <input type="number" id="cockpit-stale-min-input" step="5" min="10" placeholder="30" onchange="saveCockpitThresholds()" class="w-full t-input border rounded-lg px-2.5 py-1.5 text-xs font-extrabold outline-none">
+              <p class="text-[10px] t-muted mt-1">MT5通信停止がこの分数以上で警告</p>
+            </div>
           </div>
         </div>
 
@@ -836,7 +880,7 @@
           <!-- ① Scriptable コード -->
           <details class="t-sub border rounded-2xl overflow-hidden">
             <summary class="px-3.5 py-2.5 text-xs font-extrabold t-text cursor-pointer select-none flex items-center justify-between">
-              <span>① iPhone用 `Scriptable` コックピットウィジェット（中サイズ推奨）</span>
+              <span>① iPhone用 `Scriptable` コックピットウィジェット（中サイズ推奨・残高比％アラート連動）</span>
               <span class="text-[11px] t-sky shrink-0 ml-2">コードを表示 ▾</span>
             </summary>
             <div class="p-3.5 border-t t-border space-y-2">
@@ -856,7 +900,7 @@
             </summary>
             <div class="p-3.5 border-t t-border space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-[11px] t-subtxt">5分ごとの定期生存報告に加え、MT5の「アルゴリズム取引」ON/OFF切替やポジション増減を検知して2秒後にクラウドへ即時反映します。</p>
+                <p class="text-[11px] t-subtxt">5分ごとの定期生存報告に加え、MT5の「アルゴリズム取引」ON/OFF切替やポジション増減を検知して即時クラウドへ反映します。</p>
                 <button type="button" onclick="copyIntegrationCode('mql5')" class="px-3 py-1.5 rounded-xl t-accent text-xs font-extrabold shrink-0">📋 MT5 EA v2.0 をコピー</button>
               </div>
               <pre id="code-box-mql5" class="p-3 rounded-xl t-card border text-[10px] font-mono overflow-x-auto max-h-56 t-text"></pre>
@@ -880,7 +924,7 @@
         </div>
       </div>
 
-      <!-- 3. 背景テーマカラー設定（9プリセット＋カスタム） -->
+      <!-- 4. 背景テーマカラー設定（9プリセット＋カスタム） -->
       <div class="t-card rounded-2xl border p-4 space-y-3.5">
         <div>
           <h2 class="text-sm font-extrabold t-text">🎨 背景テーマカラー設定（パステル＆くすみカラー）</h2>
@@ -899,7 +943,7 @@
         </div>
       </div>
 
-      <!-- 4. NEW: 🤖 EA自動タグ変換ルール管理 -->
+      <!-- 5. EA自動タグ変換ルール管理 -->
       <div class="t-card rounded-2xl border p-4 space-y-3.5">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -945,7 +989,7 @@
         </div>
       </div>
 
-      <!-- 5. 初期口座資金 ＆ クイック選択タグ管理 -->
+      <!-- 6. 初期口座資金 ＆ クイック選択タグ管理 -->
       <div class="t-card rounded-2xl border p-4 space-y-4">
         <div class="space-y-2">
           <h2 class="text-sm font-extrabold t-text">💰 初期口座資金設定（利益率%の基準）</h2>
@@ -968,7 +1012,7 @@
         </div>
       </div>
 
-      <!-- 6. JSONバックアップ・復元・リセット -->
+      <!-- 7. JSONバックアップ・復元・リセット -->
       <div class="t-card rounded-2xl border p-4 space-y-3">
         <h2 class="text-sm font-extrabold t-text">💾 JSONバックアップ ＆ データ初期化</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1178,7 +1222,7 @@
           </div>
         </div>
 
-        <!-- 検出されたEA別バッジ一覧 (#Ghost: 24件 (+68,400円) 等) -->
+        <!-- 検出されたEA別バッジ一覧 -->
         <div id="mt5-prev-ea-summary" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
 
         <!-- 日付基準 ＆ 純損益計算オプション -->
@@ -1209,13 +1253,13 @@
         </div>
       </div>
 
-      <!-- プレビューテーブル（インラインEAタグ編集対応） -->
+      <!-- プレビューテーブル -->
       <div class="flex-1 overflow-auto">
         <table class="w-full text-left border-collapse min-w-[740px]">
           <thead class="sticky top-0 t-card border-b t-border z-10">
             <tr class="text-[11px] font-bold t-subtxt">
               <th class="py-2 px-3 w-9 text-center">取込</th>
-              <th class="py-2 px-2">決済日 (時刻)</th>
+              <th class="py-2 px-2">決済日 (JST時刻)</th>
               <th class="py-2 px-2">銘柄</th>
               <th class="py-2 px-2 text-right">Lot</th>
               <th class="py-2 px-2">マジック</th>
@@ -1303,7 +1347,7 @@
           </button>
         </div>
 
-        <!-- 手動オーバーライド（MT5通信前の手動停止完了スイッチ） -->
+        <!-- 手動オーバーライド -->
         <div class="t-sub border rounded-2xl p-3.5 flex items-center justify-between gap-3">
           <div>
             <p class="text-xs font-extrabold t-text">🛡️ 手動「停止完了（ノーポジ安全圏）」モード</p>
@@ -1338,10 +1382,7 @@
       </div>
 
       <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
-        <!-- 現在地ハイライトバナー -->
         <div id="phase-modal-current-banner" class="p-3.5 rounded-2xl border-2 space-y-1.5" style="border-color: var(--profit-border); background-color: var(--profit-bg);"></div>
-
-        <!-- フェーズ一覧テーブル（直接編集対応） -->
         <div id="phase-roadmap-rows" class="space-y-2.5"></div>
       </div>
 
@@ -1381,7 +1422,7 @@
   <!-- ==================== JavaScript メインロジック ==================== -->
   <script>
     // =========================================================================
-    // 1. ストレージキー・テーマプリセット・デフォルトEAルール定義
+    // 1. ストレージキー・テーマプリセット・デフォルト設定定義
     // =========================================================================
     const PRIMARY_STATE_KEY = 'fx_trade_calendar_v10';
     const PRIMARY_CLOUD_KEY = 'fx_cloud_config_v10';
@@ -1406,7 +1447,6 @@
       { matchType: 'magicPrefix', pattern: '910102', tagName: 'Orbit USDJPY' }
     ];
 
-    // 100万円までの「フェーズ定義テーブル」初期マスター
     const DEFAULT_PHASES = [
       {
         id: 'phase_1',
@@ -1473,6 +1513,9 @@
     const DEFAULT_COCKPIT_CONFIG = {
       stopSchedules: [],
       manualStopped: false,
+      floatingAlertMode: 'pct', // 'pct' (残高比%) | 'yen' (固定金額)
+      warnFloatingPct: -5,      // 残高比 -5% でオレンジ注意
+      dangerFloatingPct: -10,   // 残高比 -10% でレッド危険
       warnFloatingLoss: -10000,
       dangerFloatingLoss: -20000,
       staleMinutes: 30
@@ -1485,13 +1528,12 @@
     const todayObj = new Date();
     const todayStr = formatDateYMD(todayObj);
 
-    // クラウド＆Scriptable完全互換の永続化データ本体 (appState)
     let appState = {
       trades: [],
       transfers: [],
       tags: ['Ghost', 'Raven', 'Storm', 'Phantom', 'Orbit USDJPY', '裁量'],
-      themeBg: '#fdfbf7', // Scriptableの appData.themeBg 直接参照にも対応
-      mt5Live: null,      // MT5 EA v2.0 からのリアルタイム生存報告＆含み損益データ
+      themeBg: '#fdfbf7',
+      mt5Live: null,
       settings: {
         initialCapital: 100000,
         themeBg: '#fdfbf7',
@@ -1502,30 +1544,28 @@
       updatedAt: null
     };
 
-    // クラウド同期設定
     let cloudConfig = {
       gasUrl: '',
       secretKey: '',
       lastSync: null
     };
 
-    // 画面表示・フィルター用状態 (uiState)
     let uiState = {
       currentTab: 'calendar',
       viewYear: todayObj.getFullYear(),
       viewMonth: todayObj.getMonth(),
       selectedDateStr: todayStr,
       calendarTag: 'ALL',
-      chartMode: 'yen',          // 'yen' | 'roi'
-      chartPeriod: 'month',      // 'month' | '30d' | 'all'
+      chartMode: 'yen',
+      chartPeriod: 'month',
       chartTag: 'ALL',
-      barGranularity: 'daily',   // 'daily' | 'monthly'
-      analyticsPeriod: 'all',    // 'week' | 'month' | 'year' | 'all'
-      analyticsWeekStart: null,  // 週別分析時の月曜日 YYYY-MM-DD
+      barGranularity: 'daily',
+      analyticsPeriod: 'all',
+      analyticsWeekStart: null,
       analyticsYear: todayObj.getFullYear(),
-      analyticsTag: 'ALL',       // 'ALL' (ポートフォリオ全体) | 各EA名
-      weeklyChartMode: 'stacked',// 'stacked' (EA別積み上げ＋全体線) | 'total' (損益シンプル棒)
-      lastImportUndo: null       // { fileName, count, previousTrades }
+      analyticsTag: 'ALL',
+      weeklyChartMode: 'stacked',
+      lastImportUndo: null
     };
 
     let syncInProgress = false;
@@ -1561,7 +1601,7 @@
     let confirmCallback = null;
 
     // =========================================================================
-    // 2. 共通ユーティリティ・勝率＆セッション計算
+    // 2. 共通ユーティリティ・米国夏時間判定・勝率＆セッション計算
     // =========================================================================
     function formatDateYMD(d) {
       const y = d.getFullYear();
@@ -1608,7 +1648,20 @@
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     }
 
-    // トレード勝率（0円行は分母から除外）
+    // 米国サマータイム判定（3月第2日曜〜11月第1日曜）
+    function isUSDaylightSaving(year, month, day, hour = 12) {
+      const y = Number(year), m = Number(month), d = Number(day), h = Number(hour || 0);
+      if (m > 3 && m < 11) return true;
+      if (m < 3 || m > 11) return false;
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      const firstSunday = 1 + ((7 - firstDow) % 7);
+      if (m === 3) {
+        const secondSunday = firstSunday + 7;
+        return d > secondSunday || (d === secondSunday && h >= 2);
+      }
+      return d < firstSunday || (d === firstSunday && h < 2);
+    }
+
     function calcTradeWinStats(trades) {
       const valid = trades.filter(t => Math.round(Number(t.amount || 0)) !== 0);
       const wins = valid.filter(t => Number(t.amount) > 0).length;
@@ -1618,7 +1671,6 @@
       return { wins, losses, total, rate };
     }
 
-    // 日次勝率（日別合計が0円以外の取引日のうち、プラス日の割合）
     function calcDailyWinStats(trades) {
       const dailyMap = {};
       trades.forEach(t => {
@@ -1640,6 +1692,17 @@
       if (h >= 9 && h <= 15) return 'tokyo';
       if (h >= 16 && h <= 20) return 'london';
       return 'ny';
+    }
+
+    function resolveTradeJstHour(t) {
+      if (t && t.jstHour !== null && t.jstHour !== undefined && t.jstHour !== '' && !isNaN(Number(t.jstHour))) {
+        return Number(t.jstHour);
+      }
+      const tm = (t && (t.jstTime || t.time)) || '';
+      if (tm && /^\d{1,2}:\d{2}/.test(tm)) {
+        return parseInt(tm.split(':')[0], 10);
+      }
+      return null;
     }
 
     function resolveTradeSession(t) {
@@ -1665,17 +1728,6 @@
       return null;
     }
 
-    function resolveTradeJstHour(t) {
-      if (t.jstHour !== null && t.jstHour !== undefined && t.jstHour !== '' && !isNaN(Number(t.jstHour))) {
-        return Number(t.jstHour);
-      }
-      const tm = t.jstTime || t.time || '';
-      if (tm && /^\d{1,2}:\d{2}/.test(tm)) {
-        return parseInt(tm.split(':')[0], 10);
-      }
-      return null;
-    }
-
     function getSessionMeta(key) {
       const map = {
         oceania: { name: 'オセアニア', range: '早朝〜08:59', emoji: '🌏' },
@@ -1686,12 +1738,11 @@
       return map[key] || { name: '時刻なし', range: '-', emoji: '⏱️' };
     }
 
-    // 週別分析用：任意の日付文字列(YYYY-MM-DD)が含まれる週の「月曜日」を返す
     function getMondayOfDateStr(dateStr) {
       if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return todayStr;
       const [y, m, d] = dateStr.split('-').map(Number);
       const dt = new Date(y, m - 1, d);
-      const dow = dt.getDay(); // 0=日, 1=月 ... 6=土
+      const dow = dt.getDay();
       const diffToMon = dow === 0 ? -6 : 1 - dow;
       dt.setDate(dt.getDate() + diffToMon);
       return formatDateYMD(dt);
@@ -1764,7 +1815,7 @@
     function applyTheme(hex) {
       const validHex = /^#[0-9A-Fa-f]{6}$/.test(String(hex || '').trim()) ? String(hex).trim() : '#fdfbf7';
       appState.settings.themeBg = validHex;
-      appState.themeBg = validHex; // Scriptable root互換
+      appState.themeBg = validHex;
 
       const r = parseInt(validHex.slice(1, 3), 16);
       const g = parseInt(validHex.slice(3, 5), 16);
@@ -1877,7 +1928,7 @@
     }
 
     // =========================================================================
-    // 4. データ正規化・全localStorage自動スキャン移行・GASクラウド自動同期
+    // 4. データ正規化・localStorage移行・GASクラウド自動同期
     // =========================================================================
     function normalizeTransferType(rawType) {
       if (rawType === 'isolation' || rawType === 'wallet') return 'wallet';
@@ -1942,7 +1993,6 @@
         ? [...s.eaRules]
         : JSON.parse(JSON.stringify(DEFAULT_EA_RULES));
 
-      // デフォルト5大EAルールが未登録なら補完
       DEFAULT_EA_RULES.forEach(defRule => {
         if (!rules.some(r => r.pattern === defRule.pattern)) {
           rules.push({ ...defRule });
@@ -1974,12 +2024,14 @@
       const cockpit = {
         stopSchedules: Array.isArray(rawCockpit.stopSchedules) ? rawCockpit.stopSchedules : [],
         manualStopped: !!rawCockpit.manualStopped,
+        floatingAlertMode: rawCockpit.floatingAlertMode === 'yen' ? 'yen' : 'pct',
+        warnFloatingPct: Number(rawCockpit.warnFloatingPct ?? -5),
+        dangerFloatingPct: Number(rawCockpit.dangerFloatingPct ?? -10),
         warnFloatingLoss: Number(rawCockpit.warnFloatingLoss ?? -10000),
         dangerFloatingLoss: Number(rawCockpit.dangerFloatingLoss ?? -20000),
         staleMinutes: Math.max(5, Number(rawCockpit.staleMinutes ?? 30))
       };
 
-      // MT5ライブデータはより新しい方を保持
       let nextMt5Live = raw.mt5Live || s.mt5Live || null;
       if (appState.mt5Live && nextMt5Live) {
         const curTs = Date.parse(appState.mt5Live.updatedAt || '') || 0;
@@ -2006,9 +2058,7 @@
       };
     }
 
-    // 起動時に既存の全localStorageキーをスキャンし、v5〜v9のデータ＆GAS設定を自動引き継ぎ
     function loadAndMigrateLocalStorage() {
-      // 1. Cloud設定の読み込み・自動移行
       let foundCloud = null;
       try {
         const directCloud = localStorage.getItem(PRIMARY_CLOUD_KEY);
@@ -2030,7 +2080,6 @@
               }
             }
           }
-          // 全キー走査フォールバック
           if (!foundCloud) {
             for (let i = 0; i < localStorage.length; i++) {
               const k = localStorage.key(i);
@@ -2060,7 +2109,6 @@
         localStorage.setItem(PRIMARY_CLOUD_KEY, JSON.stringify(cloudConfig));
       }
 
-      // 2. アプリ本体データの読み込み・v5〜v9からの自動移行
       let foundState = null;
       try {
         const directV10 = localStorage.getItem(PRIMARY_STATE_KEY);
@@ -2085,7 +2133,6 @@
               }
             }
           }
-          // 全キー走査フォールバック（最もupdatedAtが新しいor件数が多いデータ）
           if (!foundState) {
             let bestCandidate = null;
             for (let i = 0; i < localStorage.length; i++) {
@@ -2107,7 +2154,6 @@
 
       if (foundState) {
         hydrateAppState(foundState);
-        // 旧データにGAS URLが内包されていた場合も救済
         if (!cloudConfig.gasUrl && foundState.settings && foundState.settings.gasUrl) {
           cloudConfig.gasUrl = foundState.settings.gasUrl;
           cloudConfig.secretKey = foundState.settings.secretKey || '';
@@ -2235,6 +2281,7 @@
       cloudConfig.gasUrl = url;
       cloudConfig.secretKey = key;
       persistCloudConfig();
+      renderIntegrationCodeBoxes();
       pullFromCloud(false);
     }
 
@@ -2245,6 +2292,7 @@
       cloudConfig.gasUrl = url;
       cloudConfig.secretKey = key;
       persistCloudConfig();
+      renderIntegrationCodeBoxes();
       pushToCloud(false);
     }
 
@@ -2274,12 +2322,12 @@
           document.getElementById('gas-url-input').value = '';
           document.getElementById('gas-key-input').value = '';
           updateSyncStatusUI('idle');
+          renderIntegrationCodeBoxes();
           showToast('クラウド連携を解除しました');
         }
       );
     }
 
-    // タブ復帰時に自動Pull（直近Pushから6秒以上経過時）
     function handleVisibilityAutoPull() {
       if (cloudConfig.gasUrl && !syncInProgress && Date.now() - lastPushTime > 6000) {
         pullFromCloud(true);
@@ -2291,7 +2339,7 @@
     window.addEventListener('focus', handleVisibilityAutoPull);
 
     // =========================================================================
-    // 5. 口座残高＆利益率(%) ＆ コックピット4状態・フェーズ自動判定エンジン
+    // 5. 口座残高＆含み損アラート閾値（％/円）＆ コックピット4状態・フェーズ判定
     // =========================================================================
     function getBalanceBeforeDate(dateStr) {
       let bal = Number(appState.settings.initialCapital) || 100000;
@@ -2302,7 +2350,7 @@
         if ((tr.date || '') < dateStr) {
           const amt = Math.abs(Number(tr.amount || 0));
           if (tr.type === 'deposit') bal += amt;
-          else bal -= amt; // 'wallet' | 'withdrawal'
+          else bal -= amt;
         }
       });
       return bal;
@@ -2334,6 +2382,40 @@
       return `¥${n.toLocaleString('ja-JP')}`;
     }
 
+    // 口座残高に応じた含み損アラート閾値（％設定時は現在残高からリアルタイム円換算）
+    function getFloatingAlertThresholds(balance) {
+      const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const mode = ck.floatingAlertMode === 'yen' ? 'yen' : 'pct';
+      const safeBal = Math.max(1, Number(balance || 0));
+
+      const warnPct = -Math.abs(Number(ck.warnFloatingPct ?? -5));
+      const dangerPct = -Math.abs(Number(ck.dangerFloatingPct ?? -10));
+      const rawWarnYen = -Math.abs(Math.round(Number(ck.warnFloatingLoss ?? -10000)));
+      const rawDangerYen = -Math.abs(Math.round(Number(ck.dangerFloatingLoss ?? -20000)));
+
+      if (mode === 'pct') {
+        const warnYen = Math.round(safeBal * (warnPct / 100));
+        const dangerYen = Math.round(safeBal * (dangerPct / 100));
+        return {
+          mode,
+          warnPct,
+          dangerPct,
+          warnYen,
+          dangerYen,
+          badgeText: `警戒 ${warnPct}%/${dangerPct}%`
+        };
+      }
+
+      return {
+        mode,
+        warnPct,
+        dangerPct,
+        warnYen: rawWarnYen,
+        dangerYen: rawDangerYen,
+        badgeText: `警戒 ${formatShortManYen(rawWarnYen)}/${formatShortManYen(rawDangerYen)}`
+      };
+    }
+
     function formatScheduleShortJST(isoLocalStr) {
       if (!isoLocalStr || !isoLocalStr.includes('T')) return '-';
       const [dPart, tPart] = isoLocalStr.split('T');
@@ -2342,7 +2424,6 @@
       return `${m}/${d}(${dow}) ${tPart.slice(0, 5)}`;
     }
 
-    // 100万円ロードマップの現在地フェーズ自動判定
     function evaluatePhaseProgress() {
       const phases = (appState.settings && Array.isArray(appState.settings.phases) && appState.settings.phases.length > 0)
         ? appState.settings.phases
@@ -2382,7 +2463,6 @@
       };
     }
 
-    // 4段階の稼働ステータス ＆ 死活監視 評価
     function evaluateCockpitStatus() {
       const now = new Date();
       const cockpit = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
@@ -2392,7 +2472,6 @@
       const liveTs = hasLive ? Date.parse(live.updatedAt) : 0;
       const elapsedMin = hasLive && liveTs > 0 ? Math.max(0, Math.floor((now.getTime() - liveTs) / 60000)) : null;
 
-      // 週末クローズ判定（土曜 07:00 JST 〜 月曜 06:55 JST）
       const dow = now.getDay();
       const hr = now.getHours();
       const isWeekendClosed = (dow === 6 && hr >= 7) || (dow === 0) || (dow === 1 && hr < 7);
@@ -2404,7 +2483,6 @@
       const mt5AlgoOn = hasLive ? (live.algoEnabled !== false) : !cockpit.manualStopped;
       const isStoppedSafe = cockpit.manualStopped || (hasLive && !mt5AlgoOn && openPositions === 0);
 
-      // 有効な停止予定（再開時刻を過ぎていないものを時刻順ソート）
       const activeSchedules = (cockpit.stopSchedules || [])
         .filter(s => {
           if (!s || !s.stopAt || s.completed) return false;
@@ -2415,10 +2493,10 @@
         .sort((a, b) => a.stopAt.localeCompare(b.stopAt));
 
       const nextSched = activeSchedules[0] || null;
-      let stateKey = 'normal'; // 'normal' | 'warning_today' | 'overdue_danger' | 'stopped_safe'
+      let stateKey = 'normal';
       let badgeLabel = '🟢 通常稼働';
       let headlineText = nextSched
-        ? `⚠️ 次回停止: ${formatScheduleShortJST(nextSched.stopAt)}${nextSched.reason ? ` (${nextSched.reason})` : ''}`
+        ? `次回停止: ${formatScheduleShortJST(nextSched.stopAt)}${nextSched.reason ? ` (${nextSched.reason})` : ''}`
         : '停止予定なし（通常監視中）';
 
       if (nextSched) {
@@ -2475,7 +2553,6 @@
       const st = evaluateCockpitStatus();
       const ph = evaluatePhaseProgress();
 
-      // 4段階ステータス別のヘッダー＆ボーダー配色
       const topBar = document.getElementById('cockpit-top-bar');
       const badge = document.getElementById('cockpit-state-badge');
       const schedTxt = document.getElementById('cockpit-schedule-text');
@@ -2505,48 +2582,66 @@
       const nowObj = new Date();
       const curYmd = formatDateYMD(nowObj);
       const curYm = curYmd.slice(0, 7);
-      // MT5サーバー日付基準の最新営業日も考慮（MT5のserverDateがあれば優先）
       const activeTodayDate = (appState.mt5Live && appState.mt5Live.serverDate) ? appState.mt5Live.serverDate : curYmd;
+
       const todayPnl = appState.trades
         .filter(t => t.date === activeTodayDate)
         .reduce((s, t) => s + Number(t.amount || 0), 0);
       const monthPnl = appState.trades
-        .filter(t => (t.date || '').startsWith(curYm))
+        .filter(t => String(t.date || '').startsWith(curYm))
         .reduce((s, t) => s + Number(t.amount || 0), 0);
-
       const prevDayBal = Math.max(1, ph.balance - todayPnl);
       const todayPct = (todayPnl / prevDayBal) * 100;
 
       const todayPnlEl = document.getElementById('cockpit-today-pnl');
+      const todayPctEl = document.getElementById('cockpit-today-pct');
+      const monthPnlEl = document.getElementById('cockpit-month-pnl');
+
       todayPnlEl.textContent = formatYen(todayPnl);
       todayPnlEl.className = `text-base sm:text-lg font-extrabold ${todayPnl > 0 ? 't-profit' : todayPnl < 0 ? 't-loss' : 't-text'}`;
-
-      const todayPctEl = document.getElementById('cockpit-today-pct');
       todayPctEl.textContent = `(${todayPct >= 0 ? '+' : ''}${todayPct.toFixed(1)}%)`;
-      todayPctEl.className = `text-xs font-extrabold ml-1 ${todayPct > 0 ? 't-profit' : todayPct < 0 ? 't-loss' : 't-subtxt'}`;
+      todayPctEl.className = `text-xs font-extrabold ml-1 ${todayPnl > 0 ? 't-profit' : todayPnl < 0 ? 't-loss' : 't-subtxt'}`;
 
-      const monthPnlEl = document.getElementById('cockpit-month-pnl');
       monthPnlEl.textContent = formatYen(monthPnl);
       monthPnlEl.className = `text-sm sm:text-base font-extrabold ${monthPnl > 0 ? 't-profit' : monthPnl < 0 ? 't-loss' : 't-text'}`;
 
-      // 含み損益 ＆ 保有ポジ数（閾値に応じた警戒色変化）
+      // 含み損益 ＆ 保有ポジ数（残高比％または固定金額の閾値に応じた警戒色変化）
       const flEl = document.getElementById('cockpit-floating-pnl');
+      const flPctEl = document.getElementById('cockpit-floating-pct');
       const posEl = document.getElementById('cockpit-open-pos');
+      const ruleBadgeEl = document.getElementById('cockpit-alert-rule-badge');
+      const thr = getFloatingAlertThresholds(ph.balance);
+
+      if (ruleBadgeEl) ruleBadgeEl.textContent = thr.badgeText;
+
       if (!st.hasLive) {
         flEl.textContent = '未受信';
+        flEl.style.color = '';
         flEl.className = 'text-sm sm:text-base font-bold t-muted';
+        if (flPctEl) flPctEl.textContent = '';
         posEl.textContent = '- pos';
       } else {
         flEl.textContent = formatYen(st.floatingPnl);
-        if (st.floatingPnl <= Number(st.cockpit.dangerFloatingLoss || -20000)) {
+        const flRatio = ph.balance > 0 ? (st.floatingPnl / ph.balance) * 100 : 0;
+        if (flPctEl) {
+          flPctEl.textContent = st.floatingPnl !== 0 ? `(${flRatio >= 0 ? '+' : ''}${flRatio.toFixed(1)}%)` : '';
+        }
+
+        if (st.floatingPnl <= thr.dangerYen) {
           flEl.className = 'text-base sm:text-lg font-extrabold';
           flEl.style.color = '#dc2626';
-        } else if (st.floatingPnl <= Number(st.cockpit.warnFloatingLoss || -10000)) {
+          if (flPctEl) flPctEl.style.color = '#dc2626';
+        } else if (st.floatingPnl <= thr.warnYen) {
           flEl.className = 'text-base sm:text-lg font-extrabold';
           flEl.style.color = '#d97706';
+          if (flPctEl) flPctEl.style.color = '#d97706';
         } else {
           flEl.style.color = '';
-          flEl.className = `text-base sm:text-lg font-extrabold ${st.floatingPnl > 0 ? 't-profit' : st.floatingPnl < 0 ? 't-loss' : 't-text'}`;
+          flEl.className = `text-base sm:text-lg font-extrabold ${st.floatingPnl > 0 ? 't-profit' : 't-text'}`;
+          if (flPctEl) {
+            flPctEl.style.color = '';
+            flPctEl.className = `text-[11px] font-extrabold ml-1 ${st.floatingPnl > 0 ? 't-profit' : 't-subtxt'}`;
+          }
         }
         posEl.textContent = `${st.openPositions} pos`;
       }
@@ -2587,6 +2682,393 @@
       } else {
         hbEl.textContent = `🔄 ${st.elapsedMin === 0 ? 'たった今' : `${st.elapsedMin}分前`}`;
         hbEl.className = 'text-[11px] font-extrabold t-profit shrink-0 hover:underline';
+      }
+    }
+
+    // =========================================================================
+    // 6. MT5取引履歴インポート（3パス横断EA自動復元パーサー: .xlsx/.html/.csv）
+    // =========================================================================
+    function triggerMT5FilePicker() {
+      const inp = document.getElementById('global-mt5-file-input');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    function handleDropzoneDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('mt5-dropzone')?.classList.add('dropzone-active');
+    }
+
+    function handleDropzoneDragLeave(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('mt5-dropzone')?.classList.remove('dropzone-active');
+    }
+
+    function handleDropzoneDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('mt5-dropzone')?.classList.remove('dropzone-active');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) processMT5File(file);
+    }
+
+    function handleMT5FileSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) processMT5File(file);
+      e.target.value = '';
+    }
+
+    function cleanEAComment(rawComment) {
+      let s = String(rawComment || '').trim();
+      if (!s) return '';
+      s = s.replace(/\[(tp|sl|so)[^\]]*\]/gi, '').trim();
+      s = s.replace(/^(tp|sl|so)\b[:\s-]*/i, '').trim();
+      if (!s) return '';
+      if (/^(tp|sl|so|close|cancelled|canceled|from\s*#?\d+|to\s*#?\d+)$/i.test(s)) return '';
+      if (/^\d+$/.test(s)) return '';
+      if (/deposit|bonus|withdraw|credit|transfer|m2p|入出金|入金|出金|クレジット/i.test(s)) return '';
+      return s;
+    }
+
+    function matchCustomEaRules(magic, cleanCmt, rawCmt) {
+      const rules = (appState.settings && appState.settings.eaRules) || [];
+      const mStr = String(magic || '').trim();
+      const cClean = String(cleanCmt || '').trim();
+      const cRaw = String(rawCmt || '').trim();
+
+      for (const r of rules) {
+        if (!r || !r.pattern || !r.tagName) continue;
+        const pat = String(r.pattern).trim();
+        if (r.matchType === 'magicExact' && mStr && mStr === pat) return r.tagName;
+        if (r.matchType === 'magicPrefix' && mStr && mStr.startsWith(pat)) return r.tagName;
+        if (r.matchType === 'comment') {
+          const lowPat = pat.toLowerCase();
+          if ((cClean && cClean.toLowerCase().includes(lowPat)) || (cRaw && cRaw.toLowerCase().includes(lowPat))) {
+            return r.tagName;
+          }
+        }
+      }
+      return '';
+    }
+
+    function parseMT5Number(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      const s = String(val ?? '').replace(/[\s,\u00A0¥$]/g, '').trim();
+      if (!s) return 0;
+      const n = Number(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function parseMT5DateTime(val) {
+      if (val === null || val === undefined || val === '') return null;
+      if (typeof val === 'number' && val > 25000 && val < 80000) {
+        const utcMs = Math.round((val - 25569) * 86400 * 1000);
+        const d = new Date(utcMs);
+        return {
+          y: d.getUTCFullYear(),
+          m: d.getUTCMonth() + 1,
+          d: d.getUTCDate(),
+          hh: d.getUTCHours(),
+          mm: d.getUTCMinutes(),
+          ss: d.getUTCSeconds()
+        };
+      }
+      const s = String(val).trim();
+      const m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+      if (!m) return null;
+      return {
+        y: parseInt(m[1], 10),
+        m: parseInt(m[2], 10),
+        d: parseInt(m[3], 10),
+        hh: m[4] !== undefined ? parseInt(m[4], 10) : 0,
+        mm: m[5] !== undefined ? parseInt(m[5], 10) : 0,
+        ss: m[6] !== undefined ? parseInt(m[6], 10) : 0
+      };
+    }
+
+    function computeTradeDateAndJST(dtObj, dateMode = 'mt5') {
+      if (!dtObj) return { date: todayStr, time: '', jstHour: null };
+      const dst = isUSDaylightSaving(dtObj.y, dtObj.m, dtObj.d, dtObj.hh);
+      const offsetHours = dst ? 6 : 7; // MT5サーバー(GMT+3/GMT+2) → JST(GMT+9)
+      const utcLike = Date.UTC(dtObj.y, dtObj.m - 1, dtObj.d, dtObj.hh + offsetHours, dtObj.mm, dtObj.ss);
+      const jst = new Date(utcLike);
+
+      const mt5Date = `${dtObj.y}-${String(dtObj.m).padStart(2, '0')}-${String(dtObj.d).padStart(2, '0')}`;
+      const jstDate = `${jst.getUTCFullYear()}-${String(jst.getUTCMonth() + 1).padStart(2, '0')}-${String(jst.getUTCDate()).padStart(2, '0')}`;
+      const jstTime = `${String(jst.getUTCHours()).padStart(2, '0')}:${String(jst.getUTCMinutes()).padStart(2, '0')}:${String(jst.getUTCSeconds()).padStart(2, '0')}`;
+
+      return {
+        date: dateMode === 'jst' ? jstDate : mt5Date,
+        time: jstTime,
+        jstHour: jst.getUTCHours()
+      };
+    }
+
+    function isNonTradeRow(typeStr, symbolStr, commentStr) {
+      const t = String(typeStr || '').trim().toLowerCase();
+      const sym = String(symbolStr || '').trim();
+      const cmt = String(commentStr || '').trim().toLowerCase();
+      if (/^(balance|credit|bonus|deposit|withdrawal|charge|correction|残高|クレジット|ボーナス|入金|出金)/.test(t)) {
+        return true;
+      }
+      if (!sym && /deposit|bonus|withdraw|credit|m2p|transfer|入出金|入金|出金|クレジット/i.test(cmt)) {
+        return true;
+      }
+      return false;
+    }
+
+    function parseRowsFrom2DArray(rows, fileName) {
+      let section = 'unknown';
+      let headerMap = null;
+      let excludedCount = 0;
+
+      const ticketMeta = {};     // ticket/position ID -> { magic, comment, eaName }
+      const learnedMagics = {};  // magic -> eaName
+      const positionItems = [];
+      const dealItems = [];
+
+      const normHeader = s => String(s ?? '').replace(/\s+/g, '').toLowerCase();
+
+      const detectSectionBanner = (cells) => {
+        const nonEmpty = cells.filter(c => String(c ?? '').trim() !== '');
+        if (nonEmpty.length === 0 || nonEmpty.length > 3) return null;
+        const txt = String(nonEmpty[0]).trim().toLowerCase();
+        if (/^(positions|ポジション一覧|ポジション)$/.test(txt)) return 'positions';
+        if (/^(orders|注文一覧|注文)$/.test(txt)) return 'orders';
+        if (/^(deals|約定一覧|約定|取引一覧)$/.test(txt)) return 'deals';
+        if (/^(working orders|未決注文|summary|サマリー|結果)$/.test(txt)) return 'stop';
+        return null;
+      };
+
+      const buildHeaderMap = (cells, sec) => {
+        const h = cells.map(normHeader);
+        const timeIndices = [];
+        const priceIndices = [];
+        h.forEach((col, i) => {
+          if (/^(time|時間|日時|約定時刻|決済時刻|opentime|closetime)$/.test(col)) timeIndices.push(i);
+          if (/^(price|価格|約定価格|決済価格)$/.test(col)) priceIndices.push(i);
+        });
+        if (timeIndices.length === 0) return null;
+
+        const findCol = (regex) => h.findIndex(col => regex.test(col));
+        const profitIdx = findCol(/^(profit|損益|利益)$/);
+        const symbolIdx = findCol(/^(symbol|銘柄|通貨ペア|item)$/);
+        const typeIdx = findCol(/^(type|タイプ|種別|売買)$/);
+
+        if (sec === 'unknown') {
+          const entryIdx = findCol(/^(entry|方向|区分)$/);
+          if (entryIdx !== -1) sec = 'deals';
+          else if (timeIndices.length >= 2 && profitIdx !== -1) sec = 'positions';
+          else if (profitIdx === -1 && symbolIdx !== -1) sec = 'orders';
+          else if (profitIdx !== -1) sec = 'positions';
+        }
+
+        return {
+          sec,
+          timeOpen: timeIndices[0],
+          timeClose: timeIndices.length >= 2 ? timeIndices[timeIndices.length - 1] : timeIndices[0],
+          ticket: findCol(/^(position|ポジション|ticket|チケット|order|注文|約定)$/),
+          orderCol: findCol(/^(order|注文)$/),
+          symbol: symbolIdx,
+          type: typeIdx,
+          entry: findCol(/^(entry|方向)$/),
+          volume: findCol(/^(volume|数量|ロット|lots|size)$/),
+          commission: findCol(/^(commission|手数料)$/),
+          fee: findCol(/^(fee|決済手数料)$/),
+          swap: findCol(/^(swap|スワップ)$/),
+          profit: profitIdx,
+          magic: findCol(/^(magic|マジック|expert|ea)$/),
+          comment: findCol(/^(comment|コメント|備考)$/)
+        };
+      };
+
+      // 全行走査
+      for (let r = 0; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const banner = detectSectionBanner(row);
+        if (banner) {
+          if (banner === 'stop') { section = 'stop'; headerMap = null; }
+          else { section = banner; headerMap = null; }
+          continue;
+        }
+        if (section === 'stop') continue;
+
+        const maybeHeader = buildHeaderMap(row, section);
+        if (maybeHeader && (maybeHeader.symbol !== -1 || maybeHeader.type !== -1)) {
+          section = maybeHeader.sec;
+          headerMap = maybeHeader;
+          continue;
+        }
+        if (!headerMap) continue;
+
+        const dtOpen = parseMT5DateTime(row[headerMap.timeOpen]);
+        if (!dtOpen) continue;
+
+        const typeStr = headerMap.type !== -1 ? String(row[headerMap.type] ?? '').trim() : '';
+        const symbolStr = headerMap.symbol !== -1 ? String(row[headerMap.symbol] ?? '').trim() : '';
+        const rawComment = headerMap.comment !== -1 ? String(row[headerMap.comment] ?? '').trim() : '';
+        const rawMagic = headerMap.magic !== -1 ? String(row[headerMap.magic] ?? '').trim().replace(/\.0$/, '') : '';
+        const magic = (rawMagic && rawMagic !== '0') ? rawMagic : '';
+        const ticketId = headerMap.ticket !== -1 ? String(row[headerMap.ticket] ?? '').trim().replace(/\.0$/, '') : '';
+        const orderId = headerMap.orderCol !== -1 ? String(row[headerMap.orderCol] ?? '').trim().replace(/\.0$/, '') : '';
+
+        if (isNonTradeRow(typeStr, symbolStr, rawComment)) {
+          excludedCount++;
+          continue;
+        }
+
+        const cleanCmt = cleanEAComment(rawComment);
+        if (magic && cleanCmt) {
+          learnedMagics[magic] = cleanCmt;
+        }
+
+        const registerMeta = (idKey) => {
+          if (!idKey || idKey === '0') return;
+          if (!ticketMeta[idKey]) ticketMeta[idKey] = { magic: '', comment: '', eaName: '' };
+          if (magic && !ticketMeta[idKey].magic) ticketMeta[idKey].magic = magic;
+          if (rawComment && !ticketMeta[idKey].comment) ticketMeta[idKey].comment = rawComment;
+          if (cleanCmt) ticketMeta[idKey].eaName = cleanCmt;
+        };
+        registerMeta(ticketId);
+        registerMeta(orderId);
+
+        if (section === 'orders') continue;
+
+        const parseVol = (v) => {
+          const s = String(v ?? '').trim();
+          if (s.includes('/')) return parseMT5Number(s.split('/')[0]);
+          return parseMT5Number(s);
+        };
+
+        if (section === 'positions') {
+          if (!/^(buy|sell|買い|売り)/i.test(typeStr)) continue;
+          const dtClose = parseMT5DateTime(row[headerMap.timeClose]) || dtOpen;
+          if (headerMap.profit === -1 || String(row[headerMap.profit] ?? '').trim() === '') continue;
+
+          positionItems.push({
+            ticketId,
+            orderId,
+            dtClose,
+            symbol: symbolStr,
+            lot: headerMap.volume !== -1 ? parseVol(row[headerMap.volume]) : 0,
+            profit: parseMT5Number(row[headerMap.profit]),
+            commission: (headerMap.commission !== -1 ? parseMT5Number(row[headerMap.commission]) : 0)
+                      + (headerMap.fee !== -1 ? parseMT5Number(row[headerMap.fee]) : 0),
+            swap: headerMap.swap !== -1 ? parseMT5Number(row[headerMap.swap]) : 0,
+            magic,
+            rawComment
+          });
+        } else if (section === 'deals') {
+          if (!/^(buy|sell|買い|売り)/i.test(typeStr)) continue;
+          const entryStr = headerMap.entry !== -1 ? String(row[headerMap.entry] ?? '').trim().toLowerCase() : 'out';
+          if (headerMap.entry !== -1 && !/^(out|in\/out|inout|out by|決済|反対)/.test(entryStr)) {
+            continue;
+          }
+          dealItems.push({
+            ticketId: orderId || ticketId,
+            orderId,
+            dtClose: dtOpen,
+            symbol: symbolStr,
+            lot: headerMap.volume !== -1 ? parseVol(row[headerMap.volume]) : 0,
+            profit: headerMap.profit !== -1 ? parseMT5Number(row[headerMap.profit]) : 0,
+            commission: (headerMap.commission !== -1 ? parseMT5Number(row[headerMap.commission]) : 0)
+                      + (headerMap.fee !== -1 ? parseMT5Number(row[headerMap.fee]) : 0),
+            swap: headerMap.swap !== -1 ? parseMT5Number(row[headerMap.swap]) : 0,
+            magic,
+            rawComment
+          });
+        }
+      }
+
+      const baseList = positionItems.length > 0 ? positionItems : dealItems;
+      const sourceLabel = positionItems.length > 0
+        ? `ポジション表 ${positionItems.length}件（注文・約定表横断EA復元済）`
+        : `決済約定表 ${dealItems.length}件`;
+
+      // Pass 3: 3テーブル横断情報＋カスタムEAルール＋学習マジックからEAタグを確定
+      const enriched = baseList.map(item => {
+        const metaA = ticketMeta[item.ticketId] || {};
+        const metaB = ticketMeta[item.orderId] || {};
+        const finalMagic = item.magic || metaA.magic || metaB.magic || '';
+        const finalRawComment = metaA.eaName ? metaA.comment : (item.rawComment || metaA.comment || metaB.comment || '');
+        const cleanCmt = cleanEAComment(item.rawComment) || metaA.eaName || metaB.eaName || '';
+
+        const ruleMatched = matchCustomEaRules(finalMagic, cleanCmt, finalRawComment);
+        const learnedMatched = finalMagic ? (learnedMagics[finalMagic] || '') : '';
+        const eaTag = ruleMatched || cleanCmt || learnedMatched || (finalMagic ? `EA_${finalMagic}` : '裁量');
+
+        return {
+          ...item,
+          magic: finalMagic,
+          rawComment: finalRawComment,
+          eaTag,
+          checked: true
+        };
+      });
+
+      return {
+        fileName,
+        detectLabel: `${fileName} ／ ${sourceLabel}`,
+        excludedCount,
+        rawItems: enriched,
+        learnedMagicRules: learnedMagics
+      };
+    }
+
+    async function processMT5File(file) {
+      try {
+        const name = file.name || 'mt5_report';
+        const lower = name.toLowerCase();
+        let rows = [];
+
+        if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        } else if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+          const buf = await file.arrayBuffer();
+          let text = new TextDecoder('utf-16le').decode(buf);
+          if (!text.includes('<table') && !text.includes('<TR') && !text.includes('<tr')) {
+            text = new TextDecoder('utf-8').decode(buf);
+          }
+          const doc = new DOMParser().parseFromString(text, 'text/html');
+          doc.querySelectorAll('tr').forEach(tr => {
+            const cells = Array.from(tr.querySelectorAll('th, td')).map(td => td.textContent.trim());
+            if (cells.length > 0) rows.push(cells);
+          });
+        } else {
+          const buf = await file.arrayBuffer();
+          let text = new TextDecoder('utf-8').decode(buf);
+          if (text.includes('\u0000')) text = new TextDecoder('utf-16le').decode(buf);
+          const sep = text.includes('\t') ? '\t' : ',';
+          rows = text.split(/\r?\n/).filter(l => l.trim() !== '').map(line =>
+            line.split(sep).map(c => c.replace(/^"|"$/g, '').trim())
+          );
+        }
+
+        const parsed = parseRowsFrom2DArray(rows, name);
+        if (!parsed.rawItems || parsed.rawItems.length === 0) {
+          showToast('有効な決済トレード行が見つかりませんでした。MT5の取引履歴レポートを選択してください', 'error');
+          return;
+        }
+
+        mt5PreviewState = {
+          ...parsed,
+          dateMode: 'mt5',
+          includeFees: true
+        };
+        document.getElementById('mt5-prev-detect-info').textContent = `解析情報: ${parsed.detectLabel}`;
+        document.getElementById('mt5-opt-date-mode').value = 'mt5';
+        document.getElementById('mt5-opt-include-fees').checked = true;
+        recalcMT5Preview(true);
+        document.getElementById('mt5-preview-modal').classList.remove('hidden');
+      } catch (err) {
+        showToast(`ファイル解析エラー: ${err.message}`, 'error');
       }
     }
 
@@ -2641,7 +3123,6 @@
         `${dWin.rate.toFixed(1)}% / ${tWin.rate.toFixed(1)}%`;
       document.getElementById('mt5-prev-excluded').textContent = `${mt5PreviewState.excludedCount}件`;
 
-      // EAタグごとの件数＆損益バッジ集計
       const eaGroup = {};
       selected.forEach(i => {
         const key = (i.eaTag || '').trim() || 'タグなし';
@@ -2764,7 +3245,6 @@
 
       const backupBeforeImport = [...appState.trades];
 
-      // ファイル内で学習した Magic -> EA名 ルールがあれば自動登録（既存ルールと重複しない場合）
       Object.entries(mt5PreviewState.learnedMagicRules || {}).forEach(([magic, eaName]) => {
         if (!magic || !eaName) return;
         const alreadyCovered = matchCustomEaRules(magic, '', '') === eaName;
@@ -2784,7 +3264,7 @@
           appState.tags.push(cleanTag);
         }
         return normalizeTradeRecord({
-          id: generateId('tr'),
+          id: item.ticketId ? `mt5_${item.ticketId}` : generateId('tr'),
           date: item.tradeDate,
           time: item.tradeTime,
           jstHour: item.jstHour,
@@ -2812,7 +3292,6 @@
         previousTrades: backupBeforeImport
       };
 
-      // 最新取引月へカレンダーを自動移動
       const latestDate = importedTrades.map(t => t.date).sort().pop();
       if (latestDate) {
         const [y, m] = latestDate.split('-').map(Number);
@@ -2852,7 +3331,7 @@
     }
 
     // =========================================================================
-    // 7. タブ1: カレンダー描画（EAクイックピル・中央揃えセル・日別詳細モーダル）
+    // 7. タブ1: カレンダー描画
     // =========================================================================
     function switchTab(tab) {
       uiState.currentTab = tab;
@@ -2917,7 +3396,6 @@
       const monthPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
       document.getElementById('calendar-month-label').textContent = `${y}年 ${m + 1}月`;
 
-      // EAクイック絞り込みピルの生成（トレード実績のあるタグ＋登録タグ）
       const { tags: allTags, counts } = getAllActiveEaTags();
       if (uiState.calendarTag !== 'ALL' && !allTags.includes(uiState.calendarTag)) {
         uiState.calendarTag = 'ALL';
@@ -2943,7 +3421,6 @@
       document.getElementById('calendar-ea-filter-label').textContent =
         uiState.calendarTag === 'ALL' ? 'すべて表示中' : `🤖 #${uiState.calendarTag} のみ集計中`;
 
-      // 対象月のトレード＆資金移動抽出
       const monthTrades = appState.trades.filter(t => {
         if (!(t.date || '').startsWith(monthPrefix)) return false;
         if (uiState.calendarTag !== 'ALL' && !(t.tags || []).includes(uiState.calendarTag)) return false;
@@ -2966,12 +3443,8 @@
 
       const startBal = getBalanceBeforeDate(`${monthPrefix}-01`);
       const monthlyRoi = startBal > 0 ? (totalPnl / startBal) * 100 : null;
+      const totalWallet = getTotalWalletIsolation();
 
-      const totalWallet = appState.transfers
-        .filter(tr => tr.type === 'wallet')
-        .reduce((s, tr) => s + Math.abs(Number(tr.amount || 0)), 0);
-
-      // サマリー反映
       const pnlEl = document.getElementById('summary-total-pnl');
       pnlEl.textContent = formatYen(totalPnl);
       pnlEl.className = `text-3xl sm:text-4xl font-extrabold tracking-tight ${totalPnl > 0 ? 't-profit' : totalPnl < 0 ? 't-loss' : 't-text'}`;
@@ -2998,10 +3471,9 @@
       document.getElementById('summary-avg-pnl').textContent = `1戦平均 ${formatYen(avgPnl)}`;
       document.getElementById('summary-avg-lot').textContent = avgLot !== '-' ? `${avgLot} Lot` : '-';
       document.getElementById('summary-total-lot-sub').textContent = `合計 ${totalLots.toFixed(2)} Lot`;
-      document.getElementById('summary-est-balance').textContent = formatYen(getCurrentEstimatedBalance(), false);
+      document.getElementById('summary-est-balance').textContent = formatYen(getEffectiveAccountBalance(), false);
       document.getElementById('summary-wallet-sub').textContent = `隔離計 ${formatYen(totalWallet, false)}`;
 
-      // 中央揃えカレンダーグリッド生成（MAXBET＆Scriptableウィジェット統一スタイル）
       const firstDay = new Date(y, m, 1).getDay();
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       const transferDays = new Set(monthTransfers.map(tr => tr.date));
@@ -3075,7 +3547,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-sm font-extrabold t-amber">${formatYen(tr.amount, false)}</span>
-              <button type="button" onclick="quickDeleteRecord('transfer', '${tr.id}')" class="p-1.5 rounded-lg t-card border t-muted hover:text-rose-500 text-xs">🗑️</button>
+              <button type="button" onclick="quickDeleteRecord('transfer', '${tr.id}')" class="p-1.5 rounded-lg t-card border t-muted hover:text-rose-500 text-xs" title="削除">🗑️</button>
             </div>
           </div>
         `;
@@ -3655,7 +4127,6 @@
       const baseBal = firstDate ? getBalanceBeforeDate(firstDate) : (Number(appState.settings.initialCapital) || 100000);
       const roi = baseBal > 0 ? (pnl / baseBal) * 100 : 0;
 
-      // 得意・要注意セッション計算
       const sessMap = { oceania: 0, tokyo: 0, london: 0, ny: 0 };
       const sessCnt = { oceania: 0, tokyo: 0, london: 0, ny: 0 };
       sorted.forEach(t => {
@@ -3717,13 +4188,11 @@
         }
       });
 
-      // サブ期間ナビゲーターバー（週別 / 月別 / 年別）の制御
       const subBar = document.getElementById('analytics-subperiod-bar');
       const subLbl = document.getElementById('analytics-subperiod-label');
       const weekSelect = document.getElementById('analytics-week-jump');
       const todayBtn = document.getElementById('analytics-subperiod-today-btn');
 
-      // 全トレードから存在する週のリストを生成
       const allWeekMondays = [...new Set(appState.trades.map(t => t.date ? getMondayOfDateStr(t.date) : null).filter(Boolean))].sort().reverse();
       if (weekMonday && !allWeekMondays.includes(weekMonday)) {
         allWeekMondays.unshift(weekMonday);
@@ -3752,7 +4221,6 @@
         }
       }
 
-      // 対象期間のトレード抽出（全体）
       let refPeriodStart = null;
       const periodTrades = appState.trades.filter(t => {
         if (!t.date) return false;
@@ -3771,7 +4239,6 @@
         return true;
       });
 
-      // スコープ選択チップ（🌐 ポートフォリオ全体 ＋ 各EA）
       const { tags: allTags } = getAllActiveEaTags();
       if (uiState.analyticsTag !== 'ALL' && !allTags.includes(uiState.analyticsTag)) {
         uiState.analyticsTag = 'ALL';
@@ -3812,7 +4279,6 @@
       document.getElementById('analytics-filter-summary').textContent =
         `${curPeriodLabel} ／ ${uiState.analyticsTag === 'ALL' ? '🌐 全EA合算' : '🤖 #' + uiState.analyticsTag}: ${filtered.length}件`;
 
-      // --- 2. 選択スコープ（全体 or 個別EA）総合サマリーKPIパネル ---
       const overallStats = calcDetailedStats(periodTrades, refPeriodStart);
       const scopeStats = uiState.analyticsTag === 'ALL'
         ? overallStats
@@ -3854,8 +4320,7 @@
 
       const c = getThemeChartColors();
 
-      // --- 3. 週別パフォーマンス推移（全体 ＆ EA別マトリクス） ---
-      // 週別モード選択中でも前後比較ができるよう、週別モード時は直近12週、月別/年別/全期間時はその期間内の全週を表示
+      // 3. 週別パフォーマンス推移
       const weeklySourceTrades = uiState.analyticsPeriod === 'week'
         ? appState.trades
         : periodTrades;
@@ -3893,7 +4358,6 @@
       document.getElementById('weekly-empty-state').classList.toggle('hidden', weekKeysAsc.length > 0);
       if (charts.weeklyTrend) { charts.weeklyTrend.destroy(); charts.weeklyTrend = null; }
 
-      // 対象内の主要EAリスト（最大6個＋その他）
       const eaTotalsInWeekly = {};
       scopedWeeklyTrades.forEach(t => {
         const tg = (t.tags && t.tags[0]) ? t.tags[0] : 'その他';
@@ -3927,7 +4391,6 @@
             };
           });
 
-          // 全体純損益の折れ線を重ねて表示
           barDatasets.unshift({
             type: 'line',
             label: '🌐 週合計純損益',
@@ -3988,7 +4451,6 @@
         }
       }
 
-      // 週別×EA別クロス集計テーブル描画（新しい週が上）
       const theadEl = document.getElementById('weekly-breakdown-thead');
       const tbodyWeekly = document.getElementById('weekly-breakdown-tbody');
       const showEaCols = isAllScope && activeWeeklyEas.length > 0;
@@ -4040,7 +4502,7 @@
         }).join('');
       }
 
-      // --- 4. 全体 ＆ EA別パフォーマンス比較カード ＆ テーブル ---
+      // 4. 全体 ＆ EA別パフォーマンス比較カード ＆ テーブル
       const tagBuckets = {};
       periodTrades.forEach(t => {
         const list = (t.tags && t.tags.length > 0) ? t.tags : ['タグなし'];
@@ -4062,7 +4524,6 @@
         cardsWrap.innerHTML = `<p class="text-xs t-muted col-span-2 text-center py-3">対象期間にトレードデータがありません</p>`;
         tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center t-muted">データがありません</td></tr>`;
       } else {
-        // 先頭に「🌐 ポートフォリオ全体（全EA合算）」カードを配置し、続けて各EAカードを表示
         const overallCardHtml = `
           <div onclick="setAnalyticsTag('ALL')"
                class="cursor-pointer t-card border-2 rounded-2xl p-3.5 space-y-2 transition-all t-hover ${isAllScope ? 'ring-2 ring-emerald-500' : ''}"
@@ -4160,7 +4621,7 @@
         `).join('');
       }
 
-      // --- 5. 4大市場セッション別分析 ---
+      // 5. 4大市場セッション別分析
       const sessionKeys = ['oceania', 'tokyo', 'london', 'ny'];
       const sessStats = sessionKeys.map(k => {
         const list = filtered.filter(t => resolveTradeSession(t) === k);
@@ -4235,7 +4696,7 @@
         </div>
       `).join('');
 
-      // --- 6. 曜日別（月〜金）自動集計 ---
+      // 6. 曜日別（月〜金）自動集計
       const dowLabels = ['月', '火', '水', '木', '金'];
       const dowStats = [1, 2, 3, 4, 5].map((dIdx, idx) => {
         const list = filtered.filter(t => {
@@ -4292,7 +4753,7 @@
         `;
       }).join('');
 
-      // --- 7. 時間帯別（0〜23時 JST）損益＆勝率チャート ---
+      // 7. 時間帯別（0〜23時 JST）損益＆勝率チャート
       const timed = filtered.filter(t => resolveTradeJstHour(t) !== null);
       document.getElementById('hourly-chart-count').textContent = `時刻あり: ${timed.length}件`;
       document.getElementById('hourly-empty-state').classList.toggle('hidden', timed.length > 0);
@@ -4465,30 +4926,42 @@
     }
 
     // =========================================================================
-    // 12. タブ5: 設定（EA自動タグ変換ルール管理・バックアップ・リセット）
+    // 12. タブ5: 設定（含み損アラート残高比％・EA自動タグ・バックアップ・リセット）
     // =========================================================================
     function renderSettingsTab() {
       document.getElementById('gas-url-input').value = cloudConfig.gasUrl || '';
       document.getElementById('gas-key-input').value = cloudConfig.secretKey || '';
       document.getElementById('settings-initial-capital').value = appState.settings.initialCapital || 100000;
+
+      // 直前のMT5取込Undoボタン表示制御
+      const undoBox = document.getElementById('undo-import-box');
+      const undoInfo = document.getElementById('undo-import-info');
+      if (undoBox && undoInfo) {
+        if (uiState.lastImportUndo) {
+          undoBox.classList.remove('hidden');
+          undoInfo.textContent = `直前: ${uiState.lastImportUndo.fileName} (${uiState.lastImportUndo.count}件)`;
+        } else {
+          undoBox.classList.add('hidden');
+        }
+      }
+
+      // コックピット警戒閾値（残高比％ / 固定円）の反映
       const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const warnPctInp = document.getElementById('cockpit-warn-pct-input');
+      const dngPctInp = document.getElementById('cockpit-danger-pct-input');
       const warnInp = document.getElementById('cockpit-warn-dd-input');
       const dngInp = document.getElementById('cockpit-danger-dd-input');
       const stlInp = document.getElementById('cockpit-stale-min-input');
+      if (warnPctInp) warnPctInp.value = ck.warnFloatingPct ?? -5;
+      if (dngPctInp) dngPctInp.value = ck.dangerFloatingPct ?? -10;
       if (warnInp) warnInp.value = ck.warnFloatingLoss ?? -10000;
       if (dngInp) dngInp.value = ck.dangerFloatingLoss ?? -20000;
       if (stlInp) stlInp.value = ck.staleMinutes ?? 30;
+
+      updateFloatingAlertModeUI();
+      updateFloatingAlertPreview();
       renderIntegrationCodeBoxes();
       renderThemePresets();
-
-      const undoBox = document.getElementById('undo-import-box');
-      if (uiState.lastImportUndo) {
-        undoBox.classList.remove('hidden');
-        document.getElementById('undo-import-info').textContent =
-          `直前: ${uiState.lastImportUndo.fileName} (${uiState.lastImportUndo.count}件)`;
-      } else {
-        undoBox.classList.add('hidden');
-      }
 
       // EAルール一覧描画
       const ruleLabels = {
@@ -4498,29 +4971,185 @@
       };
       const rules = appState.settings.eaRules || [];
       const rulesEl = document.getElementById('ea-rules-list');
-      if (rules.length === 0) {
-        rulesEl.innerHTML = `<p class="text-xs t-muted py-2">カスタム変換ルールはありません（MT5コメント欄から自動抽出されます）</p>`;
-      } else {
-        rulesEl.innerHTML = rules.map((r, idx) => `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl t-sub border text-xs">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md t-card border t-subtxt">${ruleLabels[r.matchType] || r.matchType}</span>
-              <code class="font-mono font-bold t-text">${escapeHtml(r.pattern)}</code>
-              <span class="t-muted">→</span>
-              <span class="font-extrabold px-2 py-0.5 rounded-md" style="background-color: var(--sky-bg); color: var(--sky-color);">🤖 #${escapeHtml(r.tagName)}</span>
+      if (rulesEl) {
+        if (rules.length === 0) {
+          rulesEl.innerHTML = `<p class="text-xs t-muted py-2">カスタム変換ルールはありません（MT5コメント欄から自動抽出されます）</p>`;
+        } else {
+          rulesEl.innerHTML = rules.map((r, idx) => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl t-sub border text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md t-card border t-subtxt">${ruleLabels[r.matchType] || r.matchType}</span>
+                <code class="font-mono font-bold t-text">${escapeHtml(r.pattern)}</code>
+                <span class="t-muted">→</span>
+                <span class="font-extrabold px-2 py-0.5 rounded-md" style="background-color: var(--sky-bg); color: var(--sky-color);">🤖 #${escapeHtml(r.tagName)}</span>
+              </div>
+              <button type="button" onclick="removeEaRule(${idx})" class="t-muted hover:text-rose-500 font-bold px-1.5">✕</button>
             </div>
-            <button type="button" onclick="removeEaRule(${idx})" class="t-muted hover:text-rose-500 font-bold px-1.5">✕</button>
-          </div>
-        `).join('');
+          `).join('');
+        }
       }
 
       // クイックタグ一覧
-      document.getElementById('settings-tag-list').innerHTML = appState.tags.map(tag => `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl t-sub border text-xs font-bold t-text">
-          #${escapeHtml(tag)}
-          <button type="button" onclick="removeCustomTag('${escapeHtml(tag)}')" class="t-muted hover:text-rose-500">✕</button>
-        </span>
-      `).join('');
+      const tagListEl = document.getElementById('settings-tag-list');
+      if (tagListEl) {
+        tagListEl.innerHTML = appState.tags.map(tag => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl t-sub border text-xs font-bold t-text">
+            #${escapeHtml(tag)}
+            <button type="button" onclick="removeCustomTag('${escapeHtml(tag)}')" class="t-muted hover:text-rose-500">✕</button>
+          </span>
+        `).join('');
+      }
+    }
+
+    function jumpToCockpitAlertSettings() {
+      switchTab('settings');
+      setTimeout(() => {
+        const el = document.getElementById('settings-cockpit-alert-box');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+    }
+
+    function updateFloatingAlertModeUI() {
+      const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const isPct = ck.floatingAlertMode !== 'yen';
+
+      const btnPct = document.getElementById('alert-mode-btn-pct');
+      const btnYen = document.getElementById('alert-mode-btn-yen');
+      if (btnPct) {
+        btnPct.style.cssText = isPct
+          ? 'background-color: var(--accent); color: var(--accent-fg);'
+          : 'background-color: transparent; color: var(--text-sub);';
+      }
+      if (btnYen) {
+        btnYen.style.cssText = !isPct
+          ? 'background-color: var(--accent); color: var(--accent-fg);'
+          : 'background-color: transparent; color: var(--text-sub);';
+      }
+
+      const presets = document.getElementById('alert-pct-presets');
+      if (presets) presets.classList.toggle('hidden', !isPct);
+
+      const wPctW = document.getElementById('cockpit-warn-pct-wrap');
+      const wYenW = document.getElementById('cockpit-warn-yen-wrap');
+      const dPctW = document.getElementById('cockpit-danger-pct-wrap');
+      const dYenW = document.getElementById('cockpit-danger-yen-wrap');
+      if (wPctW) wPctW.classList.toggle('hidden', !isPct);
+      if (wYenW) wYenW.classList.toggle('hidden', isPct);
+      if (dPctW) dPctW.classList.toggle('hidden', !isPct);
+      if (dYenW) dYenW.classList.toggle('hidden', isPct);
+
+      const wLbl = document.getElementById('cockpit-warn-label');
+      const dLbl = document.getElementById('cockpit-danger-label');
+      if (wLbl) wLbl.textContent = isPct ? '含み損 オレンジ注意ライン（残高比 %）' : '含み損 オレンジ注意ライン（固定 円）';
+      if (dLbl) dLbl.textContent = isPct ? '含み損 レッド危険ライン（残高比 %）' : '含み損 レッド危険ライン（固定 円）';
+    }
+
+    function setFloatingAlertMode(mode) {
+      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
+      appState.settings.cockpit.floatingAlertMode = mode === 'yen' ? 'yen' : 'pct';
+      updateFloatingAlertModeUI();
+      updateFloatingAlertPreview();
+      persistAppState(true);
+      renderCockpitPanel();
+      renderIntegrationCodeBoxes();
+      showToast(
+        mode === 'pct'
+          ? '含み損アラートを「口座残高に対する割合（％）」に切り替えました'
+          : '含み損アラートを「固定金額（円）」に切り替えました',
+        'success'
+      );
+    }
+
+    function applyFloatingPctPreset(warnPct, dangerPct) {
+      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
+      appState.settings.cockpit.floatingAlertMode = 'pct';
+      const wInp = document.getElementById('cockpit-warn-pct-input');
+      const dInp = document.getElementById('cockpit-danger-pct-input');
+      if (wInp) wInp.value = warnPct;
+      if (dInp) dInp.value = dangerPct;
+      updateFloatingAlertModeUI();
+      saveCockpitThresholds();
+    }
+
+    function updateFloatingAlertPreview() {
+      const bal = getEffectiveAccountBalance();
+      const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const isPct = ck.floatingAlertMode !== 'yen';
+      const wEq = document.getElementById('cockpit-warn-equiv');
+      const dEq = document.getElementById('cockpit-danger-equiv');
+      if (!wEq || !dEq) return;
+
+      if (isPct) {
+        const rawWp = Number(document.getElementById('cockpit-warn-pct-input')?.value);
+        const rawDp = Number(document.getElementById('cockpit-danger-pct-input')?.value);
+        const wp = -Math.abs(!isNaN(rawWp) && rawWp !== 0 ? rawWp : -5);
+        const dp = -Math.abs(!isNaN(rawDp) && rawDp !== 0 ? rawDp : -10);
+        const wy = Math.round(bal * (wp / 100));
+        const dy = Math.round(bal * (dp / 100));
+        wEq.textContent = `現在残高(${formatYen(bal, false)})の ${wp}% ＝ ${formatYen(wy)}`;
+        dEq.textContent = `現在残高(${formatYen(bal, false)})の ${dp}% ＝ ${formatYen(dy)}`;
+      } else {
+        const rawWy = Number(document.getElementById('cockpit-warn-dd-input')?.value);
+        const rawDy = Number(document.getElementById('cockpit-danger-dd-input')?.value);
+        const wy = -Math.abs(Math.round(!isNaN(rawWy) && rawWy !== 0 ? rawWy : -10000));
+        const dy = -Math.abs(Math.round(!isNaN(rawDy) && rawDy !== 0 ? rawDy : -20000));
+        const wp = bal > 0 ? ((wy / bal) * 100).toFixed(1) : '0.0';
+        const dp = bal > 0 ? ((dy / bal) * 100).toFixed(1) : '0.0';
+        wEq.textContent = `現在残高比: ${wp}%（固定金額指定）`;
+        dEq.textContent = `現在残高比: ${dp}%（固定金額指定）`;
+      }
+    }
+
+    function saveCockpitThresholds() {
+      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
+
+      const rawWp = Number(document.getElementById('cockpit-warn-pct-input')?.value);
+      const rawDp = Number(document.getElementById('cockpit-danger-pct-input')?.value);
+      const rawWy = Number(document.getElementById('cockpit-warn-dd-input')?.value);
+      const rawDy = Number(document.getElementById('cockpit-danger-dd-input')?.value);
+      const rawStale = Number(document.getElementById('cockpit-stale-min-input')?.value);
+
+      let wp = -Math.abs(!isNaN(rawWp) && rawWp !== 0 ? rawWp : -5);
+      let dp = -Math.abs(!isNaN(rawDp) && rawDp !== 0 ? rawDp : -10);
+      // 危険ラインが注意ラインより浅い場合は自動補正
+      if (dp > wp) {
+        const tmp = wp;
+        wp = dp;
+        dp = tmp;
+      }
+
+      let wy = -Math.abs(Math.round(!isNaN(rawWy) && rawWy !== 0 ? rawWy : -10000));
+      let dy = -Math.abs(Math.round(!isNaN(rawDy) && rawDy !== 0 ? rawDy : -20000));
+      if (dy > wy) {
+        const tmpY = wy;
+        wy = dy;
+        dy = tmpY;
+      }
+
+      const m = Math.max(5, !isNaN(rawStale) && rawStale > 0 ? Math.round(rawStale) : 30);
+
+      appState.settings.cockpit.warnFloatingPct = wp;
+      appState.settings.cockpit.dangerFloatingPct = dp;
+      appState.settings.cockpit.warnFloatingLoss = wy;
+      appState.settings.cockpit.dangerFloatingLoss = dy;
+      appState.settings.cockpit.staleMinutes = m;
+
+      const wpInp = document.getElementById('cockpit-warn-pct-input');
+      const dpInp = document.getElementById('cockpit-danger-pct-input');
+      const wyInp = document.getElementById('cockpit-warn-dd-input');
+      const dyInp = document.getElementById('cockpit-danger-dd-input');
+      const stlInp = document.getElementById('cockpit-stale-min-input');
+      if (wpInp) wpInp.value = wp;
+      if (dpInp) dpInp.value = dp;
+      if (wyInp) wyInp.value = wy;
+      if (dyInp) dyInp.value = dy;
+      if (stlInp) stlInp.value = m;
+
+      updateFloatingAlertPreview();
+      persistAppState(true);
+      renderCockpitPanel();
+      renderIntegrationCodeBoxes();
+      showToast('コックピットの含み損アラート設定を保存しました（クラウド同期対応）', 'success');
     }
 
     function addEaRuleFromSettings() {
@@ -4552,7 +5181,7 @@
         const cleanCmt = cleanEAComment(t.rawComment);
         const matched = matchCustomEaRules(t.magic, cleanCmt, t.rawComment) || cleanCmt;
         if (matched && !(t.tags || []).includes(matched)) {
-          t.tags = [matched, ...(t.tags || []).filter(x => !x.startsWith('Magic_'))];
+          t.tags = [matched, ...(t.tags || []).filter(x => !x.startsWith('Magic_') && !x.startsWith('EA_'))];
           if (!appState.tags.includes(matched)) appState.tags.push(matched);
           updated++;
         }
@@ -4594,7 +5223,7 @@
       const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `fx_calendar_v9_backup_${todayStr}.json`;
+      a.download = `fx_calendar_v11_backup_${todayStr}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('JSONバックアップを保存しました', 'success');
@@ -4631,7 +5260,7 @@
     function confirmClearTradesOnly() {
       openConfirmModal(
         '🧹 トレード履歴のみ消去',
-        `現在のトレード履歴（${appState.trades.length}件）のみを消去します。\n※GASクラウド設定・テーマ色・資金移動（ウォレット隔離）・EA変換ルールはそのまま維持されます。`,
+        `現在のトレード履歴（${appState.trades.length}件）のみを消去します。\n※GASクラウド設定・テーマ色・資金移動（ウォレット隔離）・停止予定・EA変換ルールはそのまま維持されます。`,
         'トレードのみ消去',
         true,
         () => {
@@ -4670,16 +5299,16 @@
         () => {
           const ym = `${uiState.viewYear}-${String(uiState.viewMonth + 1).padStart(2, '0')}`;
           const demo = [
-            { date: `${ym}-09`, time: '10:15:00', jstHour: 17, symbol: 'XAUUSD', lot: 0.35, amount: 4702,  magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
-            { date: `${ym}-10`, time: '04:20:00', jstHour: 11, symbol: 'XAUUSD', lot: 0.35, amount: 6639,  magic: '91010504', rawComment: 'Raven', tags: ['Raven'] },
-            { date: `${ym}-11`, time: '15:10:00', jstHour: 22, symbol: 'XAUUSD', lot: 0.35, amount: 10120, magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
-            { date: `${ym}-12`, time: '16:40:00', jstHour: 23, symbol: 'XAUUSD', lot: 0.35, amount: -15904, magic: '91010505', rawComment: 'Raven[sl]', tags: ['Raven'] },
-            { date: `${ym}-13`, time: '14:05:00', jstHour: 21, symbol: 'XAUUSD', lot: 0.35, amount: -5377, magic: '91010506', rawComment: 'Raven', tags: ['Raven'] },
-            { date: `${ym}-16`, time: '03:30:00', jstHour: 10, symbol: 'XAUUSD', lot: 0.35, amount: 2045,  magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
-            { date: `${ym}-18`, time: '11:45:00', jstHour: 18, symbol: 'XAUUSD', lot: 0.35, amount: 9755,  magic: '91010504', rawComment: 'Raven', tags: ['Raven'] },
-            { date: `${ym}-20`, time: '15:50:00', jstHour: 22, symbol: 'XAUUSD', lot: 0.40, amount: 64010, magic: '91011201', rawComment: 'Ghost[tp]', tags: ['Ghost'] },
-            { date: `${ym}-23`, time: '09:20:00', jstHour: 16, symbol: 'XAUUSD', lot: 0.40, amount: 15559, magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
-            { date: `${ym}-24`, time: '14:15:00', jstHour: 21, symbol: 'XAUUSD', lot: 0.40, amount: 25328, magic: '91010501', rawComment: 'Raven', tags: ['Raven'] }
+            { date: `${ym}-09`, time: '17:15:00', jstHour: 17, symbol: 'XAUUSD', lot: 0.35, amount: 4702,   magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
+            { date: `${ym}-10`, time: '11:20:00', jstHour: 11, symbol: 'XAUUSD', lot: 0.35, amount: 6639,   magic: '91010504', rawComment: 'Raven', tags: ['Raven'] },
+            { date: `${ym}-11`, time: '22:10:00', jstHour: 22, symbol: 'XAUUSD', lot: 0.35, amount: 10120,  magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
+            { date: `${ym}-12`, time: '23:40:00', jstHour: 23, symbol: 'XAUUSD', lot: 0.35, amount: -15904, magic: '91010505', rawComment: 'Raven[sl]', tags: ['Raven'] },
+            { date: `${ym}-13`, time: '21:05:00', jstHour: 21, symbol: 'XAUUSD', lot: 0.35, amount: -5377,  magic: '91010506', rawComment: 'Raven', tags: ['Raven'] },
+            { date: `${ym}-16`, time: '08:30:00', jstHour: 8,  symbol: 'XAUUSD', lot: 0.35, amount: 2045,   magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
+            { date: `${ym}-18`, time: '18:45:00', jstHour: 18, symbol: 'XAUUSD', lot: 0.35, amount: 9755,   magic: '91010504', rawComment: 'Raven', tags: ['Raven'] },
+            { date: `${ym}-20`, time: '22:50:00', jstHour: 22, symbol: 'XAUUSD', lot: 0.40, amount: 64010,  magic: '91011201', rawComment: 'Ghost[tp]', tags: ['Ghost'] },
+            { date: `${ym}-23`, time: '16:20:00', jstHour: 16, symbol: 'XAUUSD', lot: 0.40, amount: 15559,  magic: '91011201', rawComment: 'Ghost', tags: ['Ghost'] },
+            { date: `${ym}-24`, time: '21:15:00', jstHour: 21, symbol: 'XAUUSD', lot: 0.40, amount: 25328,  magic: '91010501', rawComment: 'Raven', tags: ['Raven'] }
           ].map(normalizeTradeRecord);
 
           appState.trades.push(...demo);
@@ -4691,7 +5320,7 @@
     }
 
     // =========================================================================
-    // 13. コックピット管理モーダル（停止予定登録・100万円フェーズ表・連携コード出力）
+    // 13. コックピット管理モーダル（停止予定登録・100万円フェーズ定義テーブル）
     // =========================================================================
     function openStopScheduleModal() {
       const ck = appState.settings.cockpit || DEFAULT_COCKPIT_CONFIG;
@@ -4780,19 +5409,6 @@
           </button>
         </div>
       `).join('');
-    }
-
-    function saveCockpitThresholds() {
-      if (!appState.settings.cockpit) appState.settings.cockpit = JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG));
-      const w = Number(document.getElementById('cockpit-warn-dd-input').value || -10000);
-      const d = Number(document.getElementById('cockpit-danger-dd-input').value || -20000);
-      const m = Math.max(5, Number(document.getElementById('cockpit-stale-min-input').value || 30));
-      appState.settings.cockpit.warnFloatingLoss = w > 0 ? -w : w;
-      appState.settings.cockpit.dangerFloatingLoss = d > 0 ? -d : d;
-      appState.settings.cockpit.staleMinutes = m;
-      persistAppState(true);
-      renderCockpitPanel();
-      showToast('コックピットの警戒閾値を保存しました', 'success');
     }
 
     // 100万円フェーズ定義テーブルモーダル制御
@@ -4924,16 +5540,29 @@
     }
 
     // =========================================================================
-    // 14. 連携コード3点セット自動生成（Scriptable / MT5 EA v2.0 / GAS v2.0）
+    // 14. 連携コード3点セット自動生成（Scriptable残高比％連動 / MT5 EA v2.0 / GAS v2.0）
     // =========================================================================
+    function getActiveIntegrationCredentials() {
+      const inputUrl = document.getElementById('gas-url-input')?.value.trim();
+      const inputKey = document.getElementById('gas-key-input')?.value.trim();
+      return {
+        gasUrl: inputUrl || cloudConfig.gasUrl || 'https://script.google.com/macros/s/YOUR_GAS_DEPLOYMENT_ID/exec',
+        secretKey: inputKey !== undefined && inputKey !== '' ? inputKey : (cloudConfig.secretKey || 'YOUR_SECRET_KEY')
+      };
+    }
+
     function buildScriptableWidgetCode() {
-      const gasUrl = cloudConfig.gasUrl || 'https://script.google.com/macros/s/YOUR_GAS_DEPLOYMENT_ID/exec';
-      const secretKey = cloudConfig.secretKey || 'YOUR_SECRET_KEY';
+      const { gasUrl, secretKey } = getActiveIntegrationCredentials();
       const webAppUrl = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://tonsuke-hue.github.io/';
+      const ck = (appState.settings && appState.settings.cockpit) ? appState.settings.cockpit : DEFAULT_COCKPIT_CONFIG;
+      const defWarnPct = Number(ck.warnFloatingPct ?? -5);
+      const defDangerPct = Number(ck.dangerFloatingPct ?? -10);
+      const defWarnYen = Number(ck.warnFloatingLoss ?? -10000);
+      const defDangerYen = Number(ck.dangerFloatingLoss ?? -20000);
 
       return [
         '// =====================================================================',
-        '// FX Cockpit Widget v11 for iOS Scriptable（1秒チラ見コックピット・Medium推奨）',
+        '// FX Cockpit Widget v11.1 for iOS Scriptable（残高比％アラート完全連動）',
         '// =====================================================================',
         `const GAS_URL = "${gasUrl}";`,
         `const SECRET_KEY = "${secretKey}";`,
@@ -5005,7 +5634,7 @@
         'const live = data.mt5Live || null;',
         'const initCap = Number(settings.initialCapital) || 100000;',
         '',
-        '// 残高＆ウォレット隔離累計',
+        '// 口座残高＆ウォレット隔離累計',
         'let estBal = initCap;',
         'trades.forEach(t => estBal += Number(t.amount || 0));',
         'transfers.forEach(tr => {',
@@ -5049,7 +5678,7 @@
         '  const past = now.getTime() >= new Date(nextS.stopAt).getTime();',
         '  const sameDayWarn = nextS.stopAt.slice(0, 10) === ymd(now) && hr >= 6 && !past;',
         '  if (stoppedSafe) {',
-        '    state = "safe"; topText = `🛡️ 停止完了（ノーポジ安全圏）`;',
+        '    state = "safe"; topText = "🛡️ 停止完了（ノーポジ安全圏）";',
         '  } else if (past && (algoOn || openPos > 0)) {',
         '    state = "danger"; topText = `🚨 停止超過！至急MT5をOFF (残${openPos}pos)`;',
         '  } else if (sameDayWarn) {',
@@ -5088,7 +5717,7 @@
         'const div1 = w.addStack(); div1.size = new Size(0, 1); div1.backgroundColor = cLine;',
         'w.addSpacer(6);',
         '',
-        '// 2. 中段：左右2カラム（今日・今月 ／ 含み・残高）',
+        '// 2. 中段：左右2カラム（今日・今月 ／ 含み損益[残高比%]・口座残高）',
         'const mid = w.addStack(); mid.layoutHorizontally(); mid.centerAlignContent();',
         'const left = mid.addStack(); left.layoutVertically();',
         'const r1 = left.addStack(); r1.centerAlignContent();',
@@ -5106,12 +5735,15 @@
         'const right = mid.addStack(); right.layoutVertically();',
         'const r3 = right.addStack(); r3.centerAlignContent();',
         'const k3 = r3.addText("含み "); k3.font = Font.systemFont(11); k3.textColor = cSub;',
-        'const flTxt = hasLive ? `${yen(floatPnl, true)} (${openPos} pos)` : "未受信";',
-        'const v3 = r3.addText(flTxt); v3.font = Font.boldSystemFont(12.5);',
-        'const dngLim = Number(cockpit.dangerFloatingLoss ?? -20000);',
-        'const wrnLim = Number(cockpit.warnFloatingLoss ?? -10000);',
+        'const flRatio = balance > 0 ? (floatPnl / balance) * 100 : 0;',
+        'const flPctTxt = (hasLive && floatPnl !== 0) ? ` ${flRatio >= 0 ? "+" : ""}${flRatio.toFixed(1)}%` : "";',
+        'const flTxt = hasLive ? `${yen(floatPnl, true)}${flPctTxt} (${openPos}p)` : "未受信";',
+        'const v3 = r3.addText(flTxt); v3.font = Font.boldSystemFont(12);',
+        'const alertMode = cockpit.floatingAlertMode === "yen" ? "yen" : "pct";',
+        `const wrnLim = alertMode === "pct" ? Math.round(balance * (-Math.abs(Number(cockpit.warnFloatingPct ?? ${defWarnPct})) / 100)) : -Math.abs(Number(cockpit.warnFloatingLoss ?? ${defWarnYen}));`,
+        `const dngLim = alertMode === "pct" ? Math.round(balance * (-Math.abs(Number(cockpit.dangerFloatingPct ?? ${defDangerPct})) / 100)) : -Math.abs(Number(cockpit.dangerFloatingLoss ?? ${defDangerYen}));`,
         'v3.textColor = !hasLive ? cSub : (floatPnl <= dngLim ? new Color("#ef4444") : (floatPnl <= wrnLim ? cWarn : (floatPnl > 0 ? cPlus : cMain)));',
-        'v3.lineLimit = 1; v3.minimumScaleFactor = 0.7;',
+        'v3.lineLimit = 1; v3.minimumScaleFactor = 0.65;',
         'right.addSpacer(4);',
         'const r4 = right.addStack(); r4.centerAlignContent();',
         'const k4 = r4.addText("残高 "); k4.font = Font.systemFont(11); k4.textColor = cSub;',
@@ -5149,8 +5781,7 @@
     }
 
     function buildMql5CockpitCode() {
-      const gasUrl = cloudConfig.gasUrl || 'https://script.google.com/macros/s/YOUR_GAS_DEPLOYMENT_ID/exec';
-      const secretKey = cloudConfig.secretKey || 'YOUR_SECRET_KEY';
+      const { gasUrl, secretKey } = getActiveIntegrationCredentials();
 
       return [
         '//+------------------------------------------------------------------+',
@@ -5212,7 +5843,6 @@
         '   return s;',
         '}',
         '',
-        '// 現在の残高・含み損益・保有ポジ数・アルゴリズム取引ON/OFFをJSON化',
         'string BuildLiveJson() {',
         '   double bal = AccountInfoDouble(ACCOUNT_BALANCE);',
         '   double eq  = AccountInfoDouble(ACCOUNT_EQUITY);',
@@ -5327,7 +5957,6 @@
         '      SyncRecentTrades(first);',
         '      return;',
         '   }',
-        '   // アルゴリズム取引ボタンON/OFF切替 または 保有ポジ数の変化を検知したら即時ハートビート送信！',
         '   bool curAlgo = (bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED);',
         '   int  curPos  = PositionsTotal();',
         '   if(curAlgo != g_lastAlgoState || curPos != g_lastOpenPos || (now - g_lastHeartbeat) >= InpHeartbeatMin * 60) {',
@@ -5338,7 +5967,7 @@
     }
 
     function buildGasCockpitCode() {
-      const secretKey = cloudConfig.secretKey || 'YOUR_SECRET_KEY';
+      const { secretKey } = getActiveIntegrationCredentials();
 
       return [
         '// =====================================================================',
@@ -5408,7 +6037,7 @@
         '      return jsonOut({ ok: true, mode: "heartbeat", updatedAt: updatedAt });',
         '    }',
         '',
-        '    // 2. MT5からの決済履歴同期（停止予定・フェーズ設定・資金移動を完全保護）',
+        '    // 2. MT5からの決済履歴同期（停止予定・フェーズ設定・資金移動・アラート設定を完全保護）',
         '    if (body.action === "mt5_sync") {',
         '      if (body.live) current.mt5Live = Object.assign({}, body.live, { updatedAt: new Date().toISOString() });',
         '      const incoming = Array.isArray(body.trades) ? body.trades : [];',
