@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FX財務ツール">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
+  <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+  <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
+  <title>FX財務ツール｜税金＆ETH損益・経費・総資産ダッシュボード</title>
+
+  <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：アンバー＆ゴールド系 FX FIN）を即時生成 -->
+  <script>
+    (function generateFinanceAppIcon() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        function drawRoundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        // 1. 背景全面グラデーション（アンバー〜ディープゴールド）
+        const bg = ctx.createLinearGradient(0, 0, size, size);
+        bg.addColorStop(0, '#b45309');
+        bg.addColorStop(0.55, '#d97706');
+        bg.addColorStop(1, '#92400e');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // 2. 光沢ハイライト
+        const glow = ctx.createRadialGradient(48, 34, 10, 90, 60, 145);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // 3. 中央のコイン＆円マークモチーフ
+        ctx.beginPath();
+        ctx.arc(90, 76, 46, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 54px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('¥', 90, 79);
+
+        // 4. 下部バッジ＆ラベル「FX FIN」
+        drawRoundRect(34, 136, 112, 28, 10);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FX FIN', 90, 151);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const touchLink = document.getElementById('app-touch-icon');
+        const favLink = document.getElementById('app-favicon');
+        if (touchLink) touchLink.href = pngUrl;
+        if (favLink) favLink.href = pngUrl;
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #fdfbf7;
+      --card-bg: rgba(255, 255, 255, 0.90);
+      --card-sub: rgba(15, 23, 42, 0.04);
+      --card-border: rgba(15, 23, 42, 0.095);
+      --header-bg: rgba(255, 255, 255, 0.88);
+      --input-bg: rgba(255, 255, 255, 0.96);
+      --hover-bg: rgba(15, 23, 42, 0.055);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --profit-color: #1d4ed8;
+      --profit-bg: rgba(29, 78, 216, 0.08);
+      --profit-border: rgba(29, 78, 216, 0.28);
+      --loss-color: #dc2626;
+      --loss-bg: rgba(220, 38, 38, 0.08);
+      --loss-border: rgba(220, 38, 38, 0.28);
+      --accent: #d97706;
+      --accent-fg: #ffffff;
+      --amber-color: #b45309;
+      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-border: rgba(245, 158, 11, 0.35);
+      --sky-color: #0284c7;
+      --sky-bg: rgba(2, 132, 199, 0.11);
+      --purple-color: #7c3aed;
+      --purple-bg: rgba(124, 58, 237, 0.10);
+      --emerald-color: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.11);
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    .t-header  { background-color: var(--header-bg); border-color: var(--card-border); }
+    .t-card    { background-color: var(--card-bg); border-color: var(--card-border); box-shadow: 0 2px 14px rgba(0, 0, 0, 0.045); }
+    .t-sub     { background-color: var(--card-sub); border-color: var(--card-border); }
+    .t-input   { background-color: var(--input-bg); border-color: var(--card-border); color: var(--text-main); }
+    .t-border  { border-color: var(--card-border); }
+    .t-text    { color: var(--text-main); }
+    .t-subtxt  { color: var(--text-sub); }
+    .t-muted   { color: var(--text-muted); }
+    .t-profit  { color: var(--profit-color); }
+    .t-loss    { color: var(--loss-color); }
+    .t-amber   { color: var(--amber-color); }
+    .t-sky     { color: var(--sky-color); }
+    .t-purple  { color: var(--purple-color); }
+    .t-emerald { color: var(--emerald-color); }
+    .t-accent  { background-color: var(--accent); color: var(--accent-fg); }
+    .t-hover:hover { background-color: var(--hover-bg); }
+
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(12px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen pb-24 md:pb-12">
+
+  <!-- ==================== 上部固定ヘッダー ==================== -->
+  <header class="sticky top-0 z-30 t-header backdrop-blur-md border-b">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <!-- 左側：ロゴ＆GAS同期ステータス -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center shadow-sm shrink-0 t-accent font-extrabold text-sm">
+          ¥
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX財務ツール</h1>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber-color); border-color: var(--amber-border);">Finance</span>
+          </div>
+          <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
+            <span id="header-sync-text" class="truncate">● 未連携（タップしてGAS接続）</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PC向け上部2タブナビゲーション -->
+      <nav class="hidden md:flex items-center t-sub border p-1 rounded-xl shrink-0">
+        <button type="button" onclick="switchTab('tax')" id="nav-pc-tax" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all">🧾 税金・ETH・経費</button>
+        <button type="button" onclick="switchTab('assets')" id="nav-pc-assets" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all">💰 総資産・SBI積立</button>
+      </nav>
+
+      <!-- 右側アクション -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="pullFromCloud(false)" class="px-2.5 py-2 rounded-xl t-sub border text-[11px] sm:text-xs font-extrabold t-text t-hover active:scale-95 transition-all" title="FX Calendarの最新損益・残高を取得">
+          🔄 <span class="hidden sm:inline">同期</span>
+        </button>
+        <button type="button" onclick="openCloudModal()" class="px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all" style="background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);">
+          ☁️ <span class="hidden sm:inline">連携設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 space-y-4">
+
+    <!-- ########## タブ1: 🧾 税金シミュレーター・ETH経由入出金ログ・経費メモ ########## -->
+    <section id="view-tax" class="space-y-3.5">
+
+      <!-- 1. 海外FX（XS）× ETH経由 × iDeCo控除 税金シミュレーター -->
+      <div class="t-card rounded-2xl border p-4 space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold t-text">🧾 FX＆仮想通貨（ETH）確定申告シミュレーター</h2>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border" style="background-color: var(--amber-bg); color: var(--amber-color); border-color: var(--amber-border);">XS海外FX＋ETH雑所得合算・iDeCo控除対応</span>
+            </div>
+            <p class="text-[11px] t-subtxt mt-0.5">XSのFX利益＋ETH経由の価格差損益から経費とiDeCo控除を差し引き、「納税用に別口座へよけておく額」をリアルタイム試算します</p>
+          </div>
+          <div class="inline-flex t-sub border p-1 rounded-xl text-[11px] font-extrabold shrink-0">
+            <button type="button" onclick="setTaxMode('overseas')" id="tax-mode-overseas" class="px-2.5 py-1 rounded-lg transition-all">海外FX (XS総合課税)</button>
+            <button type="button" onclick="setTaxMode('domestic')" id="tax-mode-domestic" class="px-2.5 py-1 rounded-lg transition-all">国内FX (20.315%)</button>
+          </div>
+        </div>
+
+        <!-- 入力パラメータ -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold t-subtxt mb-1">対象年（GAS自動集計）</label>
+            <select id="tax-year-select" onchange="onTaxYearChange()" class="w-full t-input border rounded-xl px-2.5 py-2 text-xs font-extrabold outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold t-subtxt mb-1">年間FX純損益（XS・円）</label>
+            <input type="number" id="tax-fx-profit" step="10000" value="0" oninput="recalcTax()" class="w-full t-input border rounded-xl px-2.5 py-2 text-sm font-extrabold outline-none">
+          </div>
+          <div id="tax-salary-wrap">
+            <label class="block text-[10px] font-bold t-subtxt mb-1">給与等の課税所得目安（控除後）</label>
+            <input type="number" id="tax-other-income" step="100000" value="3000000" oninput="onTaxInputSave()" class="w-full t-input border rounded-xl px-2.5 py-2 text-sm font-extrabold outline-none">
+          </div>
+          <div id="tax-ideco-wrap">
+            <label class="block text-[10px] font-bold t-emerald mb-1">iDeCo年間掛金（全額控除）</label>
+            <input type="number" id="tax-ideco-annual" step="12000" value="120000" oninput="onTaxInputSave()" class="w-full t-input border rounded-xl px-2.5 py-2 text-sm font-extrabold outline-none">
+          </div>
+        </div>
+
+        <!-- 納税サマリー4カード -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-0.5">
+          <div class="p-3 rounded-2xl border-2" style="background-color: var(--loss-bg); border-color: var(--loss-border);">
+            <p class="text-[10px] font-bold t-loss">納税予定額（よけておく額）</p>
+            <p id="tax-total-due" class="text-xl sm:text-2xl font-extrabold t-loss mt-0.5">¥0</p>
+            <p id="tax-effective-rate" class="text-[10px] font-bold t-subtxt mt-0.5">FX・ETH実効税率 0.0%</p>
+          </div>
+          <div class="p-3 rounded-2xl border" style="background-color: var(--profit-bg); border-color: var(--profit-border);">
+            <p class="text-[10px] font-bold t-profit">税引後の純手残り利益</p>
+            <p id="tax-net-takehome" class="text-xl sm:text-2xl font-extrabold t-profit mt-0.5">¥0</p>
+            <p class="text-[10px] font-bold t-subtxt mt-0.5">FX＋ETH損益 − 経費 − 税</p>
+          </div>
+          <div class="p-3 rounded-2xl t-sub border">
+            <p class="text-[10px] font-bold t-amber">経費＋ETHガス代 合計</p>
+            <p id="tax-expense-total" class="text-xl sm:text-2xl font-extrabold t-amber mt-0.5">¥0</p>
+            <p id="tax-saving-est" class="text-[10px] font-bold t-emerald mt-0.5">経費+iDeCo節税 約¥0</p>
+          </div>
+          <div class="p-3 rounded-2xl t-sub border">
+            <p class="text-[10px] font-bold t-subtxt">合算 雑所得（FX＋ETH−経費）</p>
+            <p id="tax-taxable-fx" class="text-xl sm:text-2xl font-extrabold t-text mt-0.5">¥0</p>
+            <p id="tax-eth-sub-info" class="text-[10px] font-bold t-purple mt-0.5">うちETH差益: ¥0</p>
+          </div>
+        </div>
+
+        <!-- 累進税率の壁＆確定申告ライン アドバイスバー -->
+        <div id="tax-bracket-bar" class="p-3 rounded-xl t-sub border space-y-1 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="tax-bracket-label" class="font-extrabold t-sky">現在の限界税率ゾーン: -</span>
+            <span id="tax-next-wall" class="text-[11px] font-bold t-amber">次の税率アップまで: -</span>
+          </div>
+          <p id="tax-ideco-note" class="text-[11px] t-emerald font-bold">🛡️ iDeCo（月1万円＝年12万円）の全額所得控除を自動反映中</p>
+        </div>
+
+        <!-- ETH経由の税務ポイント解説（折りたたみ） -->
+        <details class="t-sub border rounded-xl overflow-hidden">
+          <summary class="px-3 py-2 text-[11px] font-extrabold t-text cursor-pointer select-none flex items-center justify-between">
+            <span>💡 ETH経由（GMOコイン ⇄ Trust Wallet ⇄ XS）の確定申告ポイントを見る</span>
+            <span class="t-sky">開く ▾</span>
+          </summary>
+          <div class="p-3 border-t t-border text-[11px] t-subtxt space-y-1.5 leading-relaxed">
+            <p><strong>① 海外FX（XS）と仮想通貨（ETH）は同じ「雑所得」で損益通算が可能：</strong>ETHを購入してからXSへ入金・または出金してGMOコインで日本円へ戻すまでの間に生じたETH価格変動の損益は、XSのトレード損益と合算して申告します。</p>
+            <p><strong>② Trust Walletのガス代・送金手数料は「必要経費」になる：</strong>送金時に引かれたETHガス代やGMOコインの手数料は下のログに記録しておけば、自動的に経費として利益から差し引かれます。</p>
+            <p><strong>③ iDeCo（月1万円＝年12万円）は強力な節税枠：</strong>海外FXの利益が増えて税率が上がるほど、iDeCoの所得控除による節税額（例：税率33%ゾーンなら年約3.96万円の減税）が大きくなります。※つみたてNISAの運用益は非課税のためここには含みません。</p>
+            <p class="text-[10px] t-muted">※本シミュレーションは所得税（復興特別所得税2.1%含む）＋住民税10%の概算です。実際の確定申告時はGMOコインの年間取引報告書・XSの年間損益履歴をもとに税務署または税理士へご確認ください。</p>
+          </div>
+        </details>
+      </div>
+
+      <!-- 2. 🪙 ETH経由 入出金 ＆ ガス代・価格差損益トラッカー（GMO ⇄ Trust Wallet ⇄ XS） -->
+      <div class="t-card rounded-2xl border-2 overflow-hidden" style="border-color: var(--purple-color);">
+        <div class="p-4 border-b t-border space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-extrabold t-text">🪙 ETH経由 入出金 ＆ ガス代・価格差損益ログ</h3>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-sub border t-purple">GMO ⇄ Trust Wallet ⇄ XS</span>
+              </div>
+              <p class="text-[11px] t-subtxt mt-0.5">ETH購入→送金→入金／出金→換金の価格差とガス代を記録すると、上の雑所得＆経費へ自動反映されます</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="fetchLiveEthRate(false)" id="btn-fetch-eth" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-purple t-hover active:scale-95">
+                📡 ETH現在値取得
+              </button>
+              <button type="button" onclick="exportEthLogsCSV()" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-profit t-hover">
+                📥 ETH履歴CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- ETHレートバー -->
+          <div class="px-3 py-2 rounded-xl t-sub border flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span id="eth-live-rate-label" class="font-mono font-bold t-purple">ETH現在目安: ¥450,000 / ETH</span>
+            <span id="eth-summary-inline" class="font-bold t-subtxt">対象年合計 差益 ¥0 ／ ガス代 ¥0</span>
+          </div>
+
+          <!-- ETH入出金入力フォーム -->
+          <div class="p-3 rounded-xl t-sub border space-y-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+              <div class="col-span-1 sm:col-span-3 min-w-0">
+                <label class="block text-[10px] font-bold t-subtxt mb-1">日付</label>
+                <input type="date" id="eth-date" class="block w-full min-w-0 t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+              </div>
+              <div class="col-span-1 sm:col-span-4 min-w-0">
+                <label class="block text-[10px] font-bold t-subtxt mb-1">取引ルート</label>
+                <select id="eth-route" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+                  <option value="deposit">📥 入金 (GMO→TW→XS)</option>
+                  <option value="withdraw">📤 出金 (XS→TW→GMO売却)</option>
+                  <option value="sell">💱 ETH換金・その他売却</option>
+                </select>
+              </div>
+              <div class="col-span-1 sm:col-span-2 min-w-0">
+                <label class="block text-[10px] font-bold t-subtxt mb-1">数量 (ETH)</label>
+                <input type="number" id="eth-qty" step="0.001" placeholder="0.25" oninput="previewEthDiff()" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-extrabold outline-none">
+              </div>
+              <div class="col-span-1 sm:col-span-3 min-w-0">
+                <label class="block text-[10px] font-bold t-amber mb-1">ガス代・手数料 (円)</label>
+                <input type="number" id="eth-fee" step="100" placeholder="500" oninput="previewEthDiff()" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-extrabold outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+              <div class="col-span-1 sm:col-span-3 min-w-0">
+                <label class="block text-[10px] font-bold t-subtxt mb-1">取得時レート (円/ETH)</label>
+                <input type="number" id="eth-buy-rate" step="1000" placeholder="450000" oninput="previewEthDiff()" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+              </div>
+              <div class="col-span-1 sm:col-span-3 min-w-0">
+                <label class="block text-[10px] font-bold t-subtxt mb-1">着金/売却レート (円/ETH)</label>
+                <input type="number" id="eth-sell-rate" step="1000" placeholder="452000" oninput="previewEthDiff()" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+              </div>
+              <div class="col-span-1 sm:col-span-4 min-w-0">
+                <label class="block text-[10px] font-bold t-subtxt mb-1">メモ（任意）</label>
+                <input type="text" id="eth-memo" placeholder="例: XS初回入金 / 5万出金分" class="w-full t-input border rounded-lg px-2.5 py-2 text-xs outline-none">
+              </div>
+              <div class="col-span-1 sm:col-span-2">
+                <button type="button" onclick="addEthLogItem()" class="w-full py-2 px-3 rounded-lg t-accent text-xs font-extrabold active:scale-95">＋ 記録</button>
+              </div>
+            </div>
+            <p id="eth-diff-preview" class="text-[11px] font-bold t-subtxt">自動試算：価格差損益 ¥0（レート差が0ならガス代のみ経費計上されます）</p>
+          </div>
+        </div>
+
+        <div id="eth-log-list" class="p-3.5 space-y-2 max-h-[280px] overflow-y-auto"></div>
+      </div>
+
+      <!-- 3. 📝 FX経費メモ帳（VPS・EA代・通信費・書籍など） -->
+      <div class="t-card rounded-2xl border overflow-hidden">
+        <div class="p-4 border-b t-border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold t-text">📝 FX経費メモ帳（VPS・EA代・通信費・書籍など）</h3>
+              <p class="text-[11px] t-subtxt">ここに記録した経費と、上のETHガス代が合算されて税金から自動控除されます</p>
+            </div>
+            <button type="button" onclick="exportExpensesCSV()" class="px-3 py-1.5 rounded-xl t-sub border text-xs font-extrabold t-profit t-hover">
+              📥 経費CSV出力
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end t-sub border p-3 rounded-xl">
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">日付</label>
+              <input type="date" id="exp-date" class="block w-full min-w-0 t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">費目カテゴリ</label>
+              <select id="exp-category" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+                <option value="VPS・サーバー代">🖥️ VPS・サーバー代</option>
+                <option value="EA・ツール購入">🤖 EA・ツール購入</option>
+                <option value="通信費・スマホ按分">📡 通信費・スマホ按分</option>
+                <option value="書籍・学習・セミナー">📚 書籍・学習・セミナー</option>
+                <option value="PC・周辺機器">💻 PC・周辺機器</option>
+                <option value="振込・送金手数料">🏦 振込・送金手数料</option>
+                <option value="その他経費">📎 その他経費</option>
+              </select>
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">金額（円）</label>
+              <input type="number" id="exp-amount" inputmode="numeric" placeholder="2500" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-extrabold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">メモ</label>
+              <input type="text" id="exp-memo" placeholder="VPS月額" class="w-full t-input border rounded-lg px-2 py-2 text-xs outline-none">
+            </div>
+            <div class="col-span-2 sm:col-span-2">
+              <button type="button" onclick="addExpenseItem()" class="w-full py-2 px-3 rounded-lg t-accent text-xs font-extrabold active:scale-95">＋ 追加</button>
+            </div>
+          </div>
+
+          <!-- よく使う経費クイック入力 -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillExpensePreset('VPS・サーバー代', 2500, 'VPS月額利用料')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">🖥️ VPS月額</button>
+            <button type="button" onclick="fillExpensePreset('通信費・スマホ按分', 3000, '自宅ネット・通信費按分')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">📡 通信費按分</button>
+            <button type="button" onclick="fillExpensePreset('書籍・学習・セミナー', 2000, 'FX関連書籍')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">📚 書籍代</button>
+          </div>
+        </div>
+
+        <div id="exp-list" class="p-3.5 space-y-2 max-h-[300px] overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- ########## タブ2: 💰 総資産ダッシュボード ＆ SBI証券（iDeCo・つみたてNISA） ########## -->
+    <section id="view-assets" class="hidden space-y-3.5">
+
+      <!-- 1. 総純資産ヒーローカード -->
+      <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--profit-border);">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-extrabold t-subtxt">💎 総純資産（FX口座 ＋ ウォレット隔離 ＋ 外部出金 ＋ SBI証券 ＋ その他資産）</p>
+            <p id="asset-grand-total" class="text-3xl sm:text-4xl font-extrabold tracking-tight t-text mt-0.5">¥0</p>
+          </div>
+          <button type="button" onclick="recordAssetSnapshot()" class="px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
+            📸 今日の総資産を記録
+          </button>
+        </div>
+
+        <!-- 5内訳カード -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+          <div class="t-sub border rounded-xl p-2.5">
+            <p class="text-[10px] font-bold t-sky">FX口座残高 (自動)</p>
+            <p id="asset-fx-balance" class="text-sm font-extrabold t-text mt-0.5">¥0</p>
+          </div>
+          <div class="t-sub border rounded-xl p-2.5">
+            <p class="text-[10px] font-bold t-amber">ウォレット隔離 (自動)</p>
+            <p id="asset-fx-wallet" class="text-sm font-extrabold t-amber mt-0.5">¥0</p>
+          </div>
+          <div class="t-sub border rounded-xl p-2.5">
+            <p class="text-[10px] font-bold t-profit">FX外部出金計 (自動)</p>
+            <p id="asset-fx-withdraw" class="text-sm font-extrabold t-profit mt-0.5">¥0</p>
+          </div>
+          <div class="t-sub border rounded-xl p-2.5">
+            <p class="text-[10px] font-bold t-emerald">SBI証券 S&amp;P500</p>
+            <p id="asset-sbi-total" class="text-sm font-extrabold t-emerald mt-0.5">¥0</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 t-sub border rounded-xl p-2.5">
+            <p class="text-[10px] font-bold t-purple">銀行・待機ETH等</p>
+            <p id="asset-extra-total" class="text-sm font-extrabold t-purple mt-0.5">¥0</p>
+          </div>
+        </div>
+
+        <!-- FX初期元本回収率バー -->
+        <div class="p-3 rounded-xl t-sub border space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold t-text">🛡️ FX元本回収プログレス（隔離＋出金 ÷ 初期元本）</span>
+            <span id="asset-recovery-pct" class="font-extrabold t-profit">0.0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full t-card overflow-hidden border t-border">
+            <div id="asset-recovery-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--accent);"></div>
+          </div>
+          <p id="asset-recovery-sub" class="text-[10px] t-subtxt">安全確保済み ¥0 ／ FX初期元本 ¥100,000</p>
+        </div>
+      </div>
+
+      <!-- 2. 🏦 SBI証券 積立投資ダッシュボード（eMAXIS Slim 米国株式 S&P500：iDeCo 月1万 ＆ つみたてNISA 月2万） -->
+      <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--emerald-color);">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm sm:text-base font-extrabold t-text">🌱 SBI証券：eMAXIS Slim 米国株式(S&amp;P500)</h3>
+              <span id="sbi-monthly-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border" style="background-color: var(--emerald-bg); color: var(--emerald-color); border-color: var(--card-border);">毎月合計 ¥30,000 積立中</span>
+            </div>
+            <p class="text-[11px] t-subtxt mt-0.5">保有口数を登録しておくと、最新の基準価額を自動取得してiDeCo・NISAの評価額と含み益を毎日自動更新します</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="fetchSbiLatestNav(false)" id="btn-fetch-nav" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-emerald t-hover active:scale-95">
+              📡 最新基準価額を取得
+            </button>
+            <button type="button" onclick="applyMonthlySbiContribution()" class="px-3 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shadow-sm active:scale-95">
+              ＋ 今月分を積立反映
+            </button>
+          </div>
+        </div>
+
+        <!-- eMAXIS Slim S&P500 最新基準価額バー ＆ 計算モード切替 -->
+        <div class="p-3 rounded-xl t-sub border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-extrabold t-text">📈 基準価額 (1万口あたり)</span>
+                <span id="sbi-nav-date-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded t-card border t-subtxt">基準日: -</span>
+                <span id="sbi-nav-diff-badge" class="text-[10px] font-extrabold t-profit">前日比 -</span>
+              </div>
+              <p class="text-[10px] t-muted mt-0.5">
+                評価額 ＝ 保有口数 × 基準価額 ÷ 10,000
+                <a href="https://finance.yahoo.co.jp/quote/03311187" target="_blank" rel="noopener" class="underline t-sky ml-1">Yahoo!ファイナンスで確認 ↗</a>
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="relative w-28">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold t-muted">¥</span>
+                <input type="number" id="sbi-nav-price" step="1" value="42219" oninput="onManualNavInput(this.value)" class="w-full t-input border rounded-lg pl-6 pr-2 py-1.5 text-sm font-extrabold text-right outline-none">
+              </div>
+              <div class="inline-flex t-card border p-0.5 rounded-lg text-[10px] font-extrabold">
+                <button type="button" onclick="setSbiCalcMode('units')" id="sbi-mode-units" class="px-2 py-1 rounded-md transition-all">口数自動</button>
+                <button type="button" onclick="setSbiCalcMode('manual')" id="sbi-mode-manual" class="px-2 py-1 rounded-md transition-all">評価額直入力</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- iDeCo & つみたてNISA 2カード -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- iDeCoカード -->
+          <div class="p-3.5 rounded-2xl t-sub border space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold t-text">🛡️ iDeCo（個人型確定拠出年金）</span>
+                <span class="block text-[10px] font-bold t-emerald">eMAXIS Slim S&amp;P500（掛金全額 所得控除）</span>
+              </div>
+              <span id="sbi-ideco-gain-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0 (0.0%)</span>
+            </div>
+
+            <!-- 自動算出された現在評価額バー（口数自動モード時に強調表示） -->
+            <div class="px-3 py-2 rounded-xl t-card border flex items-baseline justify-between gap-2">
+              <span class="text-[10px] font-bold t-subtxt">現在評価額（自動連動）</span>
+              <span id="sbi-ideco-eval-display" class="text-base font-extrabold t-emerald">¥0</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[9px] font-bold t-subtxt mb-0.5">毎月積立(円)</label>
+                <input type="number" id="sbi-ideco-monthly" step="1000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold t-subtxt mb-0.5">累計元本(円)</label>
+                <input type="number" id="sbi-ideco-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div id="sbi-ideco-units-wrap">
+                <label class="block text-[9px] font-bold t-emerald mb-0.5">保有口数(口)</label>
+                <input type="number" id="sbi-ideco-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div id="sbi-ideco-value-wrap" class="hidden">
+                <label class="block text-[9px] font-bold t-emerald mb-0.5">現在評価額(円)</label>
+                <input type="number" id="sbi-ideco-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- つみたてNISAカード -->
+          <div class="p-3.5 rounded-2xl t-sub border space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold t-text">🌱 つみたてNISA（新NISA）</span>
+                <span class="block text-[10px] font-bold t-sky">eMAXIS Slim S&amp;P500（運用益 非課税）</span>
+              </div>
+              <span id="sbi-nisa-gain-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0 (0.0%)</span>
+            </div>
+
+            <div class="px-3 py-2 rounded-xl t-card border flex items-baseline justify-between gap-2">
+              <span class="text-[10px] font-bold t-subtxt">現在評価額（自動連動）</span>
+              <span id="sbi-nisa-eval-display" class="text-base font-extrabold t-sky">¥0</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[9px] font-bold t-subtxt mb-0.5">毎月積立(円)</label>
+                <input type="number" id="sbi-nisa-monthly" step="1000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold t-subtxt mb-0.5">累計元本(円)</label>
+                <input type="number" id="sbi-nisa-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div id="sbi-nisa-units-wrap">
+                <label class="block text-[9px] font-bold t-sky mb-0.5">保有口数(口)</label>
+                <input type="number" id="sbi-nisa-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div id="sbi-nisa-value-wrap" class="hidden">
+                <label class="block text-[9px] font-bold t-sky mb-0.5">現在評価額(円)</label>
+                <input type="number" id="sbi-nisa-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- S&P500 将来複利シミュレーター（5年・10年・20年後） -->
+        <div class="p-3 rounded-xl t-sub border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold t-text">🚀 S&amp;P500 積立 将来シミュレーション（現在評価額＋毎月積立）</span>
+            <div class="flex items-center gap-1 text-[11px] font-bold">
+              <span class="t-subtxt">想定年利:</span>
+              <select id="sbi-sim-rate" onchange="renderSbiSimulation()" class="t-input border rounded-lg px-2 py-1 text-xs font-extrabold outline-none">
+                <option value="5">保守 5.0%</option>
+                <option value="7" selected>標準 7.0%</option>
+                <option value="9">強気 9.0%</option>
+              </select>
+            </div>
+          </div>
+          <div id="sbi-sim-cards" class="grid grid-cols-3 gap-2 text-center"></div>
+        </div>
+      </div>
+
+      <!-- 3. 2カラムグラフ：ポートフォリオ構成比率 ＆ 総純資産推移 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="t-card rounded-2xl border p-4 space-y-2">
+          <h3 class="text-sm font-extrabold t-text">🍩 ポートフォリオ構成比率</h3>
+          <div class="relative w-full h-56">
+            <canvas id="asset-donut-canvas"></canvas>
+          </div>
+        </div>
+        <div class="t-card rounded-2xl border p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold t-text">📈 総純資産の推移履歴</h3>
+            <span id="asset-snap-count" class="text-[10px] font-bold t-muted">0件</span>
+          </div>
+          <div class="relative w-full h-56">
+            <canvas id="asset-history-canvas"></canvas>
+            <div id="asset-history-empty" class="hidden absolute inset-0 flex items-center justify-center t-card rounded-xl">
+              <p class="text-xs font-bold t-subtxt text-center">「📸 今日の総資産を記録」を押すと<br>ここに推移グラフが描かれます</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 💼 その他資産の管理（GMOコイン・Trust Wallet待機ETH・銀行預金・納税用口座など） -->
+      <div class="t-card rounded-2xl border overflow-hidden">
+        <div class="p-4 border-b t-border space-y-3">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">💼 その他資産の管理（GMO/Trust Wallet待機ETH・銀行預金・納税用口座）</h3>
+            <p class="text-[11px] t-subtxt">FXやSBI証券以外の資産を登録・更新すると、上の総純資産と構成比率に自動合算されます</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end t-sub border p-3 rounded-xl">
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">カテゴリ</label>
+              <select id="extra-asset-cat" class="w-full t-input border rounded-lg px-2 py-2 text-xs font-bold outline-none">
+                <option value="銀行預金・現金">🏦 銀行預金・現金</option>
+                <option value="仮想通貨 (GMO/TW)">🪙 仮想通貨 (GMO/TW)</option>
+                <option value="納税用リザーブ口座">🧾 納税用リザーブ口座</option>
+                <option value="個別株・その他投資">📈 個別株・その他投資</option>
+                <option value="その他資産">💼 その他資産</option>
+              </select>
+            </div>
+            <div class="col-span-1 sm:col-span-4 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">口座・資産名</label>
+              <input type="text" id="extra-asset-name" placeholder="例: Trust Wallet ETH / 住信SBIネット銀行" class="w-full t-input border rounded-lg px-2.5 py-2 text-xs font-bold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">現在評価額（円）</label>
+              <input type="number" id="extra-asset-amount" inputmode="numeric" placeholder="100000" class="w-full t-input border rounded-lg px-2.5 py-2 text-xs font-extrabold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <button type="button" onclick="addExtraAssetItem()" class="w-full py-2 px-3 rounded-lg t-accent text-xs font-extrabold active:scale-95">＋ 追加</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="extra-assets-list" class="p-3.5 space-y-2"></div>
+      </div>
+
+      <!-- 5. 💾 財務データのJSONバックアップ ＆ 復元 -->
+      <div class="t-card rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-extrabold t-text">💾 財務データ（ETHログ・経費・SBI積立・総資産）バックアップ</p>
+          <p class="text-[10px] t-subtxt">スマホ機種変更時や年末保管用にJSONファイルで書き出し・復元できます</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportFinanceBackup()" class="px-3 py-2 rounded-xl t-sub border text-xs font-extrabold t-profit t-hover">書き出し</button>
+          <label class="cursor-pointer px-3 py-2 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover">
+            <span>復元</span>
+            <input type="file" accept=".json,application/json" onchange="importFinanceBackup(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== モバイル下部固定2タブナビゲーション ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 t-header backdrop-blur-md border-t pb-safe">
+    <div class="grid grid-cols-2 h-16 max-w-md mx-auto">
+      <button type="button" onclick="switchTab('tax')" id="nav-sp-tax" class="flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold">
+        <span class="text-lg">🧾</span><span>税金・ETH・経費</span>
+      </button>
+      <button type="button" onclick="switchTab('assets')" id="nav-sp-assets" class="flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold">
+        <span class="text-lg">💰</span><span>総資産・SBI積立</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== GASクラウド連携設定モーダル ==================== -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)closeCloudModal()">
+    <div class="t-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold t-text">☁️ FX Calendar（GAS）連携設定</h3>
+        <button type="button" onclick="closeCloudModal()" class="p-1.5 rounded-xl t-hover t-subtxt">✕</button>
+      </div>
+      <p class="text-xs t-subtxt leading-relaxed">
+        FX Calendarで使っているのと同じ <strong>GAS ウェブアプリURL</strong> と <strong>合言葉</strong> を設定すると、年間FX純損益・口座残高・ウォレット隔離累計・外部出金累計が自動で読み込まれます。（同じGitHub Pagesドメイン内なら自動引き継ぎされます）
+      </p>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold t-subtxt mb-1">GAS ウェブアプリURL</label>
+          <input type="url" id="modal-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full t-input border rounded-xl px-3 py-2.5 text-xs font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold t-subtxt mb-1">合言葉（シークレットキー）</label>
+          <input type="password" id="modal-gas-key" placeholder="GAS側と一致する合言葉" class="w-full t-input border rounded-xl px-3 py-2.5 text-xs outline-none">
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="saveCloudConfigAndSync()" class="flex-1 py-3 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-[0.99]">
+          保存して最新データを読み込む
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <!-- ==================== JavaScript メインロジック ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 定数・状態管理・初期プリセット
+    // =========================================================================
+    const SHARED_CLOUD_KEY    = 'fx_cloud_config_v10'; // FX Calendar / 運用ツールと共通キー
+    const FINANCE_STORAGE_KEY = 'fx_finance_tool_v1';
+
+    let cloudConfig = { gasUrl: '', secretKey: '', lastSync: null };
+    let cloudData = null;
+    let currentTab = 'tax';
+    let isSyncing = false;
+    let liveEthJpy = 450000;
+
+    // 財務ツール固有の永続化状態
+    let finState = {
+      taxMode: 'overseas',        // 'overseas' (XS海外FX) | 'domestic'
+      otherIncome: 3000000,       // 給与等の課税所得目安
+      idecoAnnual: 120000,        // iDeCo年間掛金（月1万円×12）
+      ethLogs: [],                // [{ id, date, route, qty, buyRate, sellRate, diffPnl, feeYen, memo }]
+      expenses: [],               // [{ id, date, category, amount, memo }]
+      sbi: {
+        calcMode: 'units',        // 'units' (保有口数×最新基準価額で自動計算) | 'manual' (評価額を直接入力)
+        navPrice: 42219,          // eMAXIS Slim 米国株式(S&P500) 基準価額 (1万口あたり)
+        navDate: '2026/11/27',
+        navDiff: 90,
+        ideco: { monthly: 10000, principal: 120000, units: 30792, value: 130000 },
+        nisa:  { monthly: 20000, principal: 240000, units: 62768, value: 265000 }
+      },
+      extraAssets: [
+        { id: 'ex_eth_wallet', category: '仮想通貨 (GMO/TW)', name: 'GMOコイン / Trust Wallet 待機ETH', amount: 0 },
+        { id: 'ex_tax_reserve', category: '納税用リザーブ口座', name: '確定申告 納税用プール', amount: 0 }
+      ],
+      assetSnapshots: []          // [{ date, total, fxTotal, sbiTotal, extraTotal }]
+    };
+
+    const charts = { donut: null, history: null };
+
+    // =========================================================================
+    // 2. 共通ユーティリティ・テーマ同期・タブ切替
+    // =========================================================================
+    function formatDateYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    const todayObj = new Date();
+    const todayStr = formatDateYMD(todayObj);
+
+    function formatYen(n, withSign = false) {
+      const v = Math.round(Number(n) || 0);
+      const absStr = Math.abs(v).toLocaleString('ja-JP');
+      if (v > 0) return (withSign ? '+' : '') + '¥' + absStr;
+      if (v < 0) return '-¥' + absStr;
+      return '¥0';
+    }
+
+    function formatManYen(n) {
+      const v = Math.round(Number(n) || 0);
+      if (Math.abs(v) >= 10000) {
+        return `${(v / 10000).toFixed(1).replace(/\.0$/, '')}万円`;
+      }
+      return formatYen(v);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function genId(prefix = 'fin') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      const style = type === 'success'
+        ? 'background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);'
+        : type === 'error'
+        ? 'background-color: var(--loss-bg); color: var(--loss-color); border-color: var(--loss-border);'
+        : 'background-color: var(--card-bg); color: var(--text-main); border-color: var(--card-border);';
+      el.className = 'pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-lg text-xs font-extrabold backdrop-blur-md animate-slide-up text-center';
+      el.style.cssText = style;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function applyTheme(hex) {
+      const validHex = /^#[0-9A-Fa-f]{6}$/.test(String(hex || '').trim()) ? String(hex).trim() : '#fdfbf7';
+      const r = parseInt(validHex.slice(1, 3), 16);
+      const g = parseInt(validHex.slice(3, 5), 16);
+      const b = parseInt(validHex.slice(5, 7), 16);
+      const isLight = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.52;
+
+      const root = document.documentElement.style;
+      root.setProperty('--bg', validHex);
+      document.getElementById('meta-theme-color')?.setAttribute('content', validHex);
+
+      if (isLight) {
+        root.setProperty('--card-bg', 'rgba(255, 255, 255, 0.90)');
+        root.setProperty('--card-sub', 'rgba(15, 23, 42, 0.04)');
+        root.setProperty('--card-border', 'rgba(15, 23, 42, 0.095)');
+        root.setProperty('--header-bg', 'rgba(255, 255, 255, 0.88)');
+        root.setProperty('--input-bg', 'rgba(255, 255, 255, 0.96)');
+        root.setProperty('--hover-bg', 'rgba(15, 23, 42, 0.055)');
+        root.setProperty('--text-main', '#0f172a');
+        root.setProperty('--text-sub', '#475569');
+        root.setProperty('--text-muted', '#64748b');
+        root.setProperty('--profit-color', '#1d4ed8');
+        root.setProperty('--profit-bg', 'rgba(29, 78, 216, 0.08)');
+        root.setProperty('--profit-border', 'rgba(29, 78, 216, 0.28)');
+        root.setProperty('--loss-color', '#dc2626');
+        root.setProperty('--loss-bg', 'rgba(220, 38, 38, 0.08)');
+        root.setProperty('--loss-border', 'rgba(220, 38, 38, 0.28)');
+        root.setProperty('--accent', '#d97706');
+        root.setProperty('--accent-fg', '#ffffff');
+        root.setProperty('--amber-color', '#b45309');
+        root.setProperty('--amber-bg', 'rgba(245, 158, 11, 0.13)');
+        root.setProperty('--amber-border', 'rgba(245, 158, 11, 0.35)');
+        root.setProperty('--sky-color', '#0284c7');
+        root.setProperty('--sky-bg', 'rgba(2, 132, 199, 0.11)');
+        root.setProperty('--purple-color', '#7c3aed');
+        root.setProperty('--emerald-color', '#059669');
+        root.setProperty('--emerald-bg', 'rgba(5, 150, 105, 0.11)');
+      } else {
+        root.setProperty('--card-bg', 'rgba(30, 41, 59, 0.93)');
+        root.setProperty('--card-sub', 'rgba(255, 255, 255, 0.05)');
+        root.setProperty('--card-border', 'rgba(255, 255, 255, 0.11)');
+        root.setProperty('--header-bg', 'rgba(15, 23, 42, 0.90)');
+        root.setProperty('--input-bg', 'rgba(0, 0, 0, 0.34)');
+        root.setProperty('--hover-bg', 'rgba(255, 255, 255, 0.06)');
+        root.setProperty('--text-main', '#f8fafc');
+        root.setProperty('--text-sub', '#cbd5e1');
+        root.setProperty('--text-muted', '#94a3b8');
+        root.setProperty('--profit-color', '#4ade80');
+        root.setProperty('--profit-bg', 'rgba(74, 222, 128, 0.14)');
+        root.setProperty('--profit-border', 'rgba(74, 222, 128, 0.35)');
+        root.setProperty('--loss-color', '#f87171');
+        root.setProperty('--loss-bg', 'rgba(248, 113, 113, 0.14)');
+        root.setProperty('--loss-border', 'rgba(248, 113, 113, 0.35)');
+        root.setProperty('--accent', '#f59e0b');
+        root.setProperty('--accent-fg', '#020617');
+        root.setProperty('--amber-color', '#fbbf24');
+        root.setProperty('--amber-bg', 'rgba(251, 191, 36, 0.15)');
+        root.setProperty('--amber-border', 'rgba(251, 191, 36, 0.35)');
+        root.setProperty('--sky-color', '#38bdf8');
+        root.setProperty('--sky-bg', 'rgba(56, 189, 248, 0.15)');
+        root.setProperty('--purple-color', '#c084fc');
+        root.setProperty('--emerald-color', '#34d399');
+        root.setProperty('--emerald-bg', 'rgba(52, 211, 153, 0.15)');
+      }
+      updateTabStyles();
+    }
+
+    function updateTabStyles() {
+      ['tax', 'assets'].forEach(t => {
+        const pc = document.getElementById(`nav-pc-${t}`);
+        if (pc) {
+          pc.style.cssText = t === currentTab
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
+        const sp = document.getElementById(`nav-sp-${t}`);
+        if (sp) {
+          sp.style.color = t === currentTab ? 'var(--amber-color)' : 'var(--text-sub)';
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab === 'assets' ? 'assets' : 'tax';
+      document.getElementById('view-tax')?.classList.toggle('hidden', currentTab !== 'tax');
+      document.getElementById('view-assets')?.classList.toggle('hidden', currentTab !== 'assets');
+      updateTabStyles();
+      if (currentTab === 'tax') renderTaxTab();
+      else renderAssetsTab();
+    }
+
+    // =========================================================================
+    // 3. ローカル保存 ＆ GASクラウド自動連携（読み取り安全同期）
+    // =========================================================================
+    function loadLocalData() {
+      try {
+        const rawCloud = localStorage.getItem(SHARED_CLOUD_KEY);
+        if (rawCloud) {
+          const p = JSON.parse(rawCloud);
+          if (p && p.gasUrl) {
+            cloudConfig = {
+              gasUrl: String(p.gasUrl || '').trim(),
+              secretKey: String(p.secretKey || '').trim(),
+              lastSync: p.lastSync || null
+            };
+          }
+        }
+        const rawCal = localStorage.getItem('fx_trade_calendar_v10');
+        if (rawCal) {
+          const cal = JSON.parse(rawCal);
+          if (cal && typeof cal === 'object') {
+            cloudData = cal;
+            const bg = (cal.settings && cal.settings.themeBg) || cal.themeBg;
+            if (bg) applyTheme(bg);
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const rawFin = localStorage.getItem(FINANCE_STORAGE_KEY);
+        if (rawFin) {
+          const p = JSON.parse(rawFin);
+          if (p && typeof p === 'object') {
+            const loadedNav = Math.max(1000, Number(p.sbi?.navPrice || 42219));
+            const idecoVal = Number(p.sbi?.ideco?.value ?? 130000);
+            const nisaVal  = Number(p.sbi?.nisa?.value ?? 265000);
+            finState = {
+              taxMode: p.taxMode === 'domestic' ? 'domestic' : 'overseas',
+              otherIncome: Number(p.otherIncome ?? 3000000),
+              idecoAnnual: Number(p.idecoAnnual ?? 120000),
+              ethLogs: Array.isArray(p.ethLogs) ? p.ethLogs : [],
+              expenses: Array.isArray(p.expenses) ? p.expenses : [],
+              sbi: {
+                calcMode: p.sbi?.calcMode === 'manual' ? 'manual' : 'units',
+                navPrice: loadedNav,
+                navDate: String(p.sbi?.navDate || '2026/11/27'),
+                navDiff: Number(p.sbi?.navDiff ?? 0),
+                ideco: {
+                  monthly:   Number(p.sbi?.ideco?.monthly ?? 10000),
+                  principal: Number(p.sbi?.ideco?.principal ?? 120000),
+                  units:     Number(p.sbi?.ideco?.units ?? Math.round((idecoVal / loadedNav) * 10000)),
+                  value:     idecoVal
+                },
+                nisa: {
+                  monthly:   Number(p.sbi?.nisa?.monthly ?? 20000),
+                  principal: Number(p.sbi?.nisa?.principal ?? 240000),
+                  units:     Number(p.sbi?.nisa?.units ?? Math.round((nisaVal / loadedNav) * 10000)),
+                  value:     nisaVal
+                }
+              },
+              extraAssets: Array.isArray(p.extraAssets) ? p.extraAssets : finState.extraAssets,
+              assetSnapshots: Array.isArray(p.assetSnapshots) ? p.assetSnapshots : []
+            };
+            if (Number(p.liveEthJpy) > 0) liveEthJpy = Number(p.liveEthJpy);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveFinState() {
+      try {
+        localStorage.setItem(FINANCE_STORAGE_KEY, JSON.stringify({
+          ...finState,
+          liveEthJpy
+        }));
+      } catch (e) {}
+    }
+
+    function updateSyncLabel(status) {
+      const el = document.getElementById('header-sync-text');
+      if (!el) return;
+      if (!cloudConfig.gasUrl) {
+        el.textContent = '● 未連携（タップしてGAS接続）';
+        return;
+      }
+      if (status === 'syncing') el.textContent = '🔄 クラウド同期中...';
+      else if (status === 'error') el.textContent = '⚠️ 同期エラー（タップで確認）';
+      else el.textContent = '☁️ FX Calendar 連携済';
+    }
+
+    function openCloudModal() {
+      document.getElementById('modal-gas-url').value = cloudConfig.gasUrl || '';
+      document.getElementById('modal-gas-key').value = cloudConfig.secretKey || '';
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    }
+
+    function saveCloudConfigAndSync() {
+      const url = document.getElementById('modal-gas-url').value.trim();
+      const key = document.getElementById('modal-gas-key').value.trim();
+      if (!url) {
+        showToast('GAS ウェブアプリURLを入力してください', 'error');
+        return;
+      }
+      cloudConfig.gasUrl = url;
+      cloudConfig.secretKey = key;
+      try {
+        localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(cloudConfig));
+      } catch (e) {}
+      closeCloudModal();
+      pullFromCloud(false);
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!cloudConfig.gasUrl) {
+        if (!silent) openCloudModal();
+        return;
+      }
+      if (isSyncing) return;
+      isSyncing = true;
+      updateSyncLabel('syncing');
+      try {
+        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
+        const url = `${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`;
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const json = await res.json();
+        if (!json || !json.ok) {
+          throw new Error((json && json.error) || 'GAS応答エラー');
+        }
+        if (json.data) {
+          cloudData = json.data;
+          const bg = (cloudData.settings && cloudData.settings.themeBg) || cloudData.themeBg;
+          if (bg) applyTheme(bg);
+          renderAll();
+        }
+        cloudConfig.lastSync = new Date().toISOString();
+        localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(cloudConfig));
+        updateSyncLabel('synced');
+        if (!silent) showToast('FX Calendarの最新データを同期しました', 'success');
+      } catch (err) {
+        updateSyncLabel('error');
+        if (!silent) showToast(`クラウド読込エラー: ${err.message}`, 'error');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function getFxSummaryFromCloud() {
+      if (!cloudData || typeof cloudData !== 'object') {
+        return { initCap: 100000, balance: 0, walletCum: 0, withdrawCum: 0, trades: [] };
+      }
+      const trades = Array.isArray(cloudData.trades) ? cloudData.trades : [];
+      const transfers = Array.isArray(cloudData.transfers) ? cloudData.transfers : [];
+      const settings = cloudData.settings || {};
+      const initCap = Number(settings.initialCapital) || 100000;
+
+      let estBal = initCap;
+      let walletCum = 0;
+      let withdrawCum = 0;
+
+      trades.forEach(t => { estBal += Number(t.amount || 0); });
+      transfers.forEach(tr => {
+        const a = Math.abs(Number(tr.amount || 0));
+        if (tr.type === 'deposit') {
+          estBal += a;
+        } else if (tr.type === 'withdrawal') {
+          estBal -= a;
+          withdrawCum += a;
+        } else {
+          estBal -= a;
+          walletCum += a;
+        }
+      });
+
+      const liveBal = (cloudData.mt5Live && Number(cloudData.mt5Live.balance) > 0)
+        ? Math.round(Number(cloudData.mt5Live.balance))
+        : Math.max(0, Math.round(estBal));
+
+      return { initCap, balance: liveBal, walletCum, withdrawCum, trades };
+    }
+
+    // =========================================================================
+    // 4. ETH現在レート自動取得（CoinGecko / 通貨APIフォールバック）
+    // =========================================================================
+    async function fetchLiveEthRate(silent = false) {
+      const btn = document.getElementById('btn-fetch-eth');
+      if (btn) btn.textContent = '📡 取得中...';
+
+      let ok = false;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5500);
+      try {
+        const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=jpy', {
+          cache: 'no-store',
+          signal: ctrl.signal
+        });
+        const json = await res.json();
+        if (json && json.ethereum && Number(json.ethereum.jpy) > 0) {
+          liveEthJpy = Math.round(Number(json.ethereum.jpy));
+          ok = true;
+        }
+      } catch (e) {}
+      clearTimeout(timer);
+
+      if (!ok) {
+        const ctrl2 = new AbortController();
+        const timer2 = setTimeout(() => ctrl2.abort(), 5500);
+        try {
+          const res2 = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eth.json', {
+            cache: 'no-store',
+            signal: ctrl2.signal
+          });
+          const json2 = await res2.json();
+          if (json2 && json2.eth && Number(json2.eth.jpy) > 0) {
+            liveEthJpy = Math.round(Number(json2.eth.jpy));
+            ok = true;
+          }
+        } catch (e) {}
+        clearTimeout(timer2);
+      }
+
+      if (btn) btn.textContent = '📡 ETH現在値取得';
+      const lbl = document.getElementById('eth-live-rate-label');
+      if (lbl) lbl.textContent = `${ok ? '📡' : '✏️'} ETH現在目安: ${formatYen(liveEthJpy)} / ETH`;
+
+      const buyInp = document.getElementById('eth-buy-rate');
+      const sellInp = document.getElementById('eth-sell-rate');
+      if (buyInp && !buyInp.value) buyInp.value = liveEthJpy;
+      if (sellInp && !sellInp.value) sellInp.value = liveEthJpy;
+
+      if (ok) {
+        saveFinState();
+        if (!silent) showToast(`最新ETHレート（${formatYen(liveEthJpy)}）を取得しました`, 'success');
+      } else if (!silent) {
+        showToast('ETHレート自動取得に失敗しました（手入力で記録できます）', 'info');
+      }
+    }
+
+    // =========================================================================
+    // 5. タブ1: 税金シミュレーター（超過累進税率＋ETH雑所得合算＋iDeCo控除）
+    // =========================================================================
+    // 日本の所得税（超過累進税率：復興特別所得税1.021倍含む）
+    function calcJapanIncomeTax(taxableIncome) {
+      const inc = Math.max(0, Math.floor(taxableIncome / 1000) * 1000);
+      if (inc <= 0) return 0;
+      let base = 0;
+      if (inc <= 1950000) base = inc * 0.05;
+      else if (inc <= 3300000) base = inc * 0.10 - 97500;
+      else if (inc <= 6950000) base = inc * 0.20 - 427500;
+      else if (inc <= 9000000) base = inc * 0.23 - 636000;
+      else if (inc <= 18000000) base = inc * 0.33 - 1536000;
+      else if (inc <= 40000000) base = inc * 0.40 - 2796000;
+      else base = inc * 0.45 - 4796000;
+      return base * 1.021; // 復興特別所得税
+    }
+
+    function getMarginalBracketInfo(totalTaxable) {
+      const walls = [
+        { max: 1950000,  rate: '15.1% (所得税5%+住民10%)' },
+        { max: 3300000,  rate: '20.2% (所得税10%+住民10%)' },
+        { max: 6950000,  rate: '30.4% (所得税20%+住民10%)' },
+        { max: 9000000,  rate: '33.5% (所得税23%+住民10%)' },
+        { max: 18000000, rate: '43.7% (所得税33%+住民10%)' },
+        { max: 40000000, rate: '50.8% (所得税40%+住民10%)' },
+        { max: Infinity, rate: '55.9% (最高税率ゾーン)' }
+      ];
+      for (const w of walls) {
+        if (totalTaxable <= w.max) {
+          const remain = w.max === Infinity ? null : Math.max(0, w.max - totalTaxable);
+          return { rateLabel: w.rate, remainToNextWall: remain, nextWallMax: w.max };
+        }
+      }
+      return { rateLabel: '15.1%', remainToNextWall: 1950000, nextWallMax: 1950000 };
+    }
+
+    function setTaxMode(mode) {
+      finState.taxMode = mode === 'domestic' ? 'domestic' : 'overseas';
+      saveFinState();
+      renderTaxTab();
+    }
+
+    function onTaxInputSave() {
+      finState.otherIncome = Number(document.getElementById('tax-other-income')?.value || 0);
+      finState.idecoAnnual = Math.max(0, Number(document.getElementById('tax-ideco-annual')?.value || 0));
+      saveFinState();
+      recalcTax();
+    }
+
+    function getSelectedTaxYear() {
+      const sel = document.getElementById('tax-year-select');
+      return (sel && sel.value) ? sel.value : String(todayObj.getFullYear());
+    }
+
+    function onTaxYearChange() {
+      const yr = getSelectedTaxYear();
+      const { trades } = getFxSummaryFromCloud();
+      const yrPnl = trades
+        .filter(t => String(t.date || '').startsWith(`${yr}-`))
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const inp = document.getElementById('tax-fx-profit');
+      if (inp) inp.value = Math.round(yrPnl);
+      renderEthLogsList();
+      renderExpensesList();
+      recalcTax();
+    }
+
+    function renderTaxTab() {
+      const isOverseas = finState.taxMode !== 'domestic';
+      ['overseas', 'domestic'].forEach(m => {
+        const btn = document.getElementById(`tax-mode-${m}`);
+        if (btn) {
+          btn.style.cssText = finState.taxMode === m
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
+      });
+
+      document.getElementById('tax-salary-wrap')?.classList.toggle('hidden', !isOverseas);
+      document.getElementById('tax-ideco-wrap')?.classList.toggle('hidden', !isOverseas);
+
+      const { trades } = getFxSummaryFromCloud();
+      const years = new Set([todayObj.getFullYear()]);
+      trades.forEach(t => { if (t.date) years.add(parseInt(t.date.slice(0, 4), 10)); });
+      finState.expenses.forEach(e => { if (e.date) years.add(parseInt(e.date.slice(0, 4), 10)); });
+      finState.ethLogs.forEach(e => { if (e.date) years.add(parseInt(e.date.slice(0, 4), 10)); });
+      const sortedYears = [...years].filter(y => !isNaN(y)).sort((a, b) => b - a);
+
+      const sel = document.getElementById('tax-year-select');
+      const prevVal = sel.value || String(todayObj.getFullYear());
+      sel.innerHTML = sortedYears.map(y => `<option value="${y}" ${String(y) === String(prevVal) ? 'selected' : ''}>${y}年</option>`).join('');
+
+      const otherInp = document.getElementById('tax-other-income');
+      const idecoInp = document.getElementById('tax-ideco-annual');
+      if (otherInp) otherInp.value = finState.otherIncome;
+      if (idecoInp) idecoInp.value = finState.idecoAnnual;
+
+      const yr = getSelectedTaxYear();
+      const yrPnl = trades
+        .filter(t => String(t.date || '').startsWith(`${yr}-`))
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const fxInp = document.getElementById('tax-fx-profit');
+      if (fxInp && (cloudData || fxInp.value === '0')) {
+        fxInp.value = Math.round(yrPnl);
+      }
+
+      renderEthLogsList();
+      renderExpensesList();
+      recalcTax();
+    }
+
+    function recalcTax() {
+      const yr = getSelectedTaxYear();
+      const fxProfit = Number(document.getElementById('tax-fx-profit')?.value || 0);
+      const otherInc = Math.max(0, Number(document.getElementById('tax-other-income')?.value || 0));
+      const idecoDed = Math.max(0, Number(document.getElementById('tax-ideco-annual')?.value || 0));
+
+      // 対象年のETH価格差損益＆ガス代集計
+      const yrEthLogs = (finState.ethLogs || []).filter(x => String(x.date || '').startsWith(`${yr}-`));
+      const ethDiffPnl = yrEthLogs.reduce((s, x) => s + Number(x.diffPnl || 0), 0);
+      const ethFeeTotal = yrEthLogs.reduce((s, x) => s + Math.abs(Number(x.feeYen || 0)), 0);
+
+      // 対象年の経費メモ集計
+      const yrExpenses = (finState.expenses || []).filter(x => String(x.date || '').startsWith(`${yr}-`));
+      const memoExpTotal = yrExpenses.reduce((s, x) => s + Math.abs(Number(x.amount || 0)), 0);
+
+      const totalExpenses = memoExpTotal + ethFeeTotal;
+      const isOverseas = finState.taxMode !== 'domestic';
+
+      const ethInline = document.getElementById('eth-summary-inline');
+      if (ethInline) {
+        ethInline.textContent = `${yr}年計 差益 ${formatYen(ethDiffPnl, true)} ／ ガス代 ${formatYen(ethFeeTotal)}`;
+      }
+
+      let totalTaxDue = 0;
+      let taxableMisc = 0;
+      let savingAmount = 0;
+      let bracketLabel = '一律 20.315%（申告分離課税）';
+      let nextWallText = '国内FXは所得額にかかわらず一律税率';
+
+      if (isOverseas) {
+        // 海外FX(XS) ＋ ETH価格差損益 − 経費（ガス代含む）＝ 雑所得
+        const grossMisc = fxProfit + ethDiffPnl;
+        taxableMisc = Math.max(0, grossMisc - totalExpenses);
+
+        // iDeCo控除を反映したベース課税所得
+        const baseAfterIdeco = Math.max(0, otherInc - idecoDed);
+        const totalWithMisc = baseAfterIdeco + taxableMisc;
+
+        // 雑所得が増えたことによる追加税額（所得税＋住民税10%）
+        const incTaxDiff = calcJapanIncomeTax(totalWithMisc) - calcJapanIncomeTax(baseAfterIdeco);
+        const resTaxDiff = taxableMisc * 0.10;
+        totalTaxDue = Math.max(0, Math.round(incTaxDiff + resTaxDiff));
+
+        // 節税効果（経費なし＆iDeCo控除なしの場合との差額）
+        const noDedTotal = otherInc + Math.max(0, grossMisc);
+        const noDedTax = (calcJapanIncomeTax(noDedTotal) - calcJapanIncomeTax(otherInc)) + Math.max(0, grossMisc) * 0.10;
+        const idecoBaseTaxSave = (calcJapanIncomeTax(otherInc) - calcJapanIncomeTax(baseAfterIdeco)) + Math.min(otherInc, idecoDed) * 0.10;
+        savingAmount = Math.max(0, Math.round((noDedTax - totalTaxDue) + idecoBaseTaxSave));
+
+        const br = getMarginalBracketInfo(totalWithMisc);
+        bracketLabel = `合算課税所得 ${formatYen(totalWithMisc)} ➔ 限界税率 ${br.rateLabel}`;
+        nextWallText = br.remainToNextWall !== null
+          ? `次の税率アップ(${formatManYen(br.nextWallMax)})まで あと${formatYen(br.remainToNextWall)}`
+          : '最高税率ゾーン';
+      } else {
+        // 国内FX（20.315% 申告分離課税 ※仮想通貨ETHは別枠雑所得となる旨を注記）
+        taxableMisc = Math.max(0, fxProfit - memoExpTotal);
+        totalTaxDue = Math.round(taxableMisc * 0.20315);
+        savingAmount = Math.round(Math.min(Math.max(0, fxProfit), memoExpTotal) * 0.20315);
+      }
+
+      const grossCombined = isOverseas ? (fxProfit + ethDiffPnl) : fxProfit;
+      const netTakeHome = grossCombined - totalExpenses - totalTaxDue;
+      const effRate = taxableMisc > 0 ? (totalTaxDue / taxableMisc) * 100 : 0;
+
+      document.getElementById('tax-total-due').textContent = formatYen(totalTaxDue);
+      document.getElementById('tax-effective-rate').textContent = `実効税率 ${effRate.toFixed(1)}%`;
+
+      const thEl = document.getElementById('tax-net-takehome');
+      thEl.textContent = formatYen(netTakeHome, true);
+      thEl.className = `text-xl sm:text-2xl font-extrabold mt-0.5 ${netTakeHome >= 0 ? 't-profit' : 't-loss'}`;
+
+      document.getElementById('tax-expense-total').textContent = formatYen(totalExpenses);
+      document.getElementById('tax-saving-est').textContent = `経費+iDeCo節税 約${formatYen(savingAmount)}`;
+      document.getElementById('tax-taxable-fx').textContent = formatYen(taxableMisc);
+      document.getElementById('tax-eth-sub-info').textContent = `うちETH差益: ${formatYen(ethDiffPnl, true)} (ガス代 ${formatYen(ethFeeTotal)})`;
+
+      document.getElementById('tax-bracket-label').textContent = bracketLabel;
+      document.getElementById('tax-next-wall').textContent = nextWallText;
+      document.getElementById('tax-ideco-note').textContent = isOverseas
+        ? `🛡️ iDeCo年間掛金 ${formatYen(idecoDed)}（月${formatYen(idecoDed / 12)}）の全額所得控除を反映済${taxableMisc > 200000 ? ' ｜ ⚠️ 雑所得20万円超のため確定申告が必要です' : ' ｜ 給与所得者は雑所得20万円以下なら所得税申告不要（住民税は要確認）'}`
+        : 'ℹ️ 国内FX（申告分離課税20.315%）試算中。ETH損益は海外FXと同じ総合課税（雑所得）扱いになります。';
+    }
+
+    // =========================================================================
+    // 6. ETH経由 入出金＆ガス代ログ管理
+    // =========================================================================
+    function previewEthDiff() {
+      const qty = Number(document.getElementById('eth-qty')?.value || 0);
+      const buyR = Number(document.getElementById('eth-buy-rate')?.value || 0);
+      const sellR = Number(document.getElementById('eth-sell-rate')?.value || 0);
+      const fee = Math.abs(Number(document.getElementById('eth-fee')?.value || 0));
+      const diff = (qty > 0 && buyR > 0 && sellR > 0) ? Math.round((sellR - buyR) * qty) : 0;
+      const pv = document.getElementById('eth-diff-preview');
+      if (pv) {
+        pv.textContent = `自動試算：価格差損益 ${formatYen(diff, true)} ／ ガス代経費 ${formatYen(fee)}`;
+      }
+    }
+
+    function addEthLogItem() {
+      const date = document.getElementById('eth-date')?.value || todayStr;
+      const route = document.getElementById('eth-route')?.value || 'deposit';
+      const qty = Number(document.getElementById('eth-qty')?.value || 0);
+      const buyRate = Number(document.getElementById('eth-buy-rate')?.value || 0);
+      const sellRate = Number(document.getElementById('eth-sell-rate')?.value || 0);
+      const feeYen = Math.abs(Math.round(Number(document.getElementById('eth-fee')?.value || 0)));
+      const memo = (document.getElementById('eth-memo')?.value || '').trim();
+
+      if (qty <= 0 && feeYen <= 0) {
+        showToast('ETH数量またはガス代・手数料を入力してください', 'error');
+        return;
+      }
+
+      const diffPnl = (qty > 0 && buyRate > 0 && sellRate > 0)
+        ? Math.round((sellRate - buyRate) * qty)
+        : 0;
+
+      finState.ethLogs.unshift({
+        id: genId('eth'),
+        date,
+        route,
+        qty,
+        buyRate,
+        sellRate,
+        diffPnl,
+        feeYen,
+        memo
+      });
+      finState.ethLogs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      document.getElementById('eth-qty').value = '';
+      document.getElementById('eth-fee').value = '';
+      document.getElementById('eth-memo').value = '';
+      previewEthDiff();
+
+      saveFinState();
+      renderEthLogsList();
+      recalcTax();
+      showToast('ETH入出金＆ガス代を記録しました', 'success');
+    }
+
+    function removeEthLogItem(id) {
+      finState.ethLogs = finState.ethLogs.filter(x => x.id !== id);
+      saveFinState();
+      renderEthLogsList();
+      recalcTax();
+    }
+
+    function renderEthLogsList() {
+      const yr = getSelectedTaxYear();
+      const wrap = document.getElementById('eth-log-list');
+      if (!wrap) return;
+      const list = (finState.ethLogs || []).filter(x => String(x.date || '').startsWith(`${yr}-`));
+
+      if (list.length === 0) {
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-4">${yr}年のETH経由入出金ログはまだありません（GMO⇄Trust Wallet⇄XSの入出金時に記録すると申告が正確になります）</p>`;
+        return;
+      }
+
+      const routeLabels = {
+        deposit:  '📥 入金 (GMO→TW→XS)',
+        withdraw: '📤 出金 (XS→TW→GMO)',
+        sell:     '💱 ETH換金・売却'
+      };
+
+      wrap.innerHTML = list.map(x => `
+        <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-mono font-bold t-subtxt">${escapeHtml(x.date)}</span>
+              <span class="px-2 py-0.5 rounded t-card border text-[10px] font-extrabold t-purple">${routeLabels[x.route] || x.route}</span>
+              ${x.qty > 0 ? `<span class="font-mono font-extrabold t-text">${x.qty} ETH</span>` : ''}
+            </div>
+            <p class="text-[10px] t-muted truncate">
+              ${x.buyRate > 0 ? `取得 ${formatYen(x.buyRate)} → 着金/売却 ${formatYen(x.sellRate)}` : ''}
+              ${x.memo ? ` ｜ ${escapeHtml(x.memo)}` : ''}
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="text-right">
+              <span class="block font-extrabold ${x.diffPnl > 0 ? 't-profit' : x.diffPnl < 0 ? 't-loss' : 't-text'}">差益 ${formatYen(x.diffPnl, true)}</span>
+              <span class="block text-[10px] font-bold t-amber">ガス代 ${formatYen(x.feeYen)}</span>
+            </div>
+            <button type="button" onclick="removeEthLogItem('${escapeHtml(x.id)}')" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportEthLogsCSV() {
+      const yr = getSelectedTaxYear();
+      const list = (finState.ethLogs || []).filter(x => String(x.date || '').startsWith(`${yr}-`));
+      const lines = ['日付,取引ルート,ETH数量,取得レート(円),着金売却レート(円),価格差損益(円),ガス代手数料(円),メモ'];
+      list.forEach(x => {
+        lines.push([x.date, x.route, x.qty, x.buyRate, x.sellRate, x.diffPnl, x.feeYen, x.memo || '']
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ETH入出金_ガス代履歴_${yr}年.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`${yr}年のETH入出金CSVを出力しました`, 'success');
+    }
+
+    // =========================================================================
+    // 7. FX経費メモ帳管理
+    // =========================================================================
+    function fillExpensePreset(cat, amt, memo) {
+      document.getElementById('exp-category').value = cat;
+      document.getElementById('exp-amount').value = amt;
+      document.getElementById('exp-memo').value = memo;
+    }
+
+    function addExpenseItem() {
+      const date = document.getElementById('exp-date')?.value || todayStr;
+      const category = document.getElementById('exp-category')?.value || 'その他経費';
+      const amount = Math.abs(Math.round(Number(document.getElementById('exp-amount')?.value || 0)));
+      const memo = (document.getElementById('exp-memo')?.value || '').trim();
+      if (!amount) {
+        showToast('経費の金額を入力してください', 'error');
+        return;
+      }
+      finState.expenses.unshift({ id: genId('exp'), date, category, amount, memo });
+      finState.expenses.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-memo').value = '';
+      saveFinState();
+      renderExpensesList();
+      recalcTax();
+      showToast(`経費 ${formatYen(amount)} を追加しました`, 'success');
+    }
+
+    function removeExpenseItem(id) {
+      finState.expenses = finState.expenses.filter(x => x.id !== id);
+      saveFinState();
+      renderExpensesList();
+      recalcTax();
+    }
+
+    function renderExpensesList() {
+      const yr = getSelectedTaxYear();
+      const wrap = document.getElementById('exp-list');
+      if (!wrap) return;
+      const list = (finState.expenses || []).filter(x => String(x.date || '').startsWith(`${yr}-`));
+
+      if (list.length === 0) {
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-4">${yr}年の登録経費はまだありません（VPS代・通信費按分・EA代などを記録できます）</p>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(x => `
+        <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-mono font-bold t-subtxt">${escapeHtml(x.date)}</span>
+              <span class="px-2 py-0.5 rounded t-card border text-[10px] font-extrabold t-text">${escapeHtml(x.category)}</span>
+            </div>
+            ${x.memo ? `<p class="text-[11px] t-muted mt-0.5 truncate">${escapeHtml(x.memo)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="text-sm font-extrabold t-amber">${formatYen(x.amount)}</span>
+            <button type="button" onclick="removeExpenseItem('${escapeHtml(x.id)}')" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportExpensesCSV() {
+      const yr = getSelectedTaxYear();
+      const list = (finState.expenses || []).filter(x => String(x.date || '').startsWith(`${yr}-`));
+      const ethFees = (finState.ethLogs || []).filter(x => String(x.date || '').startsWith(`${yr}-`) && x.feeYen > 0);
+      const lines = ['日付,費目カテゴリ,金額(円),メモ'];
+      list.forEach(x => {
+        lines.push([x.date, x.category, x.amount, x.memo || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      });
+      ethFees.forEach(x => {
+        lines.push([x.date, 'ETH送金ガス代・手数料', x.feeYen, x.memo || x.route].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `FX経費一覧_${yr}年_ガス代込.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`${yr}年の経費CSV（ETHガス代込み）を出力しました`, 'success');
+    }
+
+    // =========================================================================
+    // 8. タブ2: 総資産ダッシュボード ＆ SBI証券（eMAXIS Slim S&P500 基準価額自動取得）
+    // =========================================================================
+    const MUFG_SP500_API_URL = 'https://developer.am.mufg.jp/fund_information_latest/fund_cd/253266';
+
+    async function fetchJsonWithTimeout(url, ms = 6500) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function parseMufgNavPayload(json) {
+      const ds = json && Array.isArray(json.datasets) && json.datasets[0];
+      if (!ds || !Number(ds.nav)) return null;
+      const rawDate = String(ds.base_date || '');
+      const fmtDate = rawDate.length === 8
+        ? `${rawDate.slice(0, 4)}/${rawDate.slice(4, 6)}/${rawDate.slice(6, 8)}`
+        : rawDate;
+      return {
+        nav: Math.round(Number(ds.nav)),
+        diff: Math.round(Number(ds.cmp_prev_day || 0)),
+        date: fmtDate
+      };
+    }
+
+    async function fetchSbiLatestNav(silent = false) {
+      const btn = document.getElementById('btn-fetch-nav');
+      if (btn) btn.textContent = '📡 取得中...';
+
+      const endpoints = [
+        MUFG_SP500_API_URL,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(MUFG_SP500_API_URL)}`,
+        `https://corsproxy.io/?${encodeURIComponent(MUFG_SP500_API_URL)}`
+      ];
+
+      let parsed = null;
+      for (const ep of endpoints) {
+        try {
+          const json = await fetchJsonWithTimeout(ep, 6000);
+          parsed = parseMufgNavPayload(json);
+          if (parsed && parsed.nav > 0) break;
+        } catch (e) {}
+      }
+
+      if (btn) btn.textContent = '📡 最新基準価額を取得';
+
+      if (parsed) {
+        finState.sbi.navPrice = parsed.nav;
+        finState.sbi.navDiff = parsed.diff;
+        if (parsed.date) finState.sbi.navDate = parsed.date;
+        syncSbiValuesFromUnitsIfAuto();
+        saveFinState();
+        if (currentTab === 'assets') renderAssetsTab(false);
+        if (!silent) {
+          showToast(`eMAXIS Slim S&P500 最新基準価額（${formatYen(parsed.nav)} / ${parsed.date}）を反映しました`, 'success');
+        }
+      } else if (!silent) {
+        showToast('自動取得に失敗しました（基準価額欄から直接入力もできます）', 'info');
+      }
+    }
+
+    function syncSbiValuesFromUnitsIfAuto() {
+      if (finState.sbi.calcMode !== 'units') return;
+      const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
+      finState.sbi.ideco.value = Math.round((Number(finState.sbi.ideco.units || 0) * nav) / 10000);
+      finState.sbi.nisa.value  = Math.round((Number(finState.sbi.nisa.units  || 0) * nav) / 10000);
+    }
+
+    function setSbiCalcMode(mode) {
+      const next = mode === 'manual' ? 'manual' : 'units';
+      const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
+      if (next === 'units' && finState.sbi.calcMode === 'manual') {
+        if (finState.sbi.ideco.value > 0 && (!finState.sbi.ideco.units || finState.sbi.ideco.units <= 0)) {
+          finState.sbi.ideco.units = Math.round((finState.sbi.ideco.value / nav) * 10000);
+        }
+        if (finState.sbi.nisa.value > 0 && (!finState.sbi.nisa.units || finState.sbi.nisa.units <= 0)) {
+          finState.sbi.nisa.units = Math.round((finState.sbi.nisa.value / nav) * 10000);
+        }
+      }
+      finState.sbi.calcMode = next;
+      syncSbiValuesFromUnitsIfAuto();
+      saveFinState();
+      renderAssetsTab(false);
+    }
+
+    function onManualNavInput(rawVal) {
+      const v = Math.round(Number(rawVal || 0));
+      if (v > 0) {
+        finState.sbi.navPrice = v;
+        finState.sbi.navDate = '手入力更新';
+        syncSbiValuesFromUnitsIfAuto();
+        saveFinState();
+        renderAssetsTab(true);
+      }
+    }
+
+    function onSbiFieldChange() {
+      const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
+      finState.sbi.ideco.monthly   = Math.max(0, Number(document.getElementById('sbi-ideco-monthly')?.value || 0));
+      finState.sbi.ideco.principal = Math.max(0, Number(document.getElementById('sbi-ideco-principal')?.value || 0));
+      finState.sbi.nisa.monthly    = Math.max(0, Number(document.getElementById('sbi-nisa-monthly')?.value || 0));
+      finState.sbi.nisa.principal  = Math.max(0, Number(document.getElementById('sbi-nisa-principal')?.value || 0));
+
+      if (finState.sbi.calcMode === 'units') {
+        finState.sbi.ideco.units = Math.max(0, Math.round(Number(document.getElementById('sbi-ideco-units')?.value || 0)));
+        finState.sbi.nisa.units  = Math.max(0, Math.round(Number(document.getElementById('sbi-nisa-units')?.value || 0)));
+        syncSbiValuesFromUnitsIfAuto();
+      } else {
+        finState.sbi.ideco.value = Math.max(0, Math.round(Number(document.getElementById('sbi-ideco-value')?.value || 0)));
+        finState.sbi.nisa.value  = Math.max(0, Math.round(Number(document.getElementById('sbi-nisa-value')?.value || 0)));
+        finState.sbi.ideco.units = Math.round((finState.sbi.ideco.value / nav) * 10000);
+        finState.sbi.nisa.units  = Math.round((finState.sbi.nisa.value / nav) * 10000);
+      }
+
+      // iDeCo月額の変更を税金タブの年間控除にも連動
+      finState.idecoAnnual = finState.sbi.ideco.monthly * 12;
+      saveFinState();
+      renderAssetsTab(true);
+    }
+
+    function applyMonthlySbiContribution() {
+      const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
+      const mIdeco = Math.max(0, Number(finState.sbi.ideco.monthly || 0));
+      const mNisa  = Math.max(0, Number(finState.sbi.nisa.monthly || 0));
+      const addIdecoUnits = Math.round((mIdeco / nav) * 10000);
+      const addNisaUnits  = Math.round((mNisa  / nav) * 10000);
+
+      finState.sbi.ideco.principal += mIdeco;
+      finState.sbi.nisa.principal  += mNisa;
+
+      if (finState.sbi.calcMode === 'units') {
+        finState.sbi.ideco.units = Number(finState.sbi.ideco.units || 0) + addIdecoUnits;
+        finState.sbi.nisa.units  = Number(finState.sbi.nisa.units  || 0) + addNisaUnits;
+        syncSbiValuesFromUnitsIfAuto();
+      } else {
+        finState.sbi.ideco.value += mIdeco;
+        finState.sbi.nisa.value  += mNisa;
+        finState.sbi.ideco.units = Number(finState.sbi.ideco.units || 0) + addIdecoUnits;
+        finState.sbi.nisa.units  = Number(finState.sbi.nisa.units  || 0) + addNisaUnits;
+      }
+
+      saveFinState();
+      renderAssetsTab(false);
+      showToast(`今月分の積立を反映！（iDeCo +${addIdecoUnits.toLocaleString()}口 ／ NISA +${addNisaUnits.toLocaleString()}口）`, 'success');
+    }
+
+    function calcFutureCompound(presentVal, monthlyAdd, annualRatePct, years) {
+      const r = (annualRatePct / 100) / 12;
+      const n = years * 12;
+      if (r <= 0) return presentVal + monthlyAdd * n;
+      const fvLump = presentVal * Math.pow(1 + r, n);
+      const fvSeries = monthlyAdd * ((Math.pow(1 + r, n) - 1) / r);
+      return Math.round(fvLump + fvSeries);
+    }
+
+    function renderSbiSimulation() {
+      const wrap = document.getElementById('sbi-sim-cards');
+      if (!wrap) return;
+      const rate = Number(document.getElementById('sbi-sim-rate')?.value || 7);
+      const curSbi = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0);
+      const curPrin = Number(finState.sbi.ideco.principal || 0) + Number(finState.sbi.nisa.principal || 0);
+      const monthlyTotal = Number(finState.sbi.ideco.monthly || 0) + Number(finState.sbi.nisa.monthly || 0);
+
+      wrap.innerHTML = [5, 10, 20].map(yr => {
+        const fv = calcFutureCompound(curSbi, monthlyTotal, rate, yr);
+        const totalPrin = curPrin + monthlyTotal * 12 * yr;
+        const profit = Math.max(0, fv - totalPrin);
+        return `
+          <div class="t-card border rounded-xl p-2.5 space-y-0.5">
+            <p class="text-[10px] font-extrabold t-subtxt">${yr}年後</p>
+            <p class="text-sm sm:text-base font-extrabold t-emerald">${formatManYen(fv)}</p>
+            <p class="text-[9px] t-muted">うち運用益 +${formatManYen(profit)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addExtraAssetItem() {
+      const category = document.getElementById('extra-asset-cat')?.value || 'その他資産';
+      const name = (document.getElementById('extra-asset-name')?.value || '').trim();
+      const amount = Math.max(0, Math.round(Number(document.getElementById('extra-asset-amount')?.value || 0)));
+      if (!name) {
+        showToast('口座・資産名を入力してください', 'error');
+        return;
+      }
+      finState.extraAssets.push({ id: genId('ex'), category, name, amount });
+      document.getElementById('extra-asset-name').value = '';
+      document.getElementById('extra-asset-amount').value = '';
+      saveFinState();
+      renderAssetsTab(false);
+      showToast(`資産「${name}」を追加しました`, 'success');
+    }
+
+    function updateExtraAssetAmount(id, rawVal) {
+      const item = finState.extraAssets.find(x => x.id === id);
+      if (!item) return;
+      item.amount = Math.max(0, Math.round(Number(rawVal || 0)));
+      saveFinState();
+      renderAssetsTab(true);
+    }
+
+    function removeExtraAssetItem(id) {
+      finState.extraAssets = finState.extraAssets.filter(x => x.id !== id);
+      saveFinState();
+      renderAssetsTab(false);
+    }
+
+    function recordAssetSnapshot() {
+      const fx = getFxSummaryFromCloud();
+      const sbiTotal = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0);
+      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const fxTotal = fx.balance + fx.walletCum + fx.withdrawCum;
+      const total = fxTotal + sbiTotal + extraTotal;
+
+      const idx = finState.assetSnapshots.findIndex(s => s.date === todayStr);
+      const snap = { date: todayStr, total, fxTotal, sbiTotal, extraTotal };
+      if (idx !== -1) finState.assetSnapshots[idx] = snap;
+      else finState.assetSnapshots.push(snap);
+      finState.assetSnapshots.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+      saveFinState();
+      renderAssetsTab(false);
+      showToast(`本日(${todayStr})の総純資産 ${formatYen(total)} を記録しました`, 'success');
+    }
+
+    function renderAssetsTab(skipInputs = false) {
+      syncSbiValuesFromUnitsIfAuto();
+      const fx = getFxSummaryFromCloud();
+      const ideco = finState.sbi.ideco;
+      const nisa = finState.sbi.nisa;
+      const isUnitsMode = finState.sbi.calcMode !== 'manual';
+      const sbiTotal = Number(ideco.value || 0) + Number(nisa.value || 0);
+      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const grandTotal = fx.balance + fx.walletCum + fx.withdrawCum + sbiTotal + extraTotal;
+
+      // ヒーロー＆5カード反映
+      document.getElementById('asset-grand-total').textContent = formatYen(grandTotal);
+      document.getElementById('asset-fx-balance').textContent = formatYen(fx.balance);
+      document.getElementById('asset-fx-wallet').textContent = formatYen(fx.walletCum);
+      document.getElementById('asset-fx-withdraw').textContent = formatYen(fx.withdrawCum);
+      document.getElementById('asset-sbi-total').textContent = formatYen(sbiTotal);
+      document.getElementById('asset-extra-total').textContent = formatYen(extraTotal);
+
+      // FX元本回収率バー
+      const recovered = fx.walletCum + fx.withdrawCum;
+      const recPct = fx.initCap > 0 ? (recovered / fx.initCap) * 100 : 0;
+      document.getElementById('asset-recovery-pct').textContent = `${recPct.toFixed(1)}%`;
+      document.getElementById('asset-recovery-bar').style.width = `${Math.min(100, recPct).toFixed(1)}%`;
+      document.getElementById('asset-recovery-sub').textContent =
+        `安全確保済み ${formatYen(recovered)} ／ FX初期元本 ${formatYen(fx.initCap)}` + (recPct >= 100 ? ' 🎉 元本完全回収達成！' : '');
+
+      // SBI証券 基準価額＆計算モードUI反映
+      const mTotal = Number(ideco.monthly || 0) + Number(nisa.monthly || 0);
+      const mBadge = document.getElementById('sbi-monthly-badge');
+      if (mBadge) mBadge.textContent = `毎月合計 ${formatYen(mTotal)} 積立中`;
+
+      const btnUnits = document.getElementById('sbi-mode-units');
+      const btnManual = document.getElementById('sbi-mode-manual');
+      if (btnUnits) {
+        btnUnits.style.cssText = isUnitsMode
+          ? 'background-color: var(--emerald-color); color: #ffffff;'
+          : 'background-color: transparent; color: var(--text-sub);';
+      }
+      if (btnManual) {
+        btnManual.style.cssText = !isUnitsMode
+          ? 'background-color: var(--emerald-color); color: #ffffff;'
+          : 'background-color: transparent; color: var(--text-sub);';
+      }
+
+      document.getElementById('sbi-ideco-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
+      document.getElementById('sbi-ideco-value-wrap')?.classList.toggle('hidden', isUnitsMode);
+      document.getElementById('sbi-nisa-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
+      document.getElementById('sbi-nisa-value-wrap')?.classList.toggle('hidden', isUnitsMode);
+
+      const navDateEl = document.getElementById('sbi-nav-date-badge');
+      const navDiffEl = document.getElementById('sbi-nav-diff-badge');
+      if (navDateEl) navDateEl.textContent = `基準日: ${finState.sbi.navDate || '-'}`;
+      if (navDiffEl) {
+        const df = Number(finState.sbi.navDiff || 0);
+        navDiffEl.textContent = df !== 0 ? `前日比 ${df > 0 ? '+' : ''}${df.toLocaleString()}円` : '前日比 ±0円';
+        navDiffEl.className = `text-[10px] font-extrabold ${df > 0 ? 't-profit' : df < 0 ? 't-loss' : 't-muted'}`;
+      }
+
+      if (!skipInputs) {
+        const navInp = document.getElementById('sbi-nav-price');
+        if (navInp) navInp.value = finState.sbi.navPrice || 42219;
+        document.getElementById('sbi-ideco-monthly').value = ideco.monthly;
+        document.getElementById('sbi-ideco-principal').value = ideco.principal;
+        document.getElementById('sbi-ideco-units').value = ideco.units || 0;
+        document.getElementById('sbi-ideco-value').value = ideco.value;
+        document.getElementById('sbi-nisa-monthly').value = nisa.monthly;
+        document.getElementById('sbi-nisa-principal').value = nisa.principal;
+        document.getElementById('sbi-nisa-units').value = nisa.units || 0;
+        document.getElementById('sbi-nisa-value').value = nisa.value;
+      }
+
+      const idecoEvalEl = document.getElementById('sbi-ideco-eval-display');
+      const nisaEvalEl = document.getElementById('sbi-nisa-eval-display');
+      if (idecoEvalEl) idecoEvalEl.textContent = formatYen(ideco.value);
+      if (nisaEvalEl) nisaEvalEl.textContent = formatYen(nisa.value);
+
+      const idecoGain = ideco.value - ideco.principal;
+      const idecoPct = ideco.principal > 0 ? (idecoGain / ideco.principal) * 100 : 0;
+      const igBadge = document.getElementById('sbi-ideco-gain-badge');
+      igBadge.textContent = `${formatYen(idecoGain, true)} (${idecoPct >= 0 ? '+' : ''}${idecoPct.toFixed(1)}%)`;
+      igBadge.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${idecoGain >= 0 ? 't-profit' : 't-loss'}`;
+
+      const nisaGain = nisa.value - nisa.principal;
+      const nisaPct = nisa.principal > 0 ? (nisaGain / nisa.principal) * 100 : 0;
+      const ngBadge = document.getElementById('sbi-nisa-gain-badge');
+      ngBadge.textContent = `${formatYen(nisaGain, true)} (${nisaPct >= 0 ? '+' : ''}${nisaPct.toFixed(1)}%)`;
+      ngBadge.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${nisaGain >= 0 ? 't-profit' : 't-loss'}`;
+
+      renderSbiSimulation();
+
+      // その他資産リスト（入力中フォーカスを崩さないよう skipInputs 時はスキップ）
+      if (!skipInputs) {
+        const listWrap = document.getElementById('extra-assets-list');
+        if (listWrap) {
+          if (!finState.extraAssets || finState.extraAssets.length === 0) {
+            listWrap.innerHTML = `<p class="text-xs t-muted text-center py-4">その他資産はまだ登録されていません</p>`;
+          } else {
+            listWrap.innerHTML = finState.extraAssets.map(x => `
+              <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0 flex-1">
+                  <span class="px-2 py-0.5 rounded t-card border text-[10px] font-extrabold t-purple">${escapeHtml(x.category)}</span>
+                  <p class="font-extrabold t-text truncate mt-1">${escapeHtml(x.name)}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="relative w-28 sm:w-32">
+                    <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold t-muted">¥</span>
+                    <input type="number" step="10000" value="${x.amount}" oninput="updateExtraAssetAmount('${escapeHtml(x.id)}', this.value)" class="w-full t-input border rounded-lg pl-5 pr-2 py-1.5 text-xs font-extrabold text-right outline-none">
+                  </div>
+                  <button type="button" onclick="removeExtraAssetItem('${escapeHtml(x.id)}')" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+      }
+
+      // グラフ描画
+      const style = getComputedStyle(document.documentElement);
+      const txtCol = style.getPropertyValue('--text-sub').trim();
+      const gridCol = style.getPropertyValue('--card-border').trim();
+
+      // 1. ポートフォリオ構成ドーナツ
+      if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
+      const donutLabels = ['FX口座残高', 'ウォレット隔離', 'FX外部出金', 'SBI iDeCo', 'SBI つみたてNISA', '銀行・ETH等'];
+      const donutVals = [fx.balance, fx.walletCum, fx.withdrawCum, ideco.value, nisa.value, extraTotal];
+      const hasAny = donutVals.some(v => v > 0);
+      charts.donut = new Chart(document.getElementById('asset-donut-canvas'), {
+        type: 'doughnut',
+        data: {
+          labels: hasAny ? donutLabels : ['資産未登録'],
+          datasets: [{
+            data: hasAny ? donutVals : [1],
+            backgroundColor: hasAny
+              ? ['#0284c7', '#d97706', '#2563eb', '#059669', '#10b981', '#7c3aed']
+              : ['#94a3b8'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: txtCol, boxWidth: 10, font: { size: 10, weight: 'bold' } } }
+          }
+        }
+      });
+
+      // 2. 総純資産推移ライン
+      const snaps = finState.assetSnapshots || [];
+      document.getElementById('asset-snap-count').textContent = `${snaps.length}件`;
+      document.getElementById('asset-history-empty')?.classList.toggle('hidden', snaps.length > 0);
+      if (charts.history) { charts.history.destroy(); charts.history = null; }
+      if (snaps.length > 0) {
+        charts.history = new Chart(document.getElementById('asset-history-canvas'), {
+          type: 'line',
+          data: {
+            labels: snaps.map(s => s.date.slice(5)),
+            datasets: [{
+              label: '総純資産',
+              data: snaps.map(s => s.total),
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.22,
+              pointRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: txtCol, font: { size: 10 } }, grid: { display: false } },
+              y: {
+                ticks: {
+                  color: txtCol,
+                  font: { size: 10 },
+                  callback: v => Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(0)}万` : v
+                },
+                grid: { color: gridCol }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. JSONバックアップ書き出し ＆ 復元
+    // =========================================================================
+    function exportFinanceBackup() {
+      const blob = new Blob([JSON.stringify(finState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `fx_finance_backup_${todayStr}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('財務データのJSONバックアップを書き出しました', 'success');
+    }
+
+    function importFinanceBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const p = JSON.parse(reader.result);
+          if (p && typeof p === 'object') {
+            finState = {
+              taxMode: p.taxMode === 'domestic' ? 'domestic' : 'overseas',
+              otherIncome: Number(p.otherIncome ?? 3000000),
+              idecoAnnual: Number(p.idecoAnnual ?? 120000),
+              ethLogs: Array.isArray(p.ethLogs) ? p.ethLogs : [],
+              expenses: Array.isArray(p.expenses) ? p.expenses : [],
+              sbi: p.sbi && p.sbi.ideco && p.sbi.nisa ? p.sbi : finState.sbi,
+              extraAssets: Array.isArray(p.extraAssets) ? p.extraAssets : [],
+              assetSnapshots: Array.isArray(p.assetSnapshots) ? p.assetSnapshots : []
+            };
+            saveFinState();
+            renderAll();
+            showToast('バックアップから財務データを復元しました', 'success');
+          }
+        } catch (err) {
+          showToast('JSONファイルの形式が不正です', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // =========================================================================
+    // 10. 全体描画 ＆ 起動初期化
+    // =========================================================================
+    function renderAll() {
+      renderTaxTab();
+      if (currentTab === 'assets') renderAssetsTab(false);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalData();
+
+      const ethDateInp = document.getElementById('eth-date');
+      const expDateInp = document.getElementById('exp-date');
+      if (ethDateInp) ethDateInp.value = todayStr;
+      if (expDateInp) expDateInp.value = todayStr;
+
+      switchTab('tax');
+      fetchLiveEthRate(true);
+      fetchSbiLatestNav(true);
+
+      if (cloudConfig.gasUrl) {
+        updateSyncLabel('synced');
+        pullFromCloud(true);
+      } else {
+        updateSyncLabel('idle');
+      }
+    });
+  </script>
+</body>
+</html>
