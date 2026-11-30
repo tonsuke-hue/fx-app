@@ -8,7 +8,102 @@
   <meta name="apple-mobile-web-app-title" content="FX運用ツール">
   <meta name="mobile-web-app-capable" content="yes">
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
+  <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+  <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
   <title>FX運用ツール｜5EAロット計算 ＆ 停止予定一括登録</title>
+
+  <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG）を即時生成 -->
+  <script>
+    (function generateOpsAppIcon() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // ヘルパー：角丸パス描画（旧iOS Safari互換）
+        function drawRoundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        // 1. 背景全面グラデーション（iOSの自動角丸マスクで四隅が黒くならないよう全面塗り）
+        const bg = ctx.createLinearGradient(0, 0, size, size);
+        bg.addColorStop(0, '#047857');
+        bg.addColorStop(0.55, '#059669');
+        bg.addColorStop(1, '#0f766e');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // 2. 上部の柔らかな光沢ハイライト
+        const glow = ctx.createRadialGradient(48, 36, 10, 90, 60, 140);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // 3. 中央のシールド（資金管理・リスク防衛モチーフ）
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(90, 24);
+        ctx.lineTo(136, 40);
+        ctx.lineTo(136, 78);
+        ctx.quadraticCurveTo(136, 114, 90, 128);
+        ctx.quadraticCurveTo(44, 114, 44, 78);
+        ctx.lineTo(44, 40);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.stroke();
+
+        // 4. シールド内の上昇チャートライン
+        ctx.beginPath();
+        ctx.moveTo(60, 90);
+        ctx.lineTo(78, 74);
+        ctx.lineTo(94, 83);
+        ctx.lineTo(118, 56);
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#fef08a';
+        ctx.stroke();
+
+        // 矢印の先端
+        ctx.beginPath();
+        ctx.moveTo(106, 56);
+        ctx.lineTo(118, 56);
+        ctx.lineTo(118, 68);
+        ctx.stroke();
+        ctx.restore();
+
+        // 5. 下部バッジ＆ラベル「FX OPS」
+        drawRoundRect(34, 136, 112, 28, 10);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FX OPS', 90, 151);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const touchLink = document.getElementById('app-touch-icon');
+        const favLink = document.getElementById('app-favicon');
+        if (touchLink) touchLink.href = pngUrl;
+        if (favLink) favLink.href = pngUrl;
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
