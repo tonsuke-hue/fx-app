@@ -10,9 +10,9 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX運用ツール｜5EAロット計算 ＆ 停止予定一括登録</title>
+  <title>FX運用ツール｜5EAロット計算・来週重要指標＆停止予定</title>
 
-  <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG）を即時生成 -->
+  <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：エメラルドグリーン系 FX OPS）を即時生成 -->
   <script>
     (function generateOpsAppIcon() {
       try {
@@ -23,7 +23,6 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // ヘルパー：角丸パス描画（旧iOS Safari互換）
         function drawRoundRect(x, y, w, h, r) {
           ctx.beginPath();
           ctx.moveTo(x + r, y);
@@ -34,60 +33,39 @@
           ctx.closePath();
         }
 
-        // 1. 背景全面グラデーション（iOSの自動角丸マスクで四隅が黒くならないよう全面塗り）
+        // 背景全面グラデーション（エメラルド〜ディープグリーン）
         const bg = ctx.createLinearGradient(0, 0, size, size);
         bg.addColorStop(0, '#047857');
         bg.addColorStop(0.55, '#059669');
-        bg.addColorStop(1, '#0f766e');
+        bg.addColorStop(1, '#065f46');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, size, size);
 
-        // 2. 上部の柔らかな光沢ハイライト
-        const glow = ctx.createRadialGradient(48, 36, 10, 90, 60, 140);
-        glow.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        // 光沢ハイライト
+        const glow = ctx.createRadialGradient(48, 34, 10, 90, 60, 145);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
         glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, size, size);
 
-        // 3. 中央のシールド（資金管理・リスク防衛モチーフ）
-        ctx.save();
+        // 中央のシールド＆スイッチモチーフ
         ctx.beginPath();
-        ctx.moveTo(90, 24);
-        ctx.lineTo(136, 40);
-        ctx.lineTo(136, 78);
-        ctx.quadraticCurveTo(136, 114, 90, 128);
-        ctx.quadraticCurveTo(44, 114, 44, 78);
-        ctx.lineTo(44, 40);
-        ctx.closePath();
+        ctx.arc(90, 74, 44, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
         ctx.fill();
         ctx.lineWidth = 5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
         ctx.stroke();
 
-        // 4. シールド内の上昇チャートライン
-        ctx.beginPath();
-        ctx.moveTo(60, 90);
-        ctx.lineTo(78, 74);
-        ctx.lineTo(94, 83);
-        ctx.lineTo(118, 56);
-        ctx.lineWidth = 7;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#fef08a';
-        ctx.stroke();
+        ctx.fillStyle = '#bbf7d0';
+        ctx.font = '800 46px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', 90, 77);
 
-        // 矢印の先端
-        ctx.beginPath();
-        ctx.moveTo(106, 56);
-        ctx.lineTo(118, 56);
-        ctx.lineTo(118, 68);
-        ctx.stroke();
-        ctx.restore();
-
-        // 5. 下部バッジ＆ラベル「FX OPS」
+        // 下部ラベル「FX OPS」
         drawRoundRect(34, 136, 112, 28, 10);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
@@ -127,7 +105,7 @@
   <style>
     :root {
       --bg: #fdfbf7;
-      --card-bg: rgba(255, 255, 255, 0.90);
+      --card-bg: rgba(255, 255, 255, 0.92);
       --card-sub: rgba(15, 23, 42, 0.04);
       --card-border: rgba(15, 23, 42, 0.095);
       --header-bg: rgba(255, 255, 255, 0.88);
@@ -145,7 +123,7 @@
       --accent: #059669;
       --accent-fg: #ffffff;
       --amber-color: #b45309;
-      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-bg: rgba(245, 158, 11, 0.14);
       --amber-border: rgba(245, 158, 11, 0.35);
       --sky-color: #0284c7;
       --sky-bg: rgba(2, 132, 199, 0.11);
@@ -174,6 +152,8 @@
     .t-accent { background-color: var(--accent); color: var(--accent-fg); }
     .t-hover:hover { background-color: var(--hover-bg); }
 
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
     input[type="date"],
@@ -196,15 +176,15 @@
   <!-- ==================== 上部固定ヘッダー ==================== -->
   <header class="sticky top-0 z-30 t-header backdrop-blur-md border-b">
     <div class="max-w-4xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
-      <!-- 左側：ロゴ＆GAS同期ステータス -->
+      <!-- ロゴ＆クラウド連携ステータス -->
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-xl flex items-center justify-center shadow-sm shrink-0 t-accent font-extrabold text-sm">
-          ⚙️
+          ⚡
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX運用ツール</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">Ops</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">OPS v2.2</span>
           </div>
           <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-text" class="truncate">● 未連携（タップしてGAS接続）</span>
@@ -212,15 +192,15 @@
         </div>
       </div>
 
-      <!-- PC向け上部2タブナビゲーション -->
+      <!-- PC上部2タブナビ -->
       <nav class="hidden md:flex items-center t-sub border p-1 rounded-xl shrink-0">
-        <button type="button" onclick="switchTab('risk')" id="nav-pc-risk" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all">🧮 5EAロット計算</button>
         <button type="button" onclick="switchTab('events')" id="nav-pc-events" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all">📅 指標＆停止予定</button>
+        <button type="button" onclick="switchTab('risk')" id="nav-pc-risk" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all">🧮 5EAロット計算</button>
       </nav>
 
-      <!-- 右側アクション -->
+      <!-- 右アクション -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="pullFromCloud(false)" class="px-2.5 py-2 rounded-xl t-sub border text-[11px] sm:text-xs font-extrabold t-text t-hover active:scale-95 transition-all" title="GASから最新残高・履歴・停止予定を取得">
+        <button type="button" onclick="pullFromCloud(false)" class="px-2.5 py-2 rounded-xl t-sub border text-[11px] sm:text-xs font-extrabold t-text t-hover active:scale-95 transition-all" title="最新データを再読込">
           🔄 <span class="hidden sm:inline">同期</span>
         </button>
         <button type="button" onclick="openCloudModal()" class="px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all" style="background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);">
@@ -233,67 +213,263 @@
   <!-- ==================== メインコンテンツ ==================== -->
   <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 space-y-4">
 
-    <!-- ########## タブ1: 🧮 5EAロット適正化 ＆ 破綻リスク計算機 ########## -->
-    <section id="view-risk" class="space-y-3.5">
+    <!-- ########## タブ1: 📅 指標＆停止予定（来週重要指標自動取得・20時停止/6時再開/自由指定対応） ########## -->
+    <section id="view-events" class="space-y-3.5">
 
-      <!-- 1. 口座基本パラメータ ＆ 4銘柄レート -->
+      <!-- 1. 🌍 来週・今週の重要経済指標 自動取得＆ワンタップ停止選択 -->
+      <div class="t-card rounded-2xl border-2 p-4 space-y-3" style="border-color: var(--sky-color);">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold t-text">🌍 来週・今週の重要経済指標（ワンタップ停止選択）</h2>
+              <span id="econ-source-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-sub border t-sky">取得待機</span>
+            </div>
+            <p class="text-[11px] t-subtxt mt-0.5">重要指標を自動取得し、停止したい指標をタップして一括登録できます（FXカレンダー・ウィジェット・LINE通知連動）</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="fetchEconCalendar(false)" id="btn-fetch-econ" class="px-3 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shadow-sm active:scale-95">
+              📡 指標を最新取得
+            </button>
+            <a href="https://fx.minkabu.jp/indicators" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-bold t-sky t-hover">
+              みんかぶ ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- フィルターバー（期間・重要度・通貨） -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- 期間切替 -->
+            <div class="inline-flex t-sub border p-1 rounded-xl text-[11px] font-extrabold">
+              <button type="button" onclick="setEconRange('nextWeek')" id="econ-rng-nextWeek" class="px-2.5 py-1 rounded-lg transition-all">来週</button>
+              <button type="button" onclick="setEconRange('thisWeek')" id="econ-rng-thisWeek" class="px-2.5 py-1 rounded-lg transition-all">今週</button>
+              <button type="button" onclick="setEconRange('all')" id="econ-rng-all" class="px-2.5 py-1 rounded-lg transition-all">今後14日</button>
+            </div>
+            <!-- 重要度切替 -->
+            <div class="inline-flex t-sub border p-1 rounded-xl text-[11px] font-extrabold">
+              <button type="button" onclick="setEconImpact('high')" id="econ-imp-high" class="px-2.5 py-1 rounded-lg transition-all">🔴 重要(高)のみ</button>
+              <button type="button" onclick="setEconImpact('medium')" id="econ-imp-medium" class="px-2.5 py-1 rounded-lg transition-all">🟠 中以上</button>
+            </div>
+          </div>
+
+          <!-- 通貨フィルターチップ -->
+          <div id="econ-currency-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+          <!-- 🛑 停止タイミング ＆ ▶️ 再開目安バー（20:00停止 / 翌06:00再開 / 自由時刻指定対応） -->
+          <div class="p-3 rounded-xl t-sub border space-y-2.5 text-[11px]">
+            <!-- クイックプリセットボタン -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-[10px] font-extrabold t-subtxt">⚡ 停止・再開ルール クイック切替:</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="applyEconTimingPreset('fixed20', 'next06')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-amber t-hover active:scale-95">
+                  ⭐ 20:00停止 → 翌06:00再開
+                </button>
+                <button type="button" onclick="applyEconTimingPreset('60', '60')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-sky t-hover active:scale-95">
+                  ⏱️ 60分前 → 60分後
+                </button>
+                <button type="button" onclick="applyEconTimingPreset('custom', 'custom')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-text t-hover active:scale-95">
+                  🛠️ 自由に時刻指定
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- 停止タイミング -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold t-amber shrink-0">🛑 停止時間:</span>
+                  <select id="econ-before-select" onchange="onEconTimingChange()" class="t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none flex-1 min-w-0">
+                    <option value="fixed20">当日 20:00 固定で停止</option>
+                    <option value="fixed17">当日 17:00 固定で停止</option>
+                    <option value="custom">自由な時刻を指定 (固定)</option>
+                    <option value="30">発表 30分前 に停止</option>
+                    <option value="60">発表 60分前 に停止</option>
+                    <option value="120">発表 2時間前 に停止</option>
+                    <option value="180">発表 3時間前 に停止</option>
+                  </select>
+                </div>
+                <div id="econ-before-custom-wrap" class="hidden flex items-center justify-end gap-2">
+                  <span class="text-[10px] font-bold t-subtxt">希望の停止時刻 (JST):</span>
+                  <input type="time" id="econ-before-custom-time" value="20:00" onchange="onEconTimingChange()" class="t-input border rounded-lg px-2.5 py-1 text-xs font-extrabold t-amber outline-none">
+                </div>
+              </div>
+
+              <!-- 再開目安 -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold t-sky shrink-0">▶️ 再開時間:</span>
+                  <select id="econ-resume-select" onchange="onEconTimingChange()" class="t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none flex-1 min-w-0">
+                    <option value="next06">翌朝 06:00 に再開</option>
+                    <option value="next08">翌朝 08:00 に再開</option>
+                    <option value="custom">自由な時刻を指定 (翌朝等)</option>
+                    <option value="60">発表 60分後 に再開</option>
+                    <option value="120">発表 2時間後 に再開</option>
+                  </select>
+                </div>
+                <div id="econ-resume-custom-wrap" class="hidden flex items-center justify-end gap-2">
+                  <span class="text-[10px] font-bold t-subtxt">希望の再開時刻 (JST):</span>
+                  <input type="time" id="econ-resume-custom-time" value="06:00" onchange="onEconTimingChange()" class="t-input border rounded-lg px-2.5 py-1 text-xs font-extrabold t-sky outline-none">
+                </div>
+              </div>
+            </div>
+            <p class="text-[10px] t-muted leading-relaxed">
+              ※深夜発表（例: FOMC 03:00）に「20:00停止」を選ぶと自動で<strong>前日20:00停止→当日06:00再開</strong>、金曜夜の停止は自動で<strong>月曜06:00再開</strong>になります。
+            </p>
+          </div>
+        </div>
+
+        <!-- 取得した指標リスト -->
+        <div id="econ-events-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-0.5"></div>
+
+        <!-- 選択中アクションバー -->
+        <div class="pt-2 border-t t-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="selectAllVisibleEcon()" class="px-2.5 py-1.5 rounded-lg t-sub border text-[11px] font-extrabold t-text t-hover">表示中を全選択</button>
+            <button type="button" onclick="clearSelectedEcon()" class="px-2.5 py-1.5 rounded-lg t-sub border text-[11px] font-bold t-muted t-hover">選択解除</button>
+          </div>
+          <button type="button" onclick="registerSelectedEconToCloud()" id="btn-econ-register" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95 disabled:opacity-45">
+            ☁️ 選択した 0件 を停止予定＆LINE通知へ登録
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. ⚡ ワンタップ定期停止自動生成 ＆ 手動追加 -->
+      <div class="t-card rounded-2xl border p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">⚡ ワンタップ定期停止 ＆ 手動スケジュール追加</h3>
+            <p class="text-[11px] t-subtxt">週末停止や手動の指標予定も停止時刻・再開時刻を自由に指定して候補へ追加できます</p>
+          </div>
+          <button type="button" onclick="toggleAutoGenEditMode()" id="btn-toggle-autogen-edit" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-sky t-hover">
+            ✏️ 編集・追加
+          </button>
+        </div>
+
+        <!-- 自動生成ボタン一覧 -->
+        <div id="autogen-buttons-wrap" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- 自動生成ルール編集エリア（折りたたみ） -->
+        <div id="autogen-editor-wrap" class="hidden p-3 rounded-xl t-sub border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold t-text">🛠️ 自動生成ボタンのカスタマイズ</span>
+            <button type="button" onclick="addAutoGenRule()" class="px-2.5 py-1 rounded-lg t-accent text-[11px] font-extrabold">＋ 新しいボタンを追加</button>
+          </div>
+          <div id="autogen-edit-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 手動で予定候補を追加（停止日・停止時刻・再開時刻を自由指定） -->
+        <div class="p-3 rounded-xl t-sub border space-y-2">
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+            <div class="col-span-2 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">停止日</label>
+              <input type="date" id="ev-date" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[10px] font-bold t-amber mb-1">停止時刻</label>
+              <input type="time" id="ev-time" value="20:00" class="block w-full min-w-0 t-input border rounded-xl px-2 py-2 text-xs font-extrabold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[10px] font-bold t-sky mb-1">再開時刻</label>
+              <input type="time" id="ev-resume-time" value="06:00" class="block w-full min-w-0 t-input border rounded-xl px-2 py-2 text-xs font-extrabold outline-none">
+            </div>
+            <div class="col-span-2 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-subtxt mb-1">指標・停止理由</label>
+              <input type="text" id="ev-reason" placeholder="例: 米CPI / FOMC" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
+            </div>
+            <div class="col-span-2 sm:col-span-2">
+              <button type="button" onclick="addEventToDraft()" class="w-full py-2 px-3 rounded-xl t-accent text-xs font-extrabold active:scale-95">＋ 候補追加</button>
+            </div>
+          </div>
+
+          <!-- よく使う指標クイック入力 -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" onclick="fillEventPreset('米雇用統計', '20:00', '06:00')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-text t-hover">🇺🇸 米雇用統計 20:00→06:00</button>
+            <button type="button" onclick="fillEventPreset('米CPI発表', '20:00', '06:00')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-text t-hover">📊 米CPI 20:00→06:00</button>
+            <button type="button" onclick="fillEventPreset('FOMC政策金利', '20:00', '06:00')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-text t-hover">🏦 FOMC 20:00→06:00</button>
+            <button type="button" onclick="fillEventPreset('日銀金融政策決定会合', '09:00', '16:00')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-text t-hover">🇯🇵 日銀会合 09:00→16:00</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 📝 一括登録待ちドラフトリスト -->
+      <div class="t-card rounded-2xl border-2 overflow-hidden" style="border-color: var(--amber-border);">
+        <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">📝 一括登録待ちリスト（<span id="ev-draft-count">0</span>件）</h3>
+            <p class="text-[11px] t-subtxt">チェック済みの予定をFXカレンダー＆LINE通知へまとめて送信します</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="clearEventDrafts()" class="px-2.5 py-1.5 rounded-lg t-card border text-[11px] font-bold t-muted t-hover">クリア</button>
+            <button type="button" onclick="pushDraftEventsToCloud()" class="px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
+              ☁️ FXカレンダーへ一括登録
+            </button>
+          </div>
+        </div>
+        <div id="ev-draft-list" class="p-3.5 space-y-2"></div>
+      </div>
+
+      <!-- 4. ☁️ FX Calendar クラウド登録済みの停止予定一覧 -->
+      <div class="t-card rounded-2xl border overflow-hidden">
+        <div class="px-4 py-3 border-b t-border t-sub flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">☁️ FX Calendar クラウド登録済みの停止予定</h3>
+            <p class="text-[11px] t-subtxt">現在iPhoneウィジェットとLINE自動通知の対象になっているスケジュールです</p>
+          </div>
+          <button type="button" onclick="pullFromCloud(false)" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-sky t-hover shrink-0">再読込</button>
+        </div>
+        <div id="ev-cloud-list" class="p-3.5 space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ########## タブ2: 🧮 5EAロット適正化 ＆ 破綻リスク計算機 ########## -->
+    <section id="view-risk" class="hidden space-y-3.5">
+
+      <!-- 1. 口座パラメータ ＆ 4銘柄最新レートバー -->
       <div class="t-card rounded-2xl border p-4 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-extrabold t-text">🧮 EAロット適正化 ＆ 破綻リスク計算機</h2>
-            <p class="text-[11px] t-subtxt">口座残高と各EAの配分から「同時急変時の耐久力」と「安全な推奨ロット」を瞬時に診断します</p>
+            <h2 class="text-sm sm:text-base font-extrabold t-text">🧮 5EAロット適正化 ＆ 破綻リスク計算機</h2>
+            <p class="text-[11px] t-subtxt">口座残高と最新レートから、5EA合算の必要証拠金・推奨ロット・ロスカット耐久幅を即時診断します</p>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" onclick="fetchLiveMarketRates(false)" id="btn-fetch-rates" class="px-3 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-profit t-hover active:scale-95">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="fetchLiveMarketRates(false)" id="btn-fetch-rates" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-profit t-hover active:scale-95">
               📡 最新レート取得
             </button>
-            <button type="button" onclick="applyLiveBalanceToRisk(false)" class="px-3 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-sky t-hover active:scale-95">
-              ☁️ 現在残高を反映
+            <button type="button" onclick="applyLiveBalanceToRisk(false)" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-sky t-hover active:scale-95">
+              ☁️ 現在残高反映
             </button>
           </div>
         </div>
 
-        <!-- 自動取得レート表示バー -->
-        <div id="live-rates-bar" class="px-3 py-2 rounded-xl t-sub border flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span id="live-rates-summary" class="font-mono font-bold t-text">✏️ 金 $2,700 ｜ ドル円 155.00 ｜ ポン円 196.00 ｜ ユロ円 164.00</span>
-          <span id="live-rates-time" class="text-[10px] t-muted">レート確認中...</span>
-        </div>
-
-        <!-- 4銘柄レート入力欄（自動取得・手入力調整可） -->
-        <div class="p-3 rounded-xl t-sub border space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold t-subtxt">💱 4銘柄レート（自動取得・手入力で微調整も可）</span>
-            <span class="text-[10px] t-muted">証拠金・円換算に即時連動</span>
+        <!-- 4銘柄レート入力（自動取得＆手動微調整可能） -->
+        <div class="p-2.5 rounded-xl t-sub border grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[9px] font-bold t-amber mb-0.5">XAUUSD ($)</label>
+            <input type="number" id="rate-xauusd" step="10" value="2700" oninput="onMarketRateInput()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div>
-              <label class="block text-[10px] font-bold t-amber mb-1">XAUUSD（$）</label>
-              <input type="number" id="risk-rate-XAUUSD" step="1" value="2700" oninput="onManualRateInput('XAUUSD', this.value)" class="w-full t-input border rounded-xl px-2.5 py-1.5 text-sm font-extrabold outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold t-sky mb-1">USDJPY（円）</label>
-              <input type="number" id="risk-rate-USDJPY" step="0.1" value="155.00" oninput="onManualRateInput('USDJPY', this.value)" class="w-full t-input border rounded-xl px-2.5 py-1.5 text-sm font-extrabold outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold t-sky mb-1">GBPJPY（円）</label>
-              <input type="number" id="risk-rate-GBPJPY" step="0.1" value="196.00" oninput="onManualRateInput('GBPJPY', this.value)" class="w-full t-input border rounded-xl px-2.5 py-1.5 text-sm font-extrabold outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold t-sky mb-1">EURJPY（円）</label>
-              <input type="number" id="risk-rate-EURJPY" step="0.1" value="164.00" oninput="onManualRateInput('EURJPY', this.value)" class="w-full t-input border rounded-xl px-2.5 py-1.5 text-sm font-extrabold outline-none">
-            </div>
+          <div>
+            <label class="block text-[9px] font-bold t-sky mb-0.5">USDJPY (円)</label>
+            <input type="number" id="rate-usdjpy" step="0.5" value="155.0" oninput="onMarketRateInput()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold t-subtxt mb-0.5">GBPJPY (円)</label>
+            <input type="number" id="rate-gbpjpy" step="0.5" value="196.0" oninput="onMarketRateInput()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold t-subtxt mb-0.5">EURJPY (円)</label>
+            <input type="number" id="rate-eurjpy" step="0.5" value="163.0" oninput="onMarketRateInput()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
           </div>
         </div>
 
-        <!-- 口座条件入力 -->
+        <!-- 口座基本設定 -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block text-[10px] font-bold t-subtxt mb-1">口座残高（円）</label>
             <input type="number" id="risk-balance" step="10000" value="150000" oninput="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-sm font-extrabold outline-none">
           </div>
           <div>
-            <label class="block text-[10px] font-bold t-subtxt mb-1">単体テスト対象銘柄</label>
-            <select id="risk-symbol" onchange="onRiskSymbolChange()" class="w-full t-input border rounded-xl px-2.5 py-2 text-xs font-extrabold outline-none">
+            <label class="block text-[10px] font-bold t-subtxt mb-1">単体テスト銘柄</label>
+            <select id="risk-symbol" onchange="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-extrabold outline-none">
               <option value="XAUUSD" selected>XAUUSD（ゴールド）</option>
               <option value="USDJPY">USDJPY（ドル円）</option>
               <option value="GBPJPY">GBPJPY（ポンド円）</option>
@@ -302,7 +478,7 @@
           </div>
           <div>
             <label class="block text-[10px] font-bold t-subtxt mb-1">レバレッジ（倍）</label>
-            <select id="risk-leverage" onchange="recalcRisk()" class="w-full t-input border rounded-xl px-2.5 py-2 text-xs font-extrabold outline-none">
+            <select id="risk-leverage" onchange="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-extrabold outline-none">
               <option value="25">25倍（国内FX）</option>
               <option value="500">500倍</option>
               <option value="1000" selected>1000倍（海外標準）</option>
@@ -316,22 +492,19 @@
         </div>
       </div>
 
-      <!-- 2. 個別EAロット配分 ＆ ポートフォリオ合算診断 -->
+      <!-- 2. 🤖 5EA 個別ロット配分 ＆ ポートフォリオ合算診断 -->
       <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--sky-color);">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-sm sm:text-base font-extrabold t-text">🤖 EA個別ロット配分 ＆ ポートフォリオ合算診断</h3>
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-sub border t-sky">金・ドル円・ポン円・ユロ円対応</span>
+              <h3 class="text-sm sm:text-base font-extrabold t-text">🤖 5EA 個別ロット配分 ＆ ポートフォリオ合算診断</h3>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-sub border t-sky">4銘柄混在・同時保有対応</span>
             </div>
-            <p class="text-[11px] t-subtxt mt-0.5">EAごとのロットと最大同時ポジ数を設定すると、全EA合算の証拠金・リスク割合・同時急変時の耐久度を自動診断します</p>
+            <p class="text-[11px] t-subtxt mt-0.5">EAごとのロットと同時ポジ数を設定すると、全EA合算の必要証拠金と同時急変時の耐久度を自動診断します</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" onclick="loadEaPortfolioFromCloud()" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-sky t-hover active:scale-95">
               ☁️ 実績Lotを反映
-            </button>
-            <button type="button" onclick="resetEaPortfolioDefault()" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-bold t-muted t-hover active:scale-95">
-              初期5EAに戻す
             </button>
             <button type="button" onclick="addEaPortfolioRow()" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-text t-hover active:scale-95">
               ＋ EA追加
@@ -339,15 +512,14 @@
           </div>
         </div>
 
-        <!-- EAごとの個別配分リスト -->
         <div id="ea-portfolio-list" class="space-y-2"></div>
 
-        <!-- 合算サマリー4カード -->
+        <!-- 5EA合算サマリー4カード -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center">
           <div class="t-sub border rounded-xl p-2.5">
             <p class="text-[10px] font-bold t-subtxt">稼働EA 実効合計Lot</p>
-            <p id="pf-total-lot" class="text-sm sm:text-base font-extrabold t-text mt-0.5">0.70 Lot</p>
-            <p id="pf-lot-breakdown" class="text-[10px] t-muted mt-0.5">金 0.40 / 通貨 0.30</p>
+            <p id="pf-total-lot" class="text-sm sm:text-base font-extrabold t-text mt-0.5">0.50 Lot</p>
+            <p id="pf-lot-breakdown" class="text-[10px] t-muted mt-0.5">金 0.40 / 通貨 0.10</p>
           </div>
           <div class="t-sub border rounded-xl p-2.5">
             <p class="text-[10px] font-bold t-sky">合算 必要証拠金</p>
@@ -366,9 +538,8 @@
           </div>
         </div>
 
-        <!-- ポートフォリオ連動アクション -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t t-border">
-          <span class="text-[10px] t-subtxt">💡 下の「①許容DD%」に合わせて、現在の各EAロット比率を保ったまま安全枠へ自動按分できます</span>
+          <span class="text-[10px] t-subtxt">💡 下の「許容DD%」に収まるよう現在の5EA比率のまま自動按分できます</span>
           <div class="flex flex-wrap items-center gap-1.5 ml-auto">
             <button type="button" onclick="syncPortfolioLotToTester()" class="px-3 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-amber t-hover active:scale-95">
               ⬇️ 下の耐久表へ合計Lot反映
@@ -380,9 +551,8 @@
         </div>
       </div>
 
-      <!-- 3. 2カラム：左＝安全ロット逆算 ／ 右＝設定ロットのロスカット耐久診断 -->
+      <!-- 3. 安全ロット逆算 ＆ 単体ロット耐久診断 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <!-- ① 安全ロット逆算 -->
         <div class="t-card rounded-2xl border-2 p-4 space-y-3" style="border-color: var(--profit-border);">
           <h3 class="text-sm font-extrabold t-text">🎯 ① 許容リスクから「安全ロット」を逆算</h3>
           <div class="grid grid-cols-2 gap-2.5">
@@ -391,7 +561,7 @@
               <input type="number" id="risk-allow-dd-pct" step="1" value="10" oninput="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-sm font-extrabold outline-none">
             </div>
             <div>
-              <label id="risk-adverse-label" class="block text-[10px] font-bold t-subtxt mb-1">想定する逆行幅（$幅 / 例:30=$30）</label>
+              <label id="risk-adverse-label" class="block text-[10px] font-bold t-subtxt mb-1">想定する逆行幅（$ / pips）</label>
               <input type="number" id="risk-adverse-move" step="5" value="30" oninput="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-sm font-extrabold outline-none">
             </div>
           </div>
@@ -400,7 +570,6 @@
             <button type="button" onclick="applyRiskPreset(10, 30)" class="px-2.5 py-1 rounded-lg t-sub border text-[10px] font-extrabold t-sky t-hover">標準 (DD10% / 30)</button>
             <button type="button" onclick="applyRiskPreset(20, 50)" class="px-2.5 py-1 rounded-lg t-sub border text-[10px] font-extrabold t-amber t-hover">急変想定 (DD20% / 50)</button>
           </div>
-
           <div class="p-3.5 rounded-2xl border text-center space-y-1" style="background-color: var(--profit-bg); border-color: var(--profit-border);">
             <p class="text-[11px] font-bold t-subtxt">安全に運用できる合計推奨ロット</p>
             <p id="risk-rec-lot" class="text-3xl font-extrabold t-profit">0.03 Lot</p>
@@ -408,36 +577,34 @@
           </div>
         </div>
 
-        <!-- ② 設定ロットの急変耐久診断 -->
         <div class="t-card rounded-2xl border-2 p-4 space-y-3" style="border-color: var(--amber-border);">
           <h3 class="text-sm font-extrabold t-text">🛡️ ② 設定ロットの急変・ロスカット耐久診断</h3>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[10px] font-bold t-subtxt mb-1">テストする合計ロット（Lot）</label>
-              <input type="number" id="risk-test-lot" step="0.05" value="0.40" oninput="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-sm font-extrabold outline-none">
+              <input type="number" id="risk-test-lot" step="0.05" value="0.35" oninput="recalcRisk()" class="w-full t-input border rounded-xl px-3 py-2 text-sm font-extrabold outline-none">
             </div>
             <div>
               <label class="block text-[10px] font-bold t-subtxt mb-1">必要証拠金（目安）</label>
               <div id="risk-req-margin" class="w-full t-sub border rounded-xl px-3 py-2 text-sm font-extrabold t-text">¥0</div>
             </div>
           </div>
-
           <div class="p-3.5 rounded-2xl border text-center space-y-1" style="background-color: var(--amber-bg); border-color: var(--amber-border);">
             <p class="text-[11px] font-bold t-subtxt">強制ロスカットまでの耐久逆行幅</p>
-            <p id="risk-survive-move" class="text-3xl font-extrabold t-amber">$22.0</p>
-            <p id="risk-survive-sub" class="text-[11px] font-bold t-subtxt">余剰証拠金計算中...</p>
+            <p id="risk-survive-move" class="text-3xl font-extrabold t-amber">$24.8</p>
+            <p id="risk-survive-sub" class="text-[11px] font-bold t-subtxt">余剰証拠金 ¥135,000</p>
           </div>
         </div>
       </div>
 
-      <!-- 4. 逆行幅ごとの含み損・証拠金維持率マトリクス -->
+      <!-- 4. 逆行幅ごとの含み損・維持率マトリクス -->
       <div class="t-card rounded-2xl border overflow-hidden">
         <div class="px-4 py-3 border-b t-border t-sub flex items-center justify-between">
           <h3 class="text-sm font-extrabold t-text">📊 逆行幅ごとの含み損 ＆ 証拠金維持率シミュレーション</h3>
-          <span id="risk-matrix-badge" class="text-[11px] font-bold t-sky">0.40 Lot 基準</span>
+          <span id="risk-matrix-badge" class="text-[11px] font-bold t-sky">0.35 Lot 基準</span>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[540px]">
+          <table class="w-full text-left border-collapse min-w-[520px]">
             <thead>
               <tr class="border-b t-border text-[11px] font-bold t-subtxt t-sub">
                 <th class="py-2.5 px-3">想定逆行幅</th>
@@ -453,138 +620,26 @@
         </div>
       </div>
 
-      <!-- 5. GAS連携時：過去実績ベースのEA別最大ドローダウン一覧 -->
+      <!-- 5. 過去実績ベース：EA別 最大DD＆平均ロット -->
       <div class="t-card rounded-2xl border p-4 space-y-2.5">
         <div>
-          <h3 class="text-sm font-extrabold t-text">📈 過去実績ベース：EA別 最大ドローダウン ＆ 平均ロット</h3>
-          <p class="text-[11px] t-subtxt">FX Calendarのクラウド履歴から各EAの過去の最大下落幅を自動集計して表示します</p>
+          <h3 class="text-sm font-extrabold t-text">🤖 過去実績ベース：EA別 最大ドローダウン ＆ 平均ロット</h3>
+          <p class="text-[11px] t-subtxt">FX Calendarのクラウド履歴から各EAの最大下落幅を自動集計します</p>
         </div>
         <div id="risk-ea-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
     </section>
 
-    <!-- ########## タブ2: 📅 経済指標チェック ＆ EA停止予定「一括登録」 ########## -->
-    <section id="view-events" class="hidden space-y-3.5">
-
-      <!-- 1. 外部指標リンク ＆ ワンタップ自動生成 ＆ 手動追加 -->
-      <div class="t-card rounded-2xl border p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm sm:text-base font-extrabold t-text">📅 経済指標チェック ＆ EA停止予定「一括登録」</h2>
-            <p class="text-[11px] t-subtxt">重要指標や週末停止をまとめて作成し、FX Calendar ＆ iPhoneウィジェットへ一括登録できます</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <a href="https://fx.minkabu.jp/indicators" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-sky t-hover">
-              🌐 みんかぶ指標 ↗
-            </a>
-            <a href="https://jp.investing.com/economic-calendar/" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-text t-hover">
-              🌐 Investing ↗
-            </a>
-          </div>
-        </div>
-
-        <!-- ワンタップ自動生成（編集・時刻変更・消去・追加対応） -->
-        <div class="p-3 rounded-xl t-sub border space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-extrabold t-subtxt">⚡ ワンタップで予定候補を自動生成</p>
-            <button type="button" onclick="toggleAutoGenEditMode()" id="btn-toggle-autogen-edit" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-extrabold t-sky t-hover active:scale-95 shrink-0">
-              ✏️ 編集・追加
-            </button>
-          </div>
-
-          <!-- 通常時：ワンタップ実行ボタン一覧 -->
-          <div id="autogen-buttons-wrap" class="flex flex-col sm:flex-row sm:flex-wrap gap-1.5"></div>
-
-          <!-- 編集モード：時刻変更・ルール変更・消去・新規追加 -->
-          <div id="autogen-editor-wrap" class="hidden space-y-2.5 pt-2 border-t t-border">
-            <p class="text-[10px] t-subtxt">各ボタンの<strong>停止時刻・再開時刻・理由・日付パターン</strong>を自由に変更・消去・追加できます（自動保存）</p>
-            <div id="autogen-edit-list" class="space-y-2"></div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button type="button" onclick="resetAutoGenRulesDefault()" class="px-2.5 py-1.5 rounded-lg t-card border text-[11px] font-bold t-muted t-hover">
-                初期ボタンに戻す
-              </button>
-              <div class="flex items-center gap-1.5 ml-auto">
-                <button type="button" onclick="addAutoGenRule()" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold active:scale-95" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">
-                  ＋ 新しいボタンを追加
-                </button>
-                <button type="button" onclick="toggleAutoGenEditMode()" class="px-3.5 py-1.5 rounded-xl t-accent text-xs font-extrabold active:scale-95">
-                  ✅ 完了
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 手動で予定候補を追加 -->
-        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end pt-1">
-          <div class="col-span-1 sm:col-span-3 min-w-0">
-            <label class="block text-[10px] font-bold t-subtxt mb-1">停止日</label>
-            <input type="date" id="ev-date" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
-          </div>
-          <div class="col-span-1 sm:col-span-2 min-w-0">
-            <label class="block text-[10px] font-bold t-subtxt mb-1">停止時刻 (JST)</label>
-            <input type="time" id="ev-time" value="17:00" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
-          </div>
-          <div class="col-span-2 sm:col-span-5 min-w-0">
-            <label class="block text-[10px] font-bold t-subtxt mb-1">指標・停止理由</label>
-            <input type="text" id="ev-reason" placeholder="例: 米CPI発表 / FOMC / 日銀会合" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
-          </div>
-          <div class="col-span-2 sm:col-span-2">
-            <button type="button" onclick="addEventToDraft()" class="w-full py-2 px-3 rounded-xl t-accent text-xs font-extrabold active:scale-95">＋ 候補追加</button>
-          </div>
-        </div>
-
-        <!-- 指標プリセットボタン -->
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="fillEventPreset('米雇用統計', '17:00')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">🇺🇸 米雇用統計 17:00</button>
-          <button type="button" onclick="fillEventPreset('米CPI発表', '20:00')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">📊 米CPI 20:00</button>
-          <button type="button" onclick="fillEventPreset('FOMC政策金利', '18:00')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">🏦 FOMC 18:00</button>
-          <button type="button" onclick="fillEventPreset('日銀金融政策決定会合', '09:00')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">🇯🇵 日銀会合 09:00</button>
-          <button type="button" onclick="fillEventPreset('米PCEデフレーター', '20:00')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">📈 米PCE 20:00</button>
-          <button type="button" onclick="fillEventPreset('週末持ち越し防止', '21:00')" class="px-2 py-1 rounded-lg t-sub border text-[10px] font-bold t-text t-hover">🌙 週末停止 21:00</button>
-        </div>
-      </div>
-
-      <!-- 2. 一括登録待ちリスト（ドラフト） -->
-      <div class="t-card rounded-2xl border-2 overflow-hidden" style="border-color: var(--amber-border);">
-        <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-extrabold t-text">📝 一括登録する予定リスト（<span id="ev-draft-count">0</span>件）</h3>
-            <p class="text-[11px] t-subtxt">チェックを入れた予定をまとめてFXカレンダーのクラウドへ送信します</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="clearEventDrafts()" class="px-2.5 py-1.5 rounded-lg t-card border text-[11px] font-bold t-muted t-hover">クリア</button>
-            <button type="button" onclick="pushDraftEventsToCloud()" id="btn-push-events" class="px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
-              ☁️ FXカレンダーへ一括登録
-            </button>
-          </div>
-        </div>
-        <div id="ev-draft-list" class="p-3.5 space-y-2"></div>
-      </div>
-
-      <!-- 3. クラウド登録済みの停止予定一覧 -->
-      <div class="t-card rounded-2xl border overflow-hidden">
-        <div class="px-4 py-3 border-b t-border t-sub flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-extrabold t-text">☁️ FX Calendar クラウド登録済みの停止予定</h3>
-            <p class="text-[11px] t-subtxt">現在iPhoneウィジェットの警告対象になっているスケジュールです</p>
-          </div>
-          <button type="button" onclick="pullFromCloud(false)" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-sky t-hover">再読込</button>
-        </div>
-        <div id="ev-cloud-list" class="p-3.5 space-y-2"></div>
-      </div>
-    </section>
-
   </main>
 
-  <!-- ==================== モバイル下部固定2タブナビゲーション ==================== -->
+  <!-- ==================== モバイル下部固定2タブナビ ==================== -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 t-header backdrop-blur-md border-t pb-safe">
     <div class="grid grid-cols-2 h-16 max-w-md mx-auto">
-      <button type="button" onclick="switchTab('risk')" id="nav-sp-risk" class="flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold">
-        <span class="text-lg">🧮</span><span>5EAロット計算</span>
-      </button>
       <button type="button" onclick="switchTab('events')" id="nav-sp-events" class="flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold">
         <span class="text-lg">📅</span><span>指標＆停止予定</span>
+      </button>
+      <button type="button" onclick="switchTab('risk')" id="nav-sp-risk" class="flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold">
+        <span class="text-lg">🧮</span><span>5EAロット計算</span>
       </button>
     </div>
   </nav>
@@ -597,7 +652,7 @@
         <button type="button" onclick="closeCloudModal()" class="p-1.5 rounded-xl t-hover t-subtxt">✕</button>
       </div>
       <p class="text-xs t-subtxt leading-relaxed">
-        FX Calendarで使っているのと同じ <strong>GAS ウェブアプリURL</strong> と <strong>合言葉</strong> を入力すると、現在残高・EA履歴・停止予定が自動連動します。（同じGitHub Pagesドメイン内なら自動で引き継がれます）
+        FX Calendarと同じ <strong>GAS ウェブアプリURL</strong> と <strong>合言葉</strong> を設定すると、経済指標カレンダーの取得・停止予定の一括登録・残高＆実績ロット同期が自動連動します。
       </p>
       <div class="space-y-2.5">
         <div>
@@ -623,103 +678,128 @@
   <!-- ==================== JavaScript メインロジック ==================== -->
   <script>
     // =========================================================================
-    // 1. 定数・初期データ・状態管理
+    // 1. 定数・デフォルト定義・状態管理
     // =========================================================================
-    const SHARED_CLOUD_KEY = 'fx_cloud_config_v10'; // FX Calendarと共通（同ドメインで自動共有）
-    const OPS_STORAGE_KEY  = 'fx_ops_tool_v1';
+    const SHARED_CLOUD_KEY = 'fx_cloud_config_v10';
+    const OPS_STORAGE_KEY  = 'fx_ops_tool_v2';
+    const DOW_NAMES        = ['日', '月', '火', '水', '木', '金', '土'];
 
     const DEFAULT_EA_PORTFOLIO = [
       { id: 'ea_1', name: 'Ghost',        symbol: 'XAUUSD', lot: 0.10, maxPos: 1, enabled: true },
-      { id: 'ea_2', name: 'Raven',        symbol: 'XAUUSD', lot: 0.10, maxPos: 1, enabled: true },
-      { id: 'ea_3', name: 'Storm',        symbol: 'XAUUSD', lot: 0.10, maxPos: 1, enabled: true },
-      { id: 'ea_4', name: 'Phantom',      symbol: 'XAUUSD', lot: 0.10, maxPos: 1, enabled: true },
-      { id: 'ea_5', name: 'Orbit USDJPY', symbol: 'USDJPY', lot: 0.10, maxPos: 1, enabled: true },
-      { id: 'ea_6', name: 'Orbit GBPJPY', symbol: 'GBPJPY', lot: 0.10, maxPos: 1, enabled: true },
-      { id: 'ea_7', name: 'Orbit EURJPY', symbol: 'EURJPY', lot: 0.10, maxPos: 1, enabled: true }
+      { id: 'ea_2', name: 'Raven',        symbol: 'XAUUSD', lot: 0.06, maxPos: 1, enabled: true },
+      { id: 'ea_3', name: 'Storm',        symbol: 'XAUUSD', lot: 0.12, maxPos: 1, enabled: true },
+      { id: 'ea_4', name: 'Phantom',      symbol: 'XAUUSD', lot: 0.06, maxPos: 1, enabled: true },
+      { id: 'ea_5', name: 'Orbit USDJPY', symbol: 'USDJPY', lot: 0.06, maxPos: 1, enabled: true }
     ];
 
-    const DEFAULT_AUTO_GEN_RULES = [
-      {
-        id: 'ag_weekly_fri',
-        icon: '🌙',
-        ruleType: 'weekly_dow',
-        dow: 5,
-        weeks: 6,
-        nth: 1,
-        time: '21:00',
-        resumeTime: '08:00',
-        reason: '週末持ち越し防止',
-        colorStyle: 'text'
-      },
-      {
-        id: 'ag_nfp',
-        icon: '🇺🇸',
-        ruleType: 'nth_weekday',
-        dow: 5,
-        weeks: 4,
-        nth: 1,
-        time: '17:00',
-        resumeTime: '08:00',
-        reason: '米雇用統計',
-        colorStyle: 'amber'
-      },
-      {
-        id: 'ag_monthend',
-        icon: '📅',
-        ruleType: 'month_end_biz',
-        dow: 5,
-        weeks: 4,
-        nth: 1,
-        time: '22:00',
-        resumeTime: '08:00',
-        reason: '月末ロンフィク警戒',
-        colorStyle: 'sky'
-      }
+    const DEFAULT_AUTOGEN_RULES = [
+      { id: 'ag_fri', icon: '🌙', reason: '週末持ち越し防止停止', ruleType: 'weekly_dow', dow: 5, weeks: 6, nth: 1, time: '20:00', resumeTime: '06:00', colorStyle: 'default' },
+      { id: 'ag_nfp', icon: '🇺🇸', reason: '米雇用統計',           ruleType: 'nth_weekday', dow: 5, weeks: 6, nth: 1, time: '20:00', resumeTime: '06:00', colorStyle: 'amber' },
+      { id: 'ag_eom', icon: '📅', reason: '月末ロンフィク停止',   ruleType: 'month_end_biz', dow: 5, weeks: 6, nth: 1, time: '20:00', resumeTime: '06:00', colorStyle: 'sky' }
     ];
+
+    const ALL_CURRENCIES = ['USD', 'JPY', 'EUR', 'GBP', 'AUD', 'CAD', 'CHF', 'NZD'];
+
+    const ECON_TRANSLATION_RULES = [
+      [/Non[\s-]?Farm\s+Payrolls?|Nonfarm\s+Payrolls?/i, '米雇用統計 (NFP)'],
+      [/Core\s+CPI|Core\s+Consumer\s+Price\s+Index/i, 'コア消費者物価指数 (コアCPI)'],
+      [/Consumer\s+Price\s+Index|\bCPI\b/i, '消費者物価指数 (CPI)'],
+      [/Core\s+PCE/i, 'コアPCEデフレーター'],
+      [/\bPCE\b\s+Price/i, 'PCEデフレーター'],
+      [/FOMC\s+Press\s+Conference/i, 'FOMC 議長記者会見'],
+      [/FOMC\s+Minutes/i, 'FOMC 議事要旨'],
+      [/Fed\s+Interest\s+Rate|Federal\s+Funds\s+Rate|\bFOMC\b/i, 'FOMC 政策金利'],
+      [/BoJ\s+Interest\s+Rate|BOJ\s+Policy|Bank\s+of\s+Japan/i, '日銀金融政策決定会合'],
+      [/ECB\s+Interest\s+Rate|ECB\s+Monetary|ECB\s+Press/i, 'ECB 政策金利・会見'],
+      [/BoE\s+Interest\s+Rate|Bank\s+of\s+England/i, '英中銀(BOE) 政策金利'],
+      [/RBA\s+Interest\s+Rate/i, '豪中銀(RBA) 政策金利'],
+      [/ISM\s+Manufacturing/i, 'ISM製造業景況指数'],
+      [/ISM\s+(Services|Non-Manufacturing)/i, 'ISM非製造業景況指数'],
+      [/ADP\s+Employment|ADP\s+Nonfarm/i, 'ADP雇用統計'],
+      [/JOLTS\s+Job\s+Openings/i, 'JOLTS求人件数'],
+      [/Initial\s+Jobless\s+Claims/i, '新規失業保険申請件数'],
+      [/Unemployment\s+Rate/i, '失業率'],
+      [/Average\s+Hourly\s+Earnings/i, '平均時給'],
+      [/Core\s+PPI|Core\s+Producer\s+Price/i, 'コア生産者物価指数 (コアPPI)'],
+      [/Producer\s+Price\s+Index|\bPPI\b/i, '生産者物価指数 (PPI)'],
+      [/Retail\s+Sales/i, '小売売上高'],
+      [/\bGDP\b/i, 'GDP（国内総生産）'],
+      [/Powell/i, 'パウエルFRB議長発言'],
+      [/Ueda/i, '植田日銀総裁発言'],
+      [/Lagarde/i, 'ラガルドECB総裁発言'],
+      [/S&P\s+Global.*PMI|Flash.*PMI|Manufacturing\s+PMI|Services\s+PMI/i, 'PMI（購買担当者景気指数）'],
+      [/Consumer\s+Confidence|Michigan\s+Consumer/i, '消費者信頼感指数'],
+      [/Durable\s+Goods/i, '耐久財受注'],
+      [/Trade\s+Balance/i, '貿易収支']
+    ];
+
+    const todayObj = new Date();
+    const todayStr = formatDateYMD(todayObj);
 
     let cloudConfig = { gasUrl: '', secretKey: '', lastSync: null };
     let cloudData = null;
-    let currentTab = 'risk';
+    let currentTab = 'events';
     let isSyncing = false;
     let isEditingAutoGen = false;
 
-    let marketRates = {
-      XAUUSD: 2700,
-      USDJPY: 155.0,
-      GBPJPY: 196.0,
-      EURJPY: 164.0,
-      updatedAt: null
+    let econState = {
+      source: '',
+      updatedAt: '',
+      events: [],
+      selectedIds: new Set(),
+      loading: false
     };
 
     let opsState = {
+      rates: { XAUUSD: 2700, USDJPY: 155.0, GBPJPY: 196.0, EURJPY: 163.0 },
       eaPortfolio: JSON.parse(JSON.stringify(DEFAULT_EA_PORTFOLIO)),
-      autoGenRules: JSON.parse(JSON.stringify(DEFAULT_AUTO_GEN_RULES)),
-      eventDrafts: []
+      autoGenRules: JSON.parse(JSON.stringify(DEFAULT_AUTOGEN_RULES)),
+      eventDrafts: [],
+      econPrefs: {
+        range: '',               // 空なら自動判定（土日=来週 / 平日=来週または今週）
+        impact: 'high',          // 'high' | 'medium'
+        currencies: ['USD', 'JPY', 'EUR', 'GBP'],
+        beforeMode: 'fixed20',   // デフォルト: 当日 20:00 固定停止
+        beforeCustomTime: '20:00',
+        resumeMode: 'next06',    // デフォルト: 翌朝 06:00 再開
+        resumeCustomTime: '06:00'
+      }
     };
 
     // =========================================================================
-    // 2. 共通ユーティリティ・テーマ自動調整・タブ切替
+    // 2. 汎用ユーティリティ・日付計算
     // =========================================================================
     function formatDateYMD(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    const todayStr = formatDateYMD(new Date());
-
-    function addDaysStr(ymdStr, days) {
-      const [y, m, d] = ymdStr.split('-').map(Number);
+    function addDaysStr(dateStr, deltaDays) {
+      const [y, m, d] = String(dateStr || todayStr).slice(0, 10).split('-').map(Number);
       const dt = new Date(y, m - 1, d);
-      dt.setDate(dt.getDate() + days);
+      dt.setDate(dt.getDate() + deltaDays);
       return formatDateYMD(dt);
     }
 
-    function formatYen(n) {
+    function shiftJstIsoMinutes(isoStr, deltaMin) {
+      const s = String(isoStr || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s;
+      const ms = Date.parse(s.slice(0, 16) + ':00+09:00');
+      if (isNaN(ms)) return s;
+      const j = new Date(ms + deltaMin * 60000 + 9 * 3600000);
+      const y = j.getUTCFullYear();
+      const m = String(j.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(j.getUTCDate()).padStart(2, '0');
+      const hh = String(j.getUTCHours()).padStart(2, '0');
+      const mm = String(j.getUTCMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    function formatYen(n, withSign = false) {
       const v = Math.round(Number(n) || 0);
-      if (v < 0) return '-¥' + Math.abs(v).toLocaleString('ja-JP');
-      return '¥' + v.toLocaleString('ja-JP');
+      const absStr = Math.abs(v).toLocaleString('ja-JP');
+      if (v > 0) return (withSign ? '+' : '') + '¥' + absStr;
+      if (v < 0) return '-¥' + absStr;
+      return '¥0';
     }
 
     function escapeHtml(str) {
@@ -731,8 +811,44 @@
         .replace(/'/g, '&#39;');
     }
 
-    function genId(prefix = 'id') {
+    function genId(prefix = 'op') {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getCurrencyFlag(cur) {
+      const map = { USD: '🇺🇸', JPY: '🇯🇵', EUR: '🇪🇺', GBP: '🇬🇧', AUD: '🇦🇺', CAD: '🇨🇦', CHF: '🇨🇭', NZD: '🇳🇿' };
+      return map[String(cur || '').toUpperCase()] || '🌐';
+    }
+
+    function translateEconTitleJa(rawTitle) {
+      const s = String(rawTitle || '').trim();
+      if (!s) return '経済指標';
+      for (const [regex, ja] of ECON_TRANSLATION_RULES) {
+        if (regex.test(s)) return ja;
+      }
+      return s;
+    }
+
+    function formatJstLabel(isoStr) {
+      if (!isoStr || !isoStr.includes('T')) return String(isoStr || '');
+      const [dp, tp] = isoStr.split('T');
+      const [y, m, d] = dp.split('-').map(Number);
+      const dow = DOW_NAMES[new Date(y, m - 1, d).getDay()];
+      return `${m}/${d}(${dow}) ${tp.slice(0, 5)}`;
+    }
+
+    function calcResumeIso(stopDateStr, stopTimeStr, resumeTimeStr = '06:00') {
+      const cleanStop = (stopTimeStr || '20:00').slice(0, 5);
+      const cleanResume = (resumeTimeStr || '06:00').slice(0, 5);
+      const [y, m, d] = stopDateStr.split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+
+      // 再開時刻が停止時刻より後（例: 09:00停止→16:00再開）なら同日、そうでなければ翌営業日（金曜夜なら月曜）
+      if (cleanResume > cleanStop) {
+        return `${stopDateStr}T${cleanResume}`;
+      }
+      const addDays = dow === 5 ? 3 : (dow === 6 ? 2 : 1);
+      return `${addDaysStr(stopDateStr, addDays)}T${cleanResume}`;
     }
 
     function showToast(msg, type = 'info') {
@@ -755,6 +871,9 @@
       }, 2800);
     }
 
+    // =========================================================================
+    // 3. テーマ同期・タブ切替・永続化
+    // =========================================================================
     function applyTheme(hex) {
       const validHex = /^#[0-9A-Fa-f]{6}$/.test(String(hex || '').trim()) ? String(hex).trim() : '#fdfbf7';
       const r = parseInt(validHex.slice(1, 3), 16);
@@ -767,7 +886,7 @@
       document.getElementById('meta-theme-color')?.setAttribute('content', validHex);
 
       if (isLight) {
-        root.setProperty('--card-bg', 'rgba(255, 255, 255, 0.90)');
+        root.setProperty('--card-bg', 'rgba(255, 255, 255, 0.92)');
         root.setProperty('--card-sub', 'rgba(15, 23, 42, 0.04)');
         root.setProperty('--card-border', 'rgba(15, 23, 42, 0.095)');
         root.setProperty('--header-bg', 'rgba(255, 255, 255, 0.88)');
@@ -785,7 +904,7 @@
         root.setProperty('--accent', '#059669');
         root.setProperty('--accent-fg', '#ffffff');
         root.setProperty('--amber-color', '#b45309');
-        root.setProperty('--amber-bg', 'rgba(245, 158, 11, 0.13)');
+        root.setProperty('--amber-bg', 'rgba(245, 158, 11, 0.14)');
         root.setProperty('--amber-border', 'rgba(245, 158, 11, 0.35)');
         root.setProperty('--sky-color', '#0284c7');
         root.setProperty('--sky-bg', 'rgba(2, 132, 199, 0.11)');
@@ -817,7 +936,7 @@
     }
 
     function updateTabStyles() {
-      ['risk', 'events'].forEach(t => {
+      ['events', 'risk'].forEach(t => {
         const pc = document.getElementById(`nav-pc-${t}`);
         if (pc) {
           pc.style.cssText = t === currentTab
@@ -832,23 +951,14 @@
     }
 
     function switchTab(tab) {
-      currentTab = tab === 'events' ? 'events' : 'risk';
-      document.getElementById('view-risk')?.classList.toggle('hidden', currentTab !== 'risk');
+      currentTab = tab === 'risk' ? 'risk' : 'events';
       document.getElementById('view-events')?.classList.toggle('hidden', currentTab !== 'events');
+      document.getElementById('view-risk')?.classList.toggle('hidden', currentTab !== 'risk');
       updateTabStyles();
-
-      if (currentTab === 'risk') {
-        renderEaPortfolio();
-        recalcRisk();
-        renderRiskEaHistory();
-      } else {
-        renderEventsTab();
-      }
+      if (currentTab === 'events') renderEventsTab();
+      else { renderEaPortfolio(); recalcRisk(); renderRiskEaHistory(); }
     }
 
-    // =========================================================================
-    // 3. ローカル保存 ＆ GASクラウド同期処理
-    // =========================================================================
     function loadLocalData() {
       try {
         const rawCloud = localStorage.getItem(SHARED_CLOUD_KEY);
@@ -869,6 +979,11 @@
             cloudData = cal;
             const bg = (cal.settings && cal.settings.themeBg) || cal.themeBg;
             if (bg) applyTheme(bg);
+            if (cal.econCalendar && Array.isArray(cal.econCalendar.events) && cal.econCalendar.events.length > 0) {
+              econState.source = cal.econCalendar.source || 'mt5';
+              econState.updatedAt = cal.econCalendar.updatedAt || '';
+              econState.events = cal.econCalendar.events;
+            }
           }
         }
       } catch (e) {}
@@ -879,17 +994,27 @@
           const p = JSON.parse(rawOps);
           if (p && typeof p === 'object') {
             opsState = {
+              rates: Object.assign({ XAUUSD: 2700, USDJPY: 155.0, GBPJPY: 196.0, EURJPY: 163.0 }, p.rates || {}),
               eaPortfolio: (Array.isArray(p.eaPortfolio) && p.eaPortfolio.length > 0)
                 ? p.eaPortfolio
                 : JSON.parse(JSON.stringify(DEFAULT_EA_PORTFOLIO)),
-              autoGenRules: Array.isArray(p.autoGenRules)
+              autoGenRules: (Array.isArray(p.autoGenRules) && p.autoGenRules.length > 0)
                 ? p.autoGenRules
-                : JSON.parse(JSON.stringify(DEFAULT_AUTO_GEN_RULES)),
-              eventDrafts: Array.isArray(p.eventDrafts) ? p.eventDrafts : []
+                : JSON.parse(JSON.stringify(DEFAULT_AUTOGEN_RULES)),
+              eventDrafts: Array.isArray(p.eventDrafts) ? p.eventDrafts : [],
+              econPrefs: Object.assign(
+                {
+                  range: '',
+                  impact: 'high',
+                  currencies: ['USD', 'JPY', 'EUR', 'GBP'],
+                  beforeMode: 'fixed20',
+                  beforeCustomTime: '20:00',
+                  resumeMode: 'next06',
+                  resumeCustomTime: '06:00'
+                },
+                p.econPrefs || {}
+              )
             };
-            if (p.cachedRates && typeof p.cachedRates === 'object') {
-              marketRates = { ...marketRates, ...p.cachedRates };
-            }
           }
         }
       } catch (e) {}
@@ -897,15 +1022,13 @@
 
     function saveOpsState() {
       try {
-        localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify({
-          eaPortfolio: opsState.eaPortfolio,
-          autoGenRules: opsState.autoGenRules,
-          eventDrafts: opsState.eventDrafts,
-          cachedRates: marketRates
-        }));
+        localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify(opsState));
       } catch (e) {}
     }
 
+    // =========================================================================
+    // 4. GASクラウド連携（安全マージ・指標取得・残高読込）
+    // =========================================================================
     function updateSyncLabel(status) {
       const el = document.getElementById('header-sync-text');
       if (!el) return;
@@ -937,11 +1060,10 @@
       }
       cloudConfig.gasUrl = url;
       cloudConfig.secretKey = key;
-      try {
-        localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(cloudConfig));
-      } catch (e) {}
+      try { localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
       closeCloudModal();
       pullFromCloud(false);
+      fetchEconCalendar(true);
     }
 
     async function pullFromCloud(silent = false) {
@@ -954,16 +1076,21 @@
       updateSyncLabel('syncing');
       try {
         const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
-        const url = `${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`;
-        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const res = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
         const json = await res.json();
-        if (!json || !json.ok) {
-          throw new Error((json && json.error) || 'GAS応答エラー');
-        }
+        if (!json || !json.ok) throw new Error((json && json.error) || 'GAS応答エラー');
         if (json.data) {
           cloudData = json.data;
           const bg = (cloudData.settings && cloudData.settings.themeBg) || cloudData.themeBg;
           if (bg) applyTheme(bg);
+          if (cloudData.econCalendar && Array.isArray(cloudData.econCalendar.events) && cloudData.econCalendar.events.length > 0 && econState.events.length === 0) {
+            econState.source = cloudData.econCalendar.source || 'mt5';
+            econState.updatedAt = cloudData.econCalendar.updatedAt || '';
+            econState.events = cloudData.econCalendar.events;
+          }
           applyLiveBalanceToRisk(true);
           renderAll();
         }
@@ -979,189 +1106,926 @@
       }
     }
 
-    function getFxSummaryFromCloud() {
-      if (!cloudData || typeof cloudData !== 'object') {
-        return { balance: 150000, trades: [], schedules: [] };
+    // 最新のクラウド状態を取得して stopSchedules のみ安全更新する共通処理
+    async function mutateCloudStopSchedules(mutatorFn, successMsg) {
+      if (!cloudConfig.gasUrl) {
+        openCloudModal();
+        showToast('先にGAS連携を設定してください', 'info');
+        return false;
       }
-      const trades = Array.isArray(cloudData.trades) ? cloudData.trades : [];
-      const transfers = Array.isArray(cloudData.transfers) ? cloudData.transfers : [];
-      const settings = cloudData.settings || {};
-      const initCap = Number(settings.initialCapital) || 100000;
+      updateSyncLabel('syncing');
+      try {
+        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
+        const getRes = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        const getJson = await getRes.json();
+        if (!getJson || !getJson.ok || !getJson.data) throw new Error('最新データの取得に失敗しました');
 
-      let estBal = initCap;
-      trades.forEach(t => { estBal += Number(t.amount || 0); });
-      transfers.forEach(tr => {
-        const a = Math.abs(Number(tr.amount || 0));
-        if (tr.type === 'deposit') estBal += a;
-        else estBal -= a;
+        const latest = getJson.data;
+        if (!latest.settings) latest.settings = {};
+        if (!latest.settings.cockpit) latest.settings.cockpit = {};
+        if (!Array.isArray(latest.settings.cockpit.stopSchedules)) latest.settings.cockpit.stopSchedules = [];
+
+        const changed = mutatorFn(latest.settings.cockpit.stopSchedules);
+        if (changed === false) {
+          updateSyncLabel('synced');
+          return false;
+        }
+
+        latest.updatedAt = new Date().toISOString();
+        const postRes = await fetch(cloudConfig.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: cloudConfig.secretKey || '', data: latest })
+        });
+        const postJson = await postRes.json();
+        if (!postJson || !postJson.ok) throw new Error((postJson && postJson.error) || 'クラウド保存エラー');
+
+        cloudData = latest;
+        updateSyncLabel('synced');
+        renderEventsTab();
+        if (successMsg) showToast(successMsg, 'success');
+        return true;
+      } catch (err) {
+        updateSyncLabel('error');
+        showToast(`登録エラー: ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    function getCloudStopSchedules() {
+      const ck = cloudData && cloudData.settings && cloudData.settings.cockpit;
+      return (ck && Array.isArray(ck.stopSchedules)) ? ck.stopSchedules : [];
+    }
+
+    // =========================================================================
+    // 5. 来週・今週の重要経済指標 自動取得 ＆ ワンタップ停止選択エンジン
+    // =========================================================================
+    async function fetchEconCalendar(silent = false) {
+      if (!cloudConfig.gasUrl) {
+        if (!silent) {
+          openCloudModal();
+          showToast('GAS URLを設定すると経済指標を自動取得できます', 'info');
+        }
+        renderEconCalendarSection();
+        return;
+      }
+
+      econState.loading = true;
+      const btn = document.getElementById('btn-fetch-econ');
+      if (btn) btn.textContent = '📡 取得中...';
+
+      try {
+        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
+        const url = `${cloudConfig.gasUrl}${sep}action=econ_calendar&key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`;
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error((json && json.error) || '指標取得エラー');
+
+        econState.source = json.source || 'web';
+        econState.updatedAt = json.updatedAt || new Date().toISOString();
+        econState.events = Array.isArray(json.events) ? json.events : [];
+        if (!silent) {
+          showToast(econState.events.length > 0
+            ? `重要経済指標 ${econState.events.length}件 を取得しました`
+            : '対象期間の経済指標が見つかりませんでした（GAS v2.2デプロイを確認してください）',
+            econState.events.length > 0 ? 'success' : 'info'
+          );
+        }
+      } catch (err) {
+        if (!silent) showToast(`指標取得エラー: ${err.message}`, 'error');
+      } finally {
+        econState.loading = false;
+        if (btn) btn.textContent = '📡 指標を最新取得';
+        renderEconCalendarSection();
+      }
+    }
+
+    function getEffectiveEconRange() {
+      if (opsState.econPrefs && opsState.econPrefs.range) return opsState.econPrefs.range;
+      // デフォルト：土日は自動的に「来週」、平日も「来週」を優先（今週残りに指標があれば今週でも切替可）
+      const dow = todayObj.getDay();
+      return (dow === 0 || dow === 6 || dow === 5) ? 'nextWeek' : 'thisWeek';
+    }
+
+    function getWeekBounds(rangeKey) {
+      const dow = todayObj.getDay(); // 0=日, 1=月..6=土
+      const diffToMon = dow === 0 ? -6 : (1 - dow);
+      const thisMon = addDaysStr(todayStr, diffToMon);
+      const thisSun = addDaysStr(thisMon, 6);
+      const nextMon = addDaysStr(thisMon, 7);
+      const nextSun = addDaysStr(thisMon, 13);
+
+      if (rangeKey === 'thisWeek') return { from: todayStr, to: thisSun };
+      if (rangeKey === 'nextWeek') return { from: nextMon, to: nextSun };
+      return { from: todayStr, to: addDaysStr(todayStr, 14) };
+    }
+
+    // 各指標に対する停止・再開時刻を計算（20時固定 / 6時再開 / 自由指定 / 発表前オフセット全対応）
+    function computeEconStopWindow(ev) {
+      const prefs = opsState.econPrefs || {};
+      const beforeMode = prefs.beforeMode || 'fixed20';
+      const beforeCustomTime = (prefs.beforeCustomTime || '20:00').slice(0, 5);
+      const resumeMode = prefs.resumeMode || 'next06';
+      const resumeCustomTime = (prefs.resumeCustomTime || '06:00').slice(0, 5);
+      const iso = ev.isoJst || `${ev.date}T${ev.time}`;
+
+      // 固定時刻指定（17:00 / 20:00 / 自由指定）の解決：
+      // 深夜〜早朝発表（例: FOMC 03:00）に対して夕方〜夜の固定時刻を選んだ場合は自動で前日夜に設定
+      const resolveFixedStopAt = (fixedHHMM) => {
+        const candidateSameDay = `${ev.date}T${fixedHHMM}`;
+        if (candidateSameDay <= iso) return candidateSameDay;
+        const evHour = parseInt(String(ev.time || '00').slice(0, 2), 10);
+        const fixHour = parseInt(String(fixedHHMM || '00').slice(0, 2), 10);
+        if (evHour < 7 && fixHour >= 12) {
+          return `${addDaysStr(ev.date, -1)}T${fixedHHMM}`;
+        }
+        return shiftJstIsoMinutes(iso, -60);
+      };
+
+      let stopAt = iso;
+      if (beforeMode === 'fixed17') {
+        stopAt = resolveFixedStopAt('17:00');
+      } else if (beforeMode === 'fixed20') {
+        stopAt = resolveFixedStopAt('20:00');
+      } else if (beforeMode === 'custom') {
+        stopAt = resolveFixedStopAt(beforeCustomTime);
+      } else {
+        const mins = Math.max(10, Number(beforeMode) || 60);
+        stopAt = shiftJstIsoMinutes(iso, -mins);
+      }
+
+      const stopDatePart = stopAt.slice(0, 10);
+      const stopTimePart = stopAt.slice(11, 16);
+
+      let resumeAt = shiftJstIsoMinutes(iso, 60);
+      if (resumeMode === 'next06') {
+        resumeAt = calcResumeIso(stopDatePart, stopTimePart, '06:00');
+      } else if (resumeMode === 'next08') {
+        resumeAt = calcResumeIso(stopDatePart, stopTimePart, '08:00');
+      } else if (resumeMode === 'custom') {
+        resumeAt = calcResumeIso(stopDatePart, stopTimePart, resumeCustomTime);
+      } else {
+        const mins = Math.max(30, Number(resumeMode) || 60);
+        resumeAt = shiftJstIsoMinutes(iso, mins);
+      }
+
+      const jaTitle = translateEconTitleJa(ev.title);
+      const reason = `${getCurrencyFlag(ev.currency)} ${jaTitle} (${ev.time}発表)`;
+      return { stopAt, resumeAt, reason };
+    }
+
+    function getFilteredEconEvents() {
+      const rangeKey = getEffectiveEconRange();
+      const bounds = getWeekBounds(rangeKey);
+      const imp = (opsState.econPrefs && opsState.econPrefs.impact) || 'high';
+      const curSet = new Set((opsState.econPrefs && opsState.econPrefs.currencies) || ['USD', 'JPY', 'EUR', 'GBP']);
+
+      return (econState.events || []).filter(ev => {
+        if (!ev || !ev.date) return false;
+        if (ev.date < bounds.from || ev.date > bounds.to) return false;
+        if (imp === 'high' && ev.impact !== 'high') return false;
+        if (curSet.size > 0 && !curSet.has(String(ev.currency || '').toUpperCase())) return false;
+        return true;
+      });
+    }
+
+    function findRegisteredScheduleForEcon(ev, win) {
+      const scheds = getCloudStopSchedules();
+      return scheds.find(s =>
+        s && !s.completed && (
+          (s.econEventId && s.econEventId === ev.id) ||
+          (s.stopAt === win.stopAt && String(s.reason || '').includes(translateEconTitleJa(ev.title)))
+        )
+      ) || null;
+    }
+
+    function setEconRange(r) {
+      opsState.econPrefs.range = r;
+      saveOpsState();
+      renderEconCalendarSection();
+    }
+
+    function setEconImpact(imp) {
+      opsState.econPrefs.impact = imp === 'medium' ? 'medium' : 'high';
+      saveOpsState();
+      renderEconCalendarSection();
+    }
+
+    function toggleEconCurrency(cur) {
+      const list = Array.isArray(opsState.econPrefs.currencies) ? [...opsState.econPrefs.currencies] : [];
+      const idx = list.indexOf(cur);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(cur);
+      opsState.econPrefs.currencies = list;
+      saveOpsState();
+      renderEconCalendarSection();
+    }
+
+    function applyEconTimingPreset(beforeMode, resumeMode) {
+      opsState.econPrefs.beforeMode = beforeMode;
+      opsState.econPrefs.resumeMode = resumeMode;
+      saveOpsState();
+      renderEconCalendarSection();
+      if (beforeMode === 'custom') {
+        document.getElementById('econ-before-custom-time')?.focus();
+      }
+    }
+
+    function onEconTimingChange() {
+      opsState.econPrefs.beforeMode = document.getElementById('econ-before-select')?.value || 'fixed20';
+      opsState.econPrefs.beforeCustomTime = (document.getElementById('econ-before-custom-time')?.value || '20:00').slice(0, 5);
+      opsState.econPrefs.resumeMode = document.getElementById('econ-resume-select')?.value || 'next06';
+      opsState.econPrefs.resumeCustomTime = (document.getElementById('econ-resume-custom-time')?.value || '06:00').slice(0, 5);
+      saveOpsState();
+      renderEconCalendarSection();
+    }
+
+    function toggleEconSelection(evId) {
+      if (econState.selectedIds.has(evId)) econState.selectedIds.delete(evId);
+      else econState.selectedIds.add(evId);
+      renderEconCalendarSection();
+    }
+
+    function selectAllVisibleEcon() {
+      const visible = getFilteredEconEvents();
+      visible.forEach(ev => {
+        const win = computeEconStopWindow(ev);
+        if (!findRegisteredScheduleForEcon(ev, win)) {
+          econState.selectedIds.add(ev.id);
+        }
+      });
+      renderEconCalendarSection();
+    }
+
+    function clearSelectedEcon() {
+      econState.selectedIds.clear();
+      renderEconCalendarSection();
+    }
+
+    async function registerSelectedEconToCloud() {
+      const selectedEvents = (econState.events || []).filter(ev => econState.selectedIds.has(ev.id));
+      if (selectedEvents.length === 0) {
+        showToast('停止したい指標をタップして選択してください', 'info');
+        return;
+      }
+
+      let addedCount = 0;
+      const ok = await mutateCloudStopSchedules(scheds => {
+        selectedEvents.forEach(ev => {
+          const win = computeEconStopWindow(ev);
+          const exists = scheds.some(s =>
+            s && !s.completed && (
+              (s.econEventId && s.econEventId === ev.id) ||
+              (s.stopAt === win.stopAt && s.reason === win.reason)
+            )
+          );
+          if (!exists) {
+            scheds.push({
+              id: genId('stop'),
+              stopAt: win.stopAt,
+              resumeAt: win.resumeAt,
+              reason: win.reason,
+              completed: false,
+              econEventId: ev.id
+            });
+            addedCount++;
+          }
+        });
+        scheds.sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
+        return addedCount > 0;
+      }, `${addedCount}件の指標を停止予定＆LINE通知へ登録しました！`);
+
+      if (ok) {
+        econState.selectedIds.clear();
+        renderEconCalendarSection();
+      } else if (addedCount === 0) {
+        showToast('選択した指標はすでに登録済みです', 'info');
+      }
+    }
+
+    function renderEconCalendarSection() {
+      // ソースバッジ
+      const badge = document.getElementById('econ-source-badge');
+      if (badge) {
+        const srcMap = {
+          mt5: 'MT5公式カレンダー',
+          mt5_stale: 'MT5公式(キャッシュ)',
+          tradingview: 'TradingView指標',
+          forexfactory: 'ForexFactory',
+          web_cache: 'Web指標(キャッシュ)'
+        };
+        if (econState.events.length > 0) {
+          badge.textContent = `${srcMap[econState.source] || '取得済'} (${econState.events.length}件)`;
+        } else {
+          badge.textContent = cloudConfig.gasUrl ? '「📡 指標を最新取得」をタップ' : 'GAS未連携';
+        }
+      }
+
+      // 期間＆重要度ボタン配色
+      const curRange = getEffectiveEconRange();
+      ['nextWeek', 'thisWeek', 'all'].forEach(r => {
+        const el = document.getElementById(`econ-rng-${r}`);
+        if (el) {
+          el.style.cssText = curRange === r
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
       });
 
-      const liveBal = (cloudData.mt5Live && Number(cloudData.mt5Live.balance) > 0)
-        ? Math.round(Number(cloudData.mt5Live.balance))
-        : Math.round(estBal);
+      const curImp = (opsState.econPrefs && opsState.econPrefs.impact) || 'high';
+      ['high', 'medium'].forEach(im => {
+        const el = document.getElementById(`econ-imp-${im}`);
+        if (el) {
+          el.style.cssText = curImp === im
+            ? 'background-color: var(--accent); color: var(--accent-fg);'
+            : 'background-color: transparent; color: var(--text-sub);';
+        }
+      });
 
-      const schedules = (settings.cockpit && Array.isArray(settings.cockpit.stopSchedules))
-        ? settings.cockpit.stopSchedules
-        : [];
+      // 通貨フィルターバー
+      const curWrap = document.getElementById('econ-currency-bar');
+      const activeCurs = new Set((opsState.econPrefs && opsState.econPrefs.currencies) || ['USD', 'JPY', 'EUR', 'GBP']);
+      if (curWrap) {
+        curWrap.innerHTML = ALL_CURRENCIES.map(c => {
+          const on = activeCurs.has(c);
+          const st = on
+            ? 'background-color: var(--profit-bg); color: var(--profit-color); border-color: var(--profit-border);'
+            : 'background-color: var(--card-sub); color: var(--text-muted); border-color: var(--card-border);';
+          return `<button type="button" onclick="toggleEconCurrency('${c}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-all" style="${st}">${getCurrencyFlag(c)} ${c}</button>`;
+        }).join('');
+      }
 
-      return { balance: liveBal, trades, schedules };
+      // 停止前・再開目安セレクト＆カスタム時刻入力欄の同期
+      const bSel = document.getElementById('econ-before-select');
+      const rSel = document.getElementById('econ-resume-select');
+      const bCustomWrap = document.getElementById('econ-before-custom-wrap');
+      const rCustomWrap = document.getElementById('econ-resume-custom-wrap');
+      const bCustomInp = document.getElementById('econ-before-custom-time');
+      const rCustomInp = document.getElementById('econ-resume-custom-time');
+
+      const curBeforeMode = opsState.econPrefs.beforeMode || 'fixed20';
+      const curResumeMode = opsState.econPrefs.resumeMode || 'next06';
+      if (bSel) bSel.value = curBeforeMode;
+      if (rSel) rSel.value = curResumeMode;
+      if (bCustomInp) bCustomInp.value = opsState.econPrefs.beforeCustomTime || '20:00';
+      if (rCustomInp) rCustomInp.value = opsState.econPrefs.resumeCustomTime || '06:00';
+      if (bCustomWrap) bCustomWrap.classList.toggle('hidden', curBeforeMode !== 'custom');
+      if (rCustomWrap) rCustomWrap.classList.toggle('hidden', curResumeMode !== 'custom');
+
+      // 登録ボタン件数更新
+      const regBtn = document.getElementById('btn-econ-register');
+      if (regBtn) {
+        const cnt = econState.selectedIds.size;
+        regBtn.textContent = `☁️ 選択した ${cnt}件 を停止予定＆LINE通知へ登録`;
+        regBtn.disabled = cnt === 0;
+      }
+
+      // 指標カードリスト描画
+      const listEl = document.getElementById('econ-events-list');
+      if (!listEl) return;
+
+      const filtered = getFilteredEconEvents();
+      if (filtered.length === 0) {
+        const hint = econState.events.length === 0
+          ? '右上の「📡 指標を最新取得」を押すと来週・今週の重要指標を読み込みます。'
+          : '選択中の期間・重要度・通貨に一致する指標はありません（「🟠 中以上」や「今後14日」もお試しください）。';
+        listEl.innerHTML = `<div class="p-5 rounded-xl t-sub border text-center text-xs t-subtxt">${hint}</div>`;
+        return;
+      }
+
+      // 日付ごとにグルーピング
+      const byDate = {};
+      filtered.forEach(ev => {
+        if (!byDate[ev.date]) byDate[ev.date] = [];
+        byDate[ev.date].push(ev);
+      });
+
+      const dateKeys = Object.keys(byDate).sort();
+      listEl.innerHTML = dateKeys.map(dateStr => {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dowIdx = new Date(y, m - 1, d).getDay();
+        const dow = DOW_NAMES[dowIdx];
+        const dayHeaderCls = dowIdx === 0 ? 't-loss' : dowIdx === 6 ? 't-sky' : 't-text';
+
+        const cardsHtml = byDate[dateStr].map(ev => {
+          const win = computeEconStopWindow(ev);
+          const regSched = findRegisteredScheduleForEcon(ev, win);
+          const isSelected = econState.selectedIds.has(ev.id);
+          const jaTitle = translateEconTitleJa(ev.title);
+          const showOrig = jaTitle !== ev.title;
+          const impBadge = ev.impact === 'high'
+            ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold" style="background-color: var(--loss-bg); color: var(--loss-color);">🔴 重要</span>'
+            : '<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold" style="background-color: var(--amber-bg); color: var(--amber-color);">🟠 中</span>';
+
+          const stopHm = escapeHtml(win.stopAt.slice(11, 16));
+          const resumeHm = escapeHtml(win.resumeAt.slice(11, 16));
+          const stopDayNote = win.stopAt.slice(0, 10) !== ev.date ? `前日` : '';
+
+          const actionBtn = regSched
+            ? `<button type="button" onclick="deleteCloudStopSchedule('${escapeHtml(regSched.id)}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold shrink-0 active:scale-95" style="background-color: var(--card-bg); color: var(--profit-color); border-color: var(--profit-border);" title="タップで停止予定を解除">🛡️ 登録済<span class="block text-[9px] t-muted">${escapeHtml(String(regSched.stopAt).slice(11, 16))}〜 (解除)</span></button>`
+            : isSelected
+            ? `<button type="button" onclick="toggleEconSelection('${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shrink-0 active:scale-95">✅ 停止ON<span class="block text-[9px] opacity-90">${stopDayNote}${stopHm}→${resumeHm}</span></button>`
+            : `<button type="button" onclick="toggleEconSelection('${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl t-card border text-[11px] font-extrabold t-text t-hover shrink-0 active:scale-95">🛑 停止する<span class="block text-[9px] t-muted">${stopDayNote}${stopHm}→${resumeHm}</span></button>`;
+
+          const cardBorder = regSched
+            ? 'border-color: var(--profit-border); background-color: var(--profit-bg);'
+            : isSelected
+            ? 'border-color: var(--amber-border); background-color: var(--amber-bg);'
+            : '';
+
+          return `
+            <div class="p-2.5 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs transition-all" style="${cardBorder}">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono font-extrabold t-text">${escapeHtml(ev.time)}</span>
+                  <span class="font-extrabold t-sky">${getCurrencyFlag(ev.currency)} ${escapeHtml(ev.currency)}</span>
+                  ${impBadge}
+                </div>
+                <p class="font-extrabold t-text leading-snug">${escapeHtml(jaTitle)}</p>
+                ${showOrig ? `<p class="text-[10px] t-muted truncate">${escapeHtml(ev.title)}</p>` : ''}
+                ${(ev.forecast || ev.previous) ? `<p class="text-[10px] t-subtxt">予想: ${escapeHtml(ev.forecast || '-')} ／ 前回: ${escapeHtml(ev.previous || '-')}</p>` : ''}
+              </div>
+              ${actionBtn}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-extrabold ${dayHeaderCls}">📅 ${m}/${d}(${dow})</span>
+              <span class="text-[10px] font-bold t-muted">${byDate[dateStr].length}件</span>
+            </div>
+            <div class="space-y-1.5">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     // =========================================================================
-    // 4. 最新相場レート自動取得（XAUUSD / USDJPY / GBPJPY / EURJPY）
+    // 6. 定期停止自動生成・手動追加・ドラフト・クラウド停止予定一覧
     // =========================================================================
-    async function fetchWithTimeout(url, ms = 6000) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), ms);
-      try {
-        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
-        return await res.json();
-      } finally {
-        clearTimeout(timer);
+    function pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr = '06:00') {
+      const cleanTime = (timeStr || '20:00').slice(0, 5);
+      const cleanResume = (resumeTimeStr || '06:00').slice(0, 5);
+      const stopAt = `${dateStr}T${cleanTime}`;
+      const dup = (opsState.eventDrafts || []).some(d => d.stopAt === stopAt && d.reason === reason);
+      if (dup) return false;
+      opsState.eventDrafts.push({
+        id: genId('dr'),
+        date: dateStr,
+        time: cleanTime,
+        resumeTime: cleanResume,
+        stopAt,
+        resumeAt: calcResumeIso(dateStr, cleanTime, cleanResume),
+        reason,
+        checked: true
+      });
+      return true;
+    }
+
+    function fillEventPreset(reason, timeStr, resumeTimeStr = '06:00') {
+      const rInp = document.getElementById('ev-reason');
+      const tInp = document.getElementById('ev-time');
+      const rtInp = document.getElementById('ev-resume-time');
+      if (rInp) rInp.value = reason;
+      if (tInp) tInp.value = timeStr;
+      if (rtInp) rtInp.value = resumeTimeStr;
+    }
+
+    function toggleAutoGenEditMode() {
+      isEditingAutoGen = !isEditingAutoGen;
+      renderAutoGenSection();
+    }
+
+    function renderAutoGenSection() {
+      const btnWrap = document.getElementById('autogen-buttons-wrap');
+      const edWrap = document.getElementById('autogen-editor-wrap');
+      const edList = document.getElementById('autogen-edit-list');
+      const toggleBtn = document.getElementById('btn-toggle-autogen-edit');
+      const rules = opsState.autoGenRules || [];
+
+      if (toggleBtn) toggleBtn.textContent = isEditingAutoGen ? '✅ 編集を閉じる' : '✏️ 編集・追加';
+      if (edWrap) edWrap.classList.toggle('hidden', !isEditingAutoGen);
+
+      const typeLabelMap = {
+        weekly_dow:      r => `毎週${DOW_NAMES[Number(r.dow ?? 5)]}曜 (${r.weeks || 6}週分)`,
+        nth_weekday:     r => `第${r.nth || 1}${DOW_NAMES[Number(r.dow ?? 5)]}曜`,
+        month_end_biz:   () => '月末最終営業日',
+        month_start_biz: () => '月初第1営業日',
+        gotobi:          () => 'ゴトー日 (5・10日)',
+        selected_date:   () => '選択日'
+      };
+
+      if (btnWrap) {
+        if (rules.length === 0) {
+          btnWrap.innerHTML = `<p class="text-[11px] t-muted">「✏️ 編集・追加」から自動生成ボタンを作成できます</p>`;
+        } else {
+          btnWrap.innerHTML = rules.map((r, idx) => {
+            const cls = r.colorStyle === 'amber' ? 't-amber'
+              : r.colorStyle === 'sky' ? 't-sky'
+              : r.colorStyle === 'profit' ? 't-profit'
+              : 't-text';
+            const patText = (typeLabelMap[r.ruleType] || typeLabelMap.selected_date)(r);
+            return `
+              <button type="button" onclick="executeAutoGenRule(${idx})" class="px-3 py-2 rounded-xl t-card border text-xs font-extrabold ${cls} t-hover active:scale-95 text-left">
+                ${escapeHtml(r.icon || '⚡')} ${escapeHtml(r.reason || '停止予定')}
+                <span class="text-[10px] font-bold t-subtxt ml-1">(${escapeHtml(patText)} ${escapeHtml(r.time || '20:00')}→${escapeHtml(r.resumeTime || '06:00')})</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      if (edList && isEditingAutoGen) {
+        edList.innerHTML = rules.map((r, idx) => `
+          <div class="p-2.5 rounded-xl t-card border space-y-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                <input type="text" value="${escapeHtml(r.icon || '⚡')}" onchange="updateAutoGenRule(${idx}, 'icon', this.value)" class="w-10 t-input border rounded-lg px-1.5 py-1 text-center text-xs outline-none">
+                <input type="text" value="${escapeHtml(r.reason || '')}" onchange="updateAutoGenRule(${idx}, 'reason', this.value)" placeholder="停止理由" class="flex-1 min-w-0 t-input border rounded-lg px-2 py-1 text-xs font-extrabold outline-none">
+              </div>
+              <button type="button" onclick="removeAutoGenRule(${idx})" class="px-2 py-1 rounded-lg t-sub border text-xs font-bold t-loss">消去</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[9px] font-bold t-muted mb-0.5">日付パターン</label>
+                <select onchange="updateAutoGenRule(${idx}, 'ruleType', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-bold outline-none">
+                  <option value="weekly_dow" ${r.ruleType === 'weekly_dow' ? 'selected' : ''}>毎週指定曜日</option>
+                  <option value="nth_weekday" ${r.ruleType === 'nth_weekday' ? 'selected' : ''}>第N指定曜日</option>
+                  <option value="month_end_biz" ${r.ruleType === 'month_end_biz' ? 'selected' : ''}>月末営業日</option>
+                  <option value="month_start_biz" ${r.ruleType === 'month_start_biz' ? 'selected' : ''}>月初営業日</option>
+                  <option value="gotobi" ${r.ruleType === 'gotobi' ? 'selected' : ''}>ゴトー日</option>
+                  <option value="selected_date" ${r.ruleType === 'selected_date' ? 'selected' : ''}>下の選択日</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold t-muted mb-0.5">曜日 / 週数・第N</label>
+                <div class="flex gap-1">
+                  <select onchange="updateAutoGenRule(${idx}, 'dow', Number(this.value))" class="flex-1 t-input border rounded-lg px-1 py-1 text-[11px] font-bold outline-none">
+                    ${DOW_NAMES.map((dn, di) => `<option value="${di}" ${Number(r.dow ?? 5) === di ? 'selected' : ''}>${dn}</option>`).join('')}
+                  </select>
+                  <input type="number" min="1" max="12" value="${r.ruleType === 'nth_weekday' ? (r.nth || 1) : (r.weeks || 6)}" onchange="updateAutoGenRule(${idx}, '${r.ruleType === 'nth_weekday' ? 'nth' : 'weeks'}', Number(this.value))" class="w-11 t-input border rounded-lg px-1 py-1 text-[11px] font-bold text-center outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold t-amber mb-0.5">停止時刻</label>
+                <input type="time" value="${escapeHtml(r.time || '20:00')}" onchange="updateAutoGenRule(${idx}, 'time', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-extrabold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold t-sky mb-0.5">再開時刻</label>
+                <input type="time" value="${escapeHtml(r.resumeTime || '06:00')}" onchange="updateAutoGenRule(${idx}, 'resumeTime', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-extrabold outline-none">
+              </div>
+            </div>
+          </div>
+        `).join('');
       }
     }
 
+    function updateAutoGenRule(idx, key, val) {
+      if (!opsState.autoGenRules[idx]) return;
+      opsState.autoGenRules[idx][key] = val;
+      saveOpsState();
+      renderAutoGenSection();
+    }
+
+    function addAutoGenRule() {
+      opsState.autoGenRules.push({
+        id: genId('ag'),
+        icon: '⚡',
+        reason: 'カスタム停止予定',
+        ruleType: 'selected_date',
+        dow: 5,
+        weeks: 4,
+        nth: 1,
+        time: '20:00',
+        resumeTime: '06:00',
+        colorStyle: 'default'
+      });
+      saveOpsState();
+      renderAutoGenSection();
+    }
+
+    function removeAutoGenRule(idx) {
+      opsState.autoGenRules.splice(idx, 1);
+      saveOpsState();
+      renderAutoGenSection();
+    }
+
+    function findNthWeekdayInMonth(year, month, dow, nth) {
+      const firstDow = new Date(year, month, 1).getDay();
+      const firstMatchDay = 1 + ((dow - firstDow + 7) % 7);
+      const day = firstMatchDay + (Math.max(1, nth) - 1) * 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      if (day > daysInMonth) return null;
+      return formatDateYMD(new Date(year, month, day));
+    }
+
+    function executeAutoGenRule(idx) {
+      const r = opsState.autoGenRules[idx];
+      if (!r) return;
+      let added = 0;
+      const tStr = r.time || '20:00';
+      const rtStr = r.resumeTime || '06:00';
+
+      if (r.ruleType === 'weekly_dow') {
+        const targetDow = Number(r.dow ?? 5);
+        const weeks = Math.max(1, Number(r.weeks || 6));
+        const curDow = todayObj.getDay();
+        let offset = (targetDow - curDow + 7) % 7;
+        for (let w = 0; w < weeks; w++) {
+          const dStr = addDaysStr(todayStr, offset + w * 7);
+          if (pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
+        }
+      } else if (r.ruleType === 'nth_weekday') {
+        const targetDow = Number(r.dow ?? 5);
+        const nth = Math.max(1, Number(r.nth || 1));
+        let dStr = findNthWeekdayInMonth(todayObj.getFullYear(), todayObj.getMonth(), targetDow, nth);
+        if (!dStr || dStr < todayStr) {
+          const nextM = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 1);
+          dStr = findNthWeekdayInMonth(nextM.getFullYear(), nextM.getMonth(), targetDow, nth);
+        }
+        if (dStr && pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
+      } else if (r.ruleType === 'month_end_biz') {
+        let dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 0);
+        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() - 1);
+        let dStr = formatDateYMD(dt);
+        if (dStr < todayStr) {
+          dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 2, 0);
+          while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() - 1);
+          dStr = formatDateYMD(dt);
+        }
+        if (pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
+      } else if (r.ruleType === 'month_start_biz') {
+        let dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 1);
+        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() + 1);
+        if (pushUniqueDraft(formatDateYMD(dt), tStr, r.reason, rtStr)) added++;
+      } else if (r.ruleType === 'gotobi') {
+        for (let i = 0; i <= 31; i++) {
+          const dStr = addDaysStr(todayStr, i);
+          const dayNum = parseInt(dStr.slice(8, 10), 10);
+          const dt = new Date(Number(dStr.slice(0, 4)), Number(dStr.slice(5, 7)) - 1, dayNum);
+          if (dayNum % 5 === 0 && dt.getDay() !== 0 && dt.getDay() !== 6) {
+            if (pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
+          }
+        }
+      } else {
+        const picked = document.getElementById('ev-date')?.value || todayStr;
+        if (pushUniqueDraft(picked, tStr, r.reason, rtStr)) added++;
+      }
+
+      opsState.eventDrafts.sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
+      saveOpsState();
+      renderEventDrafts();
+      showToast(added > 0 ? `${added}件の候補を追加しました` : '同じ候補はすでにリストにあります', added > 0 ? 'success' : 'info');
+    }
+
+    function addEventToDraft() {
+      const dateStr = document.getElementById('ev-date')?.value || todayStr;
+      const timeStr = document.getElementById('ev-time')?.value || '20:00';
+      const resumeTimeStr = document.getElementById('ev-resume-time')?.value || '06:00';
+      const reason = (document.getElementById('ev-reason')?.value || '').trim() || '重要指標停止';
+
+      const ok = pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr);
+      if (!ok) {
+        showToast('同じ日時の候補がすでにあります', 'info');
+        return;
+      }
+      document.getElementById('ev-reason').value = '';
+      opsState.eventDrafts.sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
+      saveOpsState();
+      renderEventDrafts();
+      showToast(`候補に追加しました（${timeStr}→${resumeTimeStr}）`, 'success');
+    }
+
+    function toggleDraftCheck(id) {
+      const item = opsState.eventDrafts.find(d => d.id === id);
+      if (!item) return;
+      item.checked = !item.checked;
+      saveOpsState();
+      renderEventDrafts();
+    }
+
+    function removeDraftItem(id) {
+      opsState.eventDrafts = opsState.eventDrafts.filter(d => d.id !== id);
+      saveOpsState();
+      renderEventDrafts();
+    }
+
+    function clearEventDrafts() {
+      opsState.eventDrafts = [];
+      saveOpsState();
+      renderEventDrafts();
+    }
+
+    function renderEventDrafts() {
+      const list = opsState.eventDrafts || [];
+      document.getElementById('ev-draft-count').textContent = list.filter(x => x.checked).length;
+      const wrap = document.getElementById('ev-draft-list');
+      if (!wrap) return;
+
+      if (list.length === 0) {
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-4">一括登録待ちの候補はありません（上の自動生成ボタンや手動入力から追加できます）</p>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(d => `
+        <div class="p-2.5 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs ${d.checked ? '' : 'opacity-50'}">
+          <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" ${d.checked ? 'checked' : ''} onchange="toggleDraftCheck('${escapeHtml(d.id)}')" class="w-4 h-4 accent-emerald-600 shrink-0">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold t-amber">🛑 ${escapeHtml(formatJstLabel(d.stopAt))}</span>
+                <span class="font-extrabold t-text">${escapeHtml(d.reason)}</span>
+              </div>
+              <p class="text-[10px] t-muted">▶️ 再開目安: ${escapeHtml(formatJstLabel(d.resumeAt))}</p>
+            </div>
+          </label>
+          <button type="button" onclick="removeDraftItem('${escapeHtml(d.id)}')" class="t-muted hover:text-rose-500 font-bold px-1.5 shrink-0">✕</button>
+        </div>
+      `).join('');
+    }
+
+    async function pushDraftEventsToCloud() {
+      const targets = (opsState.eventDrafts || []).filter(d => d.checked);
+      if (targets.length === 0) {
+        showToast('登録する予定にチェックを入れてください', 'info');
+        return;
+      }
+
+      let added = 0;
+      const ok = await mutateCloudStopSchedules(scheds => {
+        targets.forEach(d => {
+          const dup = scheds.some(s => s && !s.completed && s.stopAt === d.stopAt && s.reason === d.reason);
+          if (!dup) {
+            scheds.push({
+              id: genId('stop'),
+              stopAt: d.stopAt,
+              resumeAt: d.resumeAt,
+              reason: d.reason,
+              completed: false
+            });
+            added++;
+          }
+        });
+        scheds.sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
+        return added > 0;
+      }, `${added}件の停止予定をクラウドへ一括登録しました！`);
+
+      if (ok) {
+        opsState.eventDrafts = opsState.eventDrafts.filter(d => !d.checked);
+        saveOpsState();
+        renderEventDrafts();
+      } else if (added === 0) {
+        showToast('選択した予定はすべてクラウドに登録済みです', 'info');
+      }
+    }
+
+    async function deleteCloudStopSchedule(id) {
+      await mutateCloudStopSchedules(scheds => {
+        const idx = scheds.findIndex(s => s && s.id === id);
+        if (idx === -1) return false;
+        scheds.splice(idx, 1);
+        return true;
+      }, '停止予定を削除しました');
+    }
+
+    function renderCloudStopList() {
+      const wrap = document.getElementById('ev-cloud-list');
+      if (!wrap) return;
+      const scheds = [...getCloudStopSchedules()].sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
+
+      if (!cloudConfig.gasUrl) {
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-4">右上の「☁️ 連携設定」でGASに接続すると登録済みの停止予定が表示されます</p>`;
+        return;
+      }
+      if (scheds.length === 0) {
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-4">現在クラウドに登録されている停止予定はありません</p>`;
+        return;
+      }
+
+      wrap.innerHTML = scheds.map(s => `
+        <div class="p-2.5 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs ${s.completed ? 'opacity-50' : ''}">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-extrabold t-amber">⏰ ${escapeHtml(formatJstLabel(s.stopAt))}</span>
+              <span class="font-extrabold t-text">${escapeHtml(s.reason || '停止予定')}</span>
+              ${s.completed ? '<span class="text-[10px] font-bold t-profit">✅ 済</span>' : ''}
+            </div>
+            ${s.resumeAt ? `<p class="text-[10px] t-muted mt-0.5">▶️ 再開目安: ${escapeHtml(formatJstLabel(s.resumeAt))}</p>` : ''}
+          </div>
+          <button type="button" onclick="deleteCloudStopSchedule('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg t-card border text-[10px] font-extrabold t-loss shrink-0">削除</button>
+        </div>
+      `).join('');
+    }
+
+    function renderEventsTab() {
+      renderEconCalendarSection();
+      renderAutoGenSection();
+      renderEventDrafts();
+      renderCloudStopList();
+    }
+
+    // =========================================================================
+    // 7. タブ2: 5EAロット計算 ＆ 破綻リスクシミュレーション
+    // =========================================================================
     async function fetchLiveMarketRates(silent = false) {
       const btn = document.getElementById('btn-fetch-rates');
       if (btn) btn.textContent = '📡 取得中...';
 
-      let fxOk = false;
-      let goldOk = false;
-
+      let ok = false;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5500);
       try {
-        const json = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 5500);
-        if (json && json.rates && json.rates.JPY && json.rates.GBP && json.rates.EUR) {
-          marketRates.USDJPY = Number(json.rates.JPY);
-          marketRates.GBPJPY = Number(json.rates.JPY) / Number(json.rates.GBP);
-          marketRates.EURJPY = Number(json.rates.JPY) / Number(json.rates.EUR);
-          fxOk = true;
+        const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', {
+          cache: 'no-store',
+          signal: ctrl.signal
+        });
+        const json = await res.json();
+        const u = json && json.usd;
+        if (u && Number(u.jpy) > 50) {
+          const usdjpy = Number(u.jpy);
+          opsState.rates.USDJPY = Math.round(usdjpy * 10) / 10;
+          if (Number(u.gbp) > 0) opsState.rates.GBPJPY = Math.round((usdjpy / Number(u.gbp)) * 10) / 10;
+          if (Number(u.eur) > 0) opsState.rates.EURJPY = Math.round((usdjpy / Number(u.eur)) * 10) / 10;
+          if (Number(u.xau) > 0) opsState.rates.XAUUSD = Math.round(1 / Number(u.xau));
+          ok = true;
         }
       } catch (e) {}
-
-      if (!fxOk) {
-        try {
-          const json = await fetchWithTimeout('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 5500);
-          if (json && json.usd && json.usd.jpy && json.usd.gbp && json.usd.eur) {
-            marketRates.USDJPY = Number(json.usd.jpy);
-            marketRates.GBPJPY = Number(json.usd.jpy) / Number(json.usd.gbp);
-            marketRates.EURJPY = Number(json.usd.jpy) / Number(json.usd.eur);
-            if (json.usd.xau && Number(json.usd.xau) > 0) {
-              marketRates.XAUUSD = 1 / Number(json.usd.xau);
-              goldOk = true;
-            }
-            fxOk = true;
-          }
-        } catch (e) {}
-      }
-
-      if (!goldOk) {
-        try {
-          const json = await fetchWithTimeout('https://api.gold-api.com/price/XAU', 5500);
-          if (json && Number(json.price) > 0) {
-            marketRates.XAUUSD = Number(json.price);
-            goldOk = true;
-          }
-        } catch (e) {}
-      }
-
-      if (!goldOk) {
-        try {
-          const json = await fetchWithTimeout('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json', 5500);
-          if (json && json.xau && Number(json.xau.usd) > 0) {
-            marketRates.XAUUSD = Number(json.xau.usd);
-            goldOk = true;
-          }
-        } catch (e) {}
-      }
+      clearTimeout(timer);
 
       if (btn) btn.textContent = '📡 最新レート取得';
-
-      if (fxOk || goldOk) {
-        marketRates.updatedAt = new Date().toISOString();
+      syncRateInputs();
+      if (ok) {
         saveOpsState();
-        syncAllRateInputs();
-        updateLiveRatesBar(true);
-        renderEaPortfolio();
         recalcRisk();
-        if (!silent) showToast('最新相場レート（4銘柄）を反映しました', 'success');
-      } else {
-        syncAllRateInputs();
-        updateLiveRatesBar(false);
-        if (!silent) showToast('外部通信がブロックされました（4銘柄欄から手入力も可能です）', 'error');
+        if (!silent) showToast('最新相場レート（4銘柄）を更新しました', 'success');
+      } else if (!silent) {
+        showToast('自動取得に失敗しました（手入力で調整できます）', 'info');
       }
     }
 
-    function syncAllRateInputs() {
-      const setVal = (id, v) => {
-        const el = document.getElementById(id);
-        if (el) el.value = v;
-      };
-      setVal('risk-rate-XAUUSD', Math.round(marketRates.XAUUSD));
-      setVal('risk-rate-USDJPY', Number(marketRates.USDJPY).toFixed(2));
-      setVal('risk-rate-GBPJPY', Number(marketRates.GBPJPY).toFixed(2));
-      setVal('risk-rate-EURJPY', Number(marketRates.EURJPY).toFixed(2));
+    function syncRateInputs() {
+      const r = opsState.rates || {};
+      if (document.getElementById('rate-xauusd')) document.getElementById('rate-xauusd').value = r.XAUUSD || 2700;
+      if (document.getElementById('rate-usdjpy')) document.getElementById('rate-usdjpy').value = r.USDJPY || 155;
+      if (document.getElementById('rate-gbpjpy')) document.getElementById('rate-gbpjpy').value = r.GBPJPY || 196;
+      if (document.getElementById('rate-eurjpy')) document.getElementById('rate-eurjpy').value = r.EURJPY || 163;
     }
 
-    function updateLiveRatesBar(fetchedOk = true) {
-      const sumEl = document.getElementById('live-rates-summary');
-      const timeEl = document.getElementById('live-rates-time');
-      if (sumEl) {
-        const icon = fetchedOk && marketRates.updatedAt ? '📡' : '✏️';
-        sumEl.textContent = `${icon} 金 $${Math.round(marketRates.XAUUSD).toLocaleString()} ｜ ドル円 ${Number(marketRates.USDJPY).toFixed(2)} ｜ ポン円 ${Number(marketRates.GBPJPY).toFixed(2)} ｜ ユロ円 ${Number(marketRates.EURJPY).toFixed(2)}`;
-      }
-      if (timeEl) {
-        if (marketRates.updatedAt) {
-          const d = new Date(marketRates.updatedAt);
-          timeEl.textContent = `取得済 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        } else {
-          timeEl.textContent = '手入力/初期値（本番公開時に自動取得）';
-        }
-      }
+    function onMarketRateInput() {
+      opsState.rates.XAUUSD = Math.max(100, Number(document.getElementById('rate-xauusd')?.value) || 2700);
+      opsState.rates.USDJPY = Math.max(50,  Number(document.getElementById('rate-usdjpy')?.value) || 155);
+      opsState.rates.GBPJPY = Math.max(50,  Number(document.getElementById('rate-gbpjpy')?.value) || 196);
+      opsState.rates.EURJPY = Math.max(50,  Number(document.getElementById('rate-eurjpy')?.value) || 163);
+      saveOpsState();
+      recalcRisk();
     }
 
-    function onManualRateInput(sym, rawVal) {
-      const v = Number(rawVal);
-      if (!isNaN(v) && v > 0) {
-        marketRates[sym] = v;
-        saveOpsState();
-        updateLiveRatesBar(false);
-        renderEaPortfolio();
-        recalcRisk();
-      }
-    }
-
-    // =========================================================================
-    // 5. タブ1: EA個別ポートフォリオ配分 ＆ ロット適正化・破綻リスク計算機
-    // =========================================================================
     function getSymbolRiskParams(sym, lev) {
-      const usdjpy = Math.max(50, Number(marketRates.USDJPY) || 155);
+      const r = opsState.rates || {};
+      const xau = Number(r.XAUUSD || 2700);
+      const usd = Number(r.USDJPY || 155);
+      const gbp = Number(r.GBPJPY || 196);
+      const eur = Number(r.EURJPY || 163);
+
       if (sym === 'XAUUSD') {
-        const gold = Math.max(100, Number(marketRates.XAUUSD) || 2700);
-        return {
-          yenPerUnitPerLot: 100 * usdjpy,
-          marginPerLot: (100 * gold * usdjpy) / lev,
-          stressMove: 20
-        };
+        return { yenPerUnitPerLot: 100 * usd, marginPerLot: (100 * xau * usd) / lev, stressMove: 20, unitLabel: '$', isGold: true };
       }
-      const pairRate = Math.max(50, Number(marketRates[sym]) || usdjpy);
-      return {
-        yenPerUnitPerLot: 1000,
-        marginPerLot: (100000 * pairRate) / lev,
-        stressMove: 100
-      };
+      if (sym === 'GBPJPY') {
+        return { yenPerUnitPerLot: 1000, marginPerLot: (100000 * gbp) / lev, stressMove: 100, unitLabel: 'pips', isGold: false };
+      }
+      if (sym === 'EURJPY') {
+        return { yenPerUnitPerLot: 1000, marginPerLot: (100000 * eur) / lev, stressMove: 100, unitLabel: 'pips', isGold: false };
+      }
+      return { yenPerUnitPerLot: 1000, marginPerLot: (100000 * usd) / lev, stressMove: 100, unitLabel: 'pips', isGold: false };
+    }
+
+    function getCloudBalance() {
+      if (!cloudData) return 0;
+      if (cloudData.mt5Live && Number(cloudData.mt5Live.balance) > 0) return Math.round(Number(cloudData.mt5Live.balance));
+      let bal = Number((cloudData.settings && cloudData.settings.initialCapital) || 100000);
+      (cloudData.trades || []).forEach(t => { bal += Number(t.amount || 0); });
+      (cloudData.transfers || []).forEach(tr => {
+        const a = Math.abs(Number(tr.amount || 0));
+        if (tr.type === 'deposit') bal += a; else bal -= a;
+      });
+      return Math.max(0, Math.round(bal));
     }
 
     function applyLiveBalanceToRisk(silent = false) {
-      const { balance } = getFxSummaryFromCloud();
-      if (balance > 0) {
-        const inp = document.getElementById('risk-balance');
-        if (inp) inp.value = balance;
-        renderEaPortfolio();
-        recalcRisk();
-        if (!silent) showToast(`現在の口座残高（${formatYen(balance)}）を反映しました`, 'success');
-      } else if (!silent) {
-        showToast('先に右上の「☁️ 連携設定」からGASを接続してください', 'info');
+      const bal = getCloudBalance();
+      if (bal <= 0) {
+        if (!silent) showToast('先にクラウド同期を実行してください', 'info');
+        return;
       }
+      const inp = document.getElementById('risk-balance');
+      if (inp) inp.value = bal;
+      recalcRisk();
+      if (!silent) showToast(`現在の口座残高 ${formatYen(bal)} を反映しました`, 'success');
     }
 
     function renderEaPortfolio() {
@@ -1170,27 +2034,24 @@
       const list = opsState.eaPortfolio || [];
       const lev = Math.max(1, Number(document.getElementById('risk-leverage')?.value) || 1000);
 
-      let totalStressLossForWeight = 0;
-      const itemMetrics = list.map(ea => {
+      let totalStress = 0;
+      const metrics = list.map(ea => {
         const p = getSymbolRiskParams(ea.symbol, lev);
         const effLot = ea.enabled ? (Number(ea.lot || 0) * Math.max(1, Number(ea.maxPos || 1))) : 0;
         const margin = p.marginPerLot * effLot;
         const stressLoss = p.yenPerUnitPerLot * p.stressMove * effLot;
-        if (ea.enabled) totalStressLossForWeight += stressLoss;
+        if (ea.enabled) totalStress += stressLoss;
         return { effLot, margin, stressLoss };
       });
 
       wrap.innerHTML = list.map((ea, idx) => {
-        const m = itemMetrics[idx];
-        const weightPct = (ea.enabled && totalStressLossForWeight > 0)
-          ? ((m.stressLoss / totalStressLossForWeight) * 100).toFixed(0)
-          : '0';
-
+        const m = metrics[idx];
+        const wPct = (ea.enabled && totalStress > 0) ? ((m.stressLoss / totalStress) * 100).toFixed(0) : '0';
         return `
           <div class="p-2.5 rounded-xl border t-sub space-y-2 ${ea.enabled ? '' : 'opacity-50'}">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 flex-1 min-w-0">
-                <input type="checkbox" ${ea.enabled ? 'checked' : ''} onchange="updateEaPortfolioRow(${idx}, 'enabled', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
+              <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                <input type="checkbox" ${ea.enabled ? 'checked' : ''} onchange="updateEaPortfolioRow(${idx}, 'enabled', this.checked)" class="w-4 h-4 accent-emerald-600 shrink-0">
                 <input type="text" value="${escapeHtml(ea.name)}" onchange="updateEaPortfolioRow(${idx}, 'name', this.value)" class="t-input border rounded-lg px-2 py-1 text-xs font-extrabold w-28 sm:w-36 outline-none">
                 <select onchange="updateEaPortfolioRow(${idx}, 'symbol', this.value)" class="t-input border rounded-lg px-2 py-1 text-[11px] font-bold outline-none">
                   <option value="XAUUSD" ${ea.symbol === 'XAUUSD' ? 'selected' : ''}>XAUUSD</option>
@@ -1199,12 +2060,11 @@
                   <option value="EURJPY" ${ea.symbol === 'EURJPY' ? 'selected' : ''}>EURJPY</option>
                 </select>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-card border t-sky">リスク比 ${weightPct}%</span>
-                <button type="button" onclick="removeEaPortfolioRow(${idx})" class="text-xs font-bold t-muted hover:text-rose-500 px-1" title="削除">✕</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md t-card border t-sky">リスク比 ${wPct}%</span>
+                <button type="button" onclick="removeEaPortfolioRow(${idx})" class="text-xs font-bold t-muted hover:text-rose-500 px-1">✕</button>
               </div>
             </div>
-
             <div class="grid grid-cols-3 gap-2 items-center text-[11px]">
               <div>
                 <label class="block text-[9px] font-bold t-muted mb-0.5">1ポジ Lot</label>
@@ -1238,8 +2098,7 @@
       list.forEach(ea => {
         const effLot = Number(ea.lot || 0) * Math.max(1, Number(ea.maxPos || 1));
         const p = getSymbolRiskParams(ea.symbol, lev);
-        if (ea.symbol === 'XAUUSD') goldLot += effLot;
-        else fxLot += effLot;
+        if (p.isGold) goldLot += effLot; else fxLot += effLot;
         totalMargin += p.marginPerLot * effLot;
         totalStressLoss += p.yenPerUnitPerLot * p.stressMove * effLot;
       });
@@ -1288,11 +2147,8 @@
       if (!opsState.eaPortfolio[idx]) return;
       opsState.eaPortfolio[idx][key] = val;
       saveOpsState();
-      if (keepFocus) {
-        updateEaPortfolioMetrics();
-      } else {
-        renderEaPortfolio();
-      }
+      if (keepFocus) updateEaPortfolioMetrics();
+      else renderEaPortfolio();
     }
 
     function addEaPortfolioRow() {
@@ -1309,92 +2165,62 @@
     }
 
     function removeEaPortfolioRow(idx) {
-      if (opsState.eaPortfolio.length <= 1) {
-        showToast('最低1つのEA行は残してください', 'info');
-        return;
-      }
+      if (opsState.eaPortfolio.length <= 1) return;
       opsState.eaPortfolio.splice(idx, 1);
       saveOpsState();
       renderEaPortfolio();
     }
 
-    function resetEaPortfolioDefault() {
-      opsState.eaPortfolio = JSON.parse(JSON.stringify(DEFAULT_EA_PORTFOLIO));
-      saveOpsState();
-      renderEaPortfolio();
-      showToast('初期のEA配分リスト（Ghost/Raven/Storm/Phantom/Orbit3通貨）に戻しました', 'success');
-    }
-
     function loadEaPortfolioFromCloud() {
-      const { trades } = getFxSummaryFromCloud();
-      if (!trades || trades.length === 0) {
-        showToast('先にGAS連携でトレード履歴を読み込んでください', 'error');
+      const trades = (cloudData && Array.isArray(cloudData.trades)) ? cloudData.trades : [];
+      if (trades.length === 0) {
+        showToast('先にGAS連携でトレード履歴を読み込んでください', 'info');
         return;
       }
-
-      const detectStdSymbol = (rawSym) => {
-        const s = String(rawSym || '').toUpperCase();
-        if (s.includes('GBPJPY')) return 'GBPJPY';
-        if (s.includes('EURJPY')) return 'EURJPY';
-        if (s.includes('USDJPY')) return 'USDJPY';
-        return 'XAUUSD';
-      };
-
-      const buckets = {};
+      const byEa = {};
       trades.forEach(t => {
         const tag = (t.tags && t.tags[0]) ? t.tags[0] : '';
         if (!tag || tag === '裁量') return;
-        const sym = detectStdSymbol(t.symbol);
-        const key = `${tag}__${sym}`;
-        if (!buckets[key]) buckets[key] = { tag, sym, lots: [] };
+        if (!byEa[tag]) byEa[tag] = { lots: [], symbols: {} };
         const l = Number(t.lot || t.lots || 0);
-        if (l > 0) buckets[key].lots.push(l);
+        if (l > 0) byEa[tag].lots.push(l);
+        const s = String(t.symbol || '').toUpperCase();
+        if (s) byEa[tag].symbols[s] = (byEa[tag].symbols[s] || 0) + 1;
       });
-
-      const entries = Object.values(buckets);
+      const entries = Object.entries(byEa);
       if (entries.length === 0) {
-        showToast('EAタグ付きのトレード履歴が見つかりませんでした', 'error');
+        showToast('EAタグ付き履歴が見つかりませんでした', 'info');
         return;
       }
-
-      const tagCounts = {};
-      entries.forEach(e => { tagCounts[e.tag] = (tagCounts[e.tag] || 0) + 1; });
-
-      opsState.eaPortfolio = entries.map(e => {
-        const avgLot = e.lots.length > 0
-          ? Math.max(0.01, Math.round((e.lots.reduce((a, b) => a + b, 0) / e.lots.length) * 100) / 100)
-          : 0.10;
-        const displayName = (tagCounts[e.tag] > 1 && !e.tag.toUpperCase().includes(e.sym))
-          ? `${e.tag} (${e.sym})`
-          : e.tag;
-        return {
-          id: genId('ea'),
-          name: displayName,
-          symbol: e.sym,
-          lot: avgLot,
-          maxPos: 1,
-          enabled: true
-        };
+      opsState.eaPortfolio = entries.map(([name, info]) => {
+        const avgLot = info.lots.length > 0
+          ? Math.max(0.01, Math.round((info.lots.reduce((a, b) => a + b, 0) / info.lots.length) * 100) / 100)
+          : 0.06;
+        const topSymRaw = Object.entries(info.symbols).sort((a, b) => b[1] - a[1])[0]?.[0] || 'XAUUSD';
+        let sym = 'XAUUSD';
+        if (topSymRaw.includes('USDJPY')) sym = 'USDJPY';
+        else if (topSymRaw.includes('GBPJPY')) sym = 'GBPJPY';
+        else if (topSymRaw.includes('EURJPY')) sym = 'EURJPY';
+        return { id: genId('ea'), name, symbol: sym, lot: avgLot, maxPos: 1, enabled: true };
       });
-
       saveOpsState();
       renderEaPortfolio();
-      showToast(`クラウド履歴から ${entries.length}枠のEA平均ロットを反映しました`, 'success');
+      showToast(`実績履歴から ${entries.length}個のEA平均ロットを反映しました`, 'success');
     }
 
     function syncPortfolioLotToTester() {
       const sym = document.getElementById('risk-symbol').value;
-      const sumSymLot = (opsState.eaPortfolio || [])
+      const sumLot = (opsState.eaPortfolio || [])
         .filter(ea => ea.enabled && ea.symbol === sym)
         .reduce((s, ea) => s + Number(ea.lot || 0) * Math.max(1, Number(ea.maxPos || 1)), 0);
-      const sumAllLot = (opsState.eaPortfolio || [])
+      const fallbackAll = (opsState.eaPortfolio || [])
         .filter(ea => ea.enabled)
         .reduce((s, ea) => s + Number(ea.lot || 0) * Math.max(1, Number(ea.maxPos || 1)), 0);
-      const target = sumSymLot > 0 ? sumSymLot : sumAllLot;
+      const target = sumLot > 0 ? sumLot : fallbackAll;
       if (target <= 0) return;
       document.getElementById('risk-test-lot').value = target.toFixed(2);
       recalcRisk();
-      showToast(`${sumSymLot > 0 ? sym : '全稼働EA'} の実効合計 ${target.toFixed(2)} Lot を下の耐久表へ反映しました`, 'success');
+      showToast(`${sym} 対象の実効合計 ${target.toFixed(2)} Lot を耐久表へ反映しました`, 'success');
     }
 
     function autoScaleEaPortfolio() {
@@ -1404,10 +2230,7 @@
       const allowLossYen = bal * (allowDdPct / 100);
 
       const enabled = (opsState.eaPortfolio || []).filter(ea => ea.enabled);
-      if (enabled.length === 0) {
-        showToast('稼働ONのEAを1つ以上選択してください', 'error');
-        return;
-      }
+      if (enabled.length === 0) return;
 
       let currentStressLoss = 0;
       enabled.forEach(ea => {
@@ -1424,28 +2247,12 @@
       });
       saveOpsState();
       renderEaPortfolio();
-      showToast(`許容DD ${allowDdPct}%（${formatYen(allowLossYen)}）に収まるよう、現在の比率で各EAロットを按分しました`, 'success');
+      showToast(`許容DD ${allowDdPct}%（${formatYen(allowLossYen)}）に合わせて各EAロットを按分しました`, 'success');
     }
 
-    function onRiskSymbolChange() {
-      const sym = document.getElementById('risk-symbol').value;
-      const advLbl = document.getElementById('risk-adverse-label');
-      const advInp = document.getElementById('risk-adverse-move');
-
-      if (sym === 'XAUUSD') {
-        advLbl.textContent = '想定する逆行幅（$幅 / 例:30=$30）';
-        advInp.value = 30;
-      } else {
-        advLbl.textContent = '想定する逆行幅（pips / 例:100=1円）';
-        advInp.value = 100;
-      }
-      recalcRisk();
-    }
-
-    function applyRiskPreset(ddPct, moveVal) {
+    function applyRiskPreset(ddPct, move) {
       document.getElementById('risk-allow-dd-pct').value = ddPct;
-      const sym = document.getElementById('risk-symbol').value;
-      document.getElementById('risk-adverse-move').value = sym === 'XAUUSD' ? moveVal : moveVal * 5;
+      document.getElementById('risk-adverse-move').value = move;
       recalcRisk();
     }
 
@@ -1454,72 +2261,63 @@
       const sym = document.getElementById('risk-symbol')?.value || 'XAUUSD';
       const lev = Math.max(1, Number(document.getElementById('risk-leverage')?.value) || 1000);
       const stopoutPct = Math.max(0, Number(document.getElementById('risk-stopout')?.value) || 20);
-
       const allowDdPct = Math.max(1, Number(document.getElementById('risk-allow-dd-pct')?.value) || 10);
       const adverseMove = Math.max(1, Number(document.getElementById('risk-adverse-move')?.value) || 30);
-      const testLot = Math.max(0.01, Number(document.getElementById('risk-test-lot')?.value) || 0.40);
+      const testLot = Math.max(0.01, Number(document.getElementById('risk-test-lot')?.value) || 0.35);
 
-      const params = getSymbolRiskParams(sym, lev);
-      const yenPerUnitPerLot = params.yenPerUnitPerLot;
-      const marginPerLot = params.marginPerLot;
-      const unitLabel = sym === 'XAUUSD' ? '$' : 'pips';
-      const steps = sym === 'XAUUSD'
-        ? [5, 10, 15, 20, 30, 50, 80, 100]
-        : [20, 50, 100, 150, 200, 300, 500];
+      const p = getSymbolRiskParams(sym, lev);
+      const lblAdv = document.getElementById('risk-adverse-label');
+      if (lblAdv) lblAdv.textContent = p.isGold ? '想定する逆行幅（ドル幅 $）' : '想定する逆行幅（pips）';
 
+      // ① 安全ロット逆算
       const allowLossYen = bal * (allowDdPct / 100);
-      const lossPerLotAtMove = yenPerUnitPerLot * adverseMove;
-      const rawSafeLot = lossPerLotAtMove > 0 ? (allowLossYen / lossPerLotAtMove) : 0;
-      const safeLot = Math.max(0.01, Math.floor(rawSafeLot * 100) / 100);
+      const lossPerLot = p.yenPerUnitPerLot * adverseMove;
+      const recLot = Math.max(0.01, Math.floor((allowLossYen / Math.max(1, lossPerLot)) * 100) / 100);
+      document.getElementById('risk-rec-lot').textContent = `${recLot.toFixed(2)} Lot`;
+      document.getElementById('risk-rec-lot-sub').textContent = `許容損失 ${formatYen(allowLossYen)} 以内（1Lotあたり1${p.unitLabel}変動 ${formatYen(p.yenPerUnitPerLot)}）`;
 
-      document.getElementById('risk-rec-lot').textContent = `${safeLot.toFixed(2)} Lot`;
-      document.getElementById('risk-rec-lot-sub').textContent =
-        `許容損失 ${formatYen(allowLossYen)} 以内（1Lot×1${unitLabel}変動＝${formatYen(yenPerUnitPerLot)}）`;
-
-      const reqMargin = marginPerLot * testLot;
-      const stopoutEquity = reqMargin * (stopoutPct / 100);
-      const maxAbsorbableLoss = Math.max(0, bal - stopoutEquity);
-      const surviveMove = (yenPerUnitPerLot * testLot) > 0
-        ? (maxAbsorbableLoss / (yenPerUnitPerLot * testLot))
-        : 0;
+      // ② 設定ロットの耐久診断
+      const reqMargin = p.marginPerLot * testLot;
+      const stopoutEq = reqMargin * (stopoutPct / 100);
+      const maxLossBeforeSO = Math.max(0, bal - stopoutEq);
+      const surviveMove = maxLossBeforeSO / Math.max(1, p.yenPerUnitPerLot * testLot);
 
       document.getElementById('risk-req-margin').textContent = formatYen(reqMargin);
-      document.getElementById('risk-survive-move').textContent =
-        sym === 'XAUUSD' ? `$${surviveMove.toFixed(1)}` : `${surviveMove.toFixed(0)} pips`;
-      document.getElementById('risk-survive-sub').textContent =
-        `ロスカット水準(${stopoutPct}%)まで耐えられる余力: ${formatYen(maxAbsorbableLoss)}`;
+      document.getElementById('risk-survive-move').textContent = p.isGold
+        ? `$${surviveMove.toFixed(1)}`
+        : `${surviveMove.toFixed(0)} pips`;
+      document.getElementById('risk-survive-sub').textContent = `余剰証拠金 ${formatYen(Math.max(0, bal - reqMargin))} ／ 維持率${stopoutPct}%到達まで`;
 
+      // ③ 逆行幅ごとのマトリクス
       document.getElementById('risk-matrix-badge').textContent = `${sym} ${testLot.toFixed(2)} Lot 基準`;
-      const tbody = document.getElementById('risk-matrix-tbody');
-      if (tbody) {
-        tbody.innerHTML = steps.map(st => {
-          const loss = yenPerUnitPerLot * st * testLot;
-          const eq = bal - loss;
-          const pct = (loss / bal) * 100;
-          const mLevel = reqMargin > 0 ? (eq / reqMargin) * 100 : 9999;
+      const steps = p.isGold ? [5, 10, 15, 20, 30, 50, 80, 100] : [20, 40, 60, 100, 150, 200, 300, 500];
+      document.getElementById('risk-matrix-tbody').innerHTML = steps.map(st => {
+        const loss = p.yenPerUnitPerLot * testLot * st;
+        const pct = (loss / bal) * 100;
+        const eq = bal - loss;
+        const mLevel = reqMargin > 0 ? (eq / reqMargin) * 100 : 9999;
+        const stepLabel = p.isGold ? `-$${st} 逆行` : `-${st} pips 逆行`;
 
-          let statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--profit-bg); color: var(--profit-color);">🟢 安全圏</span>';
-          if (mLevel <= stopoutPct || eq <= 0) {
-            statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white">💀 ロスカット</span>';
-          } else if (pct >= 25 || mLevel < 150) {
-            statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--loss-bg); color: var(--loss-color);">🚨 危険水域</span>';
-          } else if (pct >= 10 || mLevel < 300) {
-            statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--amber-bg); color: var(--amber-color);">⚠️ 警戒ライン</span>';
-          }
+        let statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--profit-bg); color: var(--profit-color);">🟢 安全圏</span>';
+        if (eq <= 0 || mLevel <= stopoutPct) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--loss-bg); color: var(--loss-color);">💀 ロスカット</span>';
+        } else if (pct >= 25 || mLevel < 200) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--loss-bg); color: var(--loss-color);">🚨 危険水準</span>';
+        } else if (pct >= 10) {
+          statusHtml = '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--amber-bg); color: var(--amber-color);">⚠️ 注意水準</span>';
+        }
 
-          const stepLabel = sym === 'XAUUSD' ? `$${st} 逆行` : `${st} pips 逆行`;
-          return `
-            <tr class="t-hover">
-              <td class="py-2.5 px-3 font-extrabold t-text whitespace-nowrap">${stepLabel}</td>
-              <td class="py-2.5 px-2 text-right font-extrabold t-loss whitespace-nowrap">-${formatYen(loss)}</td>
-              <td class="py-2.5 px-2 text-right font-mono font-bold ${pct >= 10 ? 't-loss' : 't-subtxt'}">-${pct.toFixed(1)}%</td>
-              <td class="py-2.5 px-2 text-right font-mono t-text">${formatYen(eq)}</td>
-              <td class="py-2.5 px-2 text-right font-extrabold ${mLevel <= stopoutPct ? 't-loss' : 't-sky'}">${eq <= 0 ? '0%' : mLevel.toFixed(0) + '%'}</td>
-              <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusHtml}</td>
-            </tr>
-          `;
-        }).join('');
-      }
+        return `
+          <tr class="t-hover">
+            <td class="py-2.5 px-3 font-extrabold t-text whitespace-nowrap">${stepLabel}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold t-loss whitespace-nowrap">-${formatYen(loss)}</td>
+            <td class="py-2.5 px-2 text-right font-mono font-bold ${pct >= 10 ? 't-loss' : 't-subtxt'}">-${pct.toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right font-mono t-text">${formatYen(eq)}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold ${mLevel <= stopoutPct ? 't-loss' : 't-sky'}">${eq <= 0 ? '0%' : mLevel.toFixed(0) + '%'}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
 
       updateEaPortfolioMetrics();
     }
@@ -1527,616 +2325,70 @@
     function renderRiskEaHistory() {
       const wrap = document.getElementById('risk-ea-history-list');
       if (!wrap) return;
-      const { trades } = getFxSummaryFromCloud();
-
-      if (!trades || trades.length === 0) {
-        wrap.innerHTML = `<p class="text-xs t-muted col-span-2 py-3 text-center">GAS連携すると、各EAの過去最大ドローダウンと平均ロットが自動表示されます</p>`;
+      const trades = (cloudData && Array.isArray(cloudData.trades)) ? cloudData.trades : [];
+      if (trades.length === 0) {
+        wrap.innerHTML = `<p class="text-xs t-muted col-span-2 text-center py-4">クラウド連携すると各EAの過去最大ドローダウン・平均ロットを自動表示します</p>`;
         return;
       }
 
       const buckets = {};
-      const sorted = [...trades].sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))));
-      sorted.forEach(t => {
-        const tags = (Array.isArray(t.tags) && t.tags.length > 0) ? t.tags : ['タグなし'];
-        tags.forEach(tg => {
+      trades.forEach(t => {
+        const tgs = (t.tags && t.tags.length > 0) ? t.tags : ['タグなし'];
+        tgs.forEach(tg => {
           if (!buckets[tg]) buckets[tg] = [];
           buckets[tg].push(t);
         });
       });
 
-      wrap.innerHTML = Object.entries(buckets).map(([ea, list]) => {
-        let cur = 0, peak = 0, maxDD = 0, pnl = 0;
-        const lots = [];
-        list.forEach(t => {
-          const a = Number(t.amount || 0);
-          pnl += a;
-          cur += a;
+      const rows = Object.entries(buckets).map(([ea, list]) => {
+        const sorted = [...list].sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))));
+        let cur = 0, peak = 0, maxDD = 0, lotSum = 0, lotCnt = 0;
+        sorted.forEach(t => {
+          cur += Number(t.amount || 0);
           if (cur > peak) peak = cur;
           if (peak - cur > maxDD) maxDD = peak - cur;
-          if (Number(t.lot) > 0) lots.push(Number(t.lot));
+          const l = Number(t.lot || t.lots || 0);
+          if (l > 0) { lotSum += l; lotCnt++; }
         });
-        const avgLot = lots.length > 0 ? (lots.reduce((x, y) => x + y, 0) / lots.length).toFixed(2) : '-';
-        return `
-          <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
-            <div>
-              <p class="font-extrabold t-text">🤖 #${escapeHtml(ea)} <span class="text-[10px] font-normal t-muted">(${list.length}戦 / 平均 ${avgLot} Lot)</span></p>
-              <p class="text-[11px] t-subtxt mt-0.5">累計損益: <strong class="${pnl >= 0 ? 't-profit' : 't-loss'}">${ pnl >= 0 ? '+' : '' }${formatYen(pnl)}</strong></p>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="block text-[10px] t-muted">過去最大DD</span>
-              <span class="text-sm font-extrabold t-loss">${maxDD > 0 ? '-' + formatYen(maxDD) : '¥0'}</span>
-            </div>
+        return { ea, n: list.length, pnl: cur, maxDD, avgLot: lotCnt > 0 ? lotSum / lotCnt : 0 };
+      }).sort((a, b) => b.pnl - a.pnl);
+
+      wrap.innerHTML = rows.map(r => `
+        <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-extrabold t-text">🤖 ${escapeHtml(r.ea)} <span class="text-[10px] font-normal t-muted">(${r.n}戦)</span></p>
+            <p class="text-[10px] t-subtxt mt-0.5">平均Lot: ${r.avgLot > 0 ? r.avgLot.toFixed(2) : '-'} ／ 最大DD: <span class="t-loss font-bold">${r.maxDD > 0 ? '-' + formatYen(r.maxDD) : '¥0'}</span></p>
           </div>
-        `;
-      }).join('');
+          <span class="font-extrabold ${r.pnl >= 0 ? 't-profit' : 't-loss'}">${formatYen(r.pnl, true)}</span>
+        </div>
+      `).join('');
     }
 
     // =========================================================================
-    // 6. タブ2: 📅 経済指標チェック ＆ EA停止予定「一括登録」
-    // =========================================================================
-    const DOW_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
-
-    function formatJstLabel(isoStr) {
-      if (!isoStr || !isoStr.includes('T')) return isoStr || '-';
-      const [dp, tp] = isoStr.split('T');
-      const [y, m, d] = dp.split('-').map(Number);
-      const dow = DOW_NAMES[new Date(y, m - 1, d).getDay()];
-      return `${y}/${m}/${d}(${dow}) ${tp.slice(0, 5)}`;
-    }
-
-    function fillEventPreset(reason, timeStr) {
-      const rInp = document.getElementById('ev-reason');
-      const tInp = document.getElementById('ev-time');
-      if (rInp) rInp.value = reason;
-      if (tInp && timeStr) tInp.value = timeStr;
-    }
-
-    function calcResumeIso(dateStr, stopTimeStr, resumeTimeStr = '08:00') {
-      const sTime = (stopTimeStr || '17:00').slice(0, 5);
-      const rTime = (resumeTimeStr || '08:00').slice(0, 5);
-      if (rTime > sTime) {
-        return `${dateStr}T${rTime}`;
-      }
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const dow = new Date(y, m - 1, d).getDay();
-      const addDays = dow === 5 ? 3 : (dow === 6 ? 2 : 1);
-      return `${addDaysStr(dateStr, addDays)}T${rTime}`;
-    }
-
-    function pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr = '08:00') {
-      const cleanTime = (timeStr || '17:00').slice(0, 5);
-      const stopAt = `${dateStr}T${cleanTime}`;
-      const exists = opsState.eventDrafts.some(d => d.date === dateStr && d.time === cleanTime && d.reason === reason);
-      if (exists) return false;
-
-      opsState.eventDrafts.push({
-        id: genId('draft'),
-        date: dateStr,
-        time: cleanTime,
-        resumeTime: (resumeTimeStr || '08:00').slice(0, 5),
-        stopAt,
-        resumeAt: calcResumeIso(dateStr, cleanTime, resumeTimeStr),
-        reason,
-        checked: true
-      });
-      return true;
-    }
-
-    function toggleAutoGenEditMode() {
-      isEditingAutoGen = !isEditingAutoGen;
-      renderAutoGenSection();
-    }
-
-    function formatAutoGenButtonLabel(rule) {
-      const icon = rule.icon ? `${rule.icon} ` : '';
-      const tm = (rule.time || '17:00').slice(0, 5);
-      const rsn = rule.reason || '停止予定';
-      const dowLabel = DOW_NAMES[Number(rule.dow ?? 5)] || '金';
-      const weeks = Math.max(1, Number(rule.weeks || 6));
-      const nth = Math.max(1, Number(rule.nth || 1));
-
-      switch (rule.ruleType) {
-        case 'weekly_dow':
-          return `${icon}向こう${weeks}週間の「${dowLabel}曜 ${tm} ${rsn}」を一括生成`;
-        case 'nth_weekday':
-          return `${icon}次回の「第${nth}${dowLabel}曜 ${rsn} (${tm}停止)」を追加`;
-        case 'month_end_biz':
-          return `${icon}今月末「${rsn} (${tm}停止)」を追加`;
-        case 'month_start_biz':
-          return `${icon}次回月初「${rsn} (${tm}停止)」を追加`;
-        case 'gotobi':
-          return `${icon}向こう4週間の「ゴトー日 ${tm} ${rsn}」を一括生成`;
-        case 'selected_date':
-        default:
-          return `${icon}選択日に「${rsn} (${tm}停止)」を即追加`;
-      }
-    }
-
-    function renderAutoGenSection() {
-      const btnToggle = document.getElementById('btn-toggle-autogen-edit');
-      const buttonsWrap = document.getElementById('autogen-buttons-wrap');
-      const editorWrap = document.getElementById('autogen-editor-wrap');
-      const editList = document.getElementById('autogen-edit-list');
-      if (!buttonsWrap || !editorWrap || !editList) return;
-
-      if (btnToggle) {
-        btnToggle.textContent = isEditingAutoGen ? '✅ 編集完了' : '✏️ 編集・追加';
-        btnToggle.className = isEditingAutoGen
-          ? 'px-2.5 py-1 rounded-lg t-accent text-[11px] font-extrabold active:scale-95 shrink-0'
-          : 'px-2.5 py-1 rounded-lg t-card border text-[11px] font-extrabold t-sky t-hover active:scale-95 shrink-0';
-      }
-
-      editorWrap.classList.toggle('hidden', !isEditingAutoGen);
-
-      const rules = opsState.autoGenRules || [];
-      if (rules.length === 0) {
-        buttonsWrap.innerHTML = `<p class="text-xs t-muted py-2">ボタンがありません。「✏️ 編集・追加」から新しい自動生成ボタンを作成できます。</p>`;
-      } else {
-        buttonsWrap.innerHTML = rules.map((r, idx) => {
-          const colorCls = r.colorStyle === 'amber'
-            ? 't-amber'
-            : r.colorStyle === 'sky'
-            ? 't-sky'
-            : r.colorStyle === 'profit'
-            ? 't-profit'
-            : 't-text';
-          return `
-            <button type="button" onclick="executeAutoGenRule(${idx})" class="w-full sm:w-auto px-3.5 py-2 rounded-xl t-card border text-xs font-extrabold ${colorCls} t-hover active:scale-95 transition-all text-center">
-              ${escapeHtml(formatAutoGenButtonLabel(r))}
-            </button>
-          `;
-        }).join('');
-      }
-
-      if (!isEditingAutoGen) return;
-
-      editList.innerHTML = rules.map((r, idx) => {
-        const showDow = r.ruleType === 'weekly_dow' || r.ruleType === 'nth_weekday';
-        const showWeeks = r.ruleType === 'weekly_dow';
-        const showNth = r.ruleType === 'nth_weekday';
-
-        return `
-          <div class="p-3 rounded-xl t-card border space-y-2.5 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                <input type="text" value="${escapeHtml(r.icon || '⚡')}" onchange="updateAutoGenRule(${idx}, 'icon', this.value)" class="w-10 text-center t-input border rounded-lg py-1 text-xs font-bold outline-none shrink-0" title="絵文字アイコン">
-                <input type="text" value="${escapeHtml(r.reason || '')}" placeholder="理由（例: 週末停止 / 米CPI）" onchange="updateAutoGenRule(${idx}, 'reason', this.value)" class="flex-1 min-w-0 t-input border rounded-lg px-2.5 py-1 text-xs font-extrabold outline-none">
-              </div>
-              <button type="button" onclick="removeAutoGenRule(${idx})" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold shrink-0" style="background-color: var(--loss-bg); color: var(--loss-color); border-color: var(--loss-border);">
-                🗑️ 消去
-              </button>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div class="col-span-2">
-                <label class="block text-[10px] font-bold t-subtxt mb-0.5">自動計算パターン</label>
-                <select onchange="updateAutoGenRule(${idx}, 'ruleType', this.value)" class="w-full t-input border rounded-lg px-2 py-1.5 text-[11px] font-extrabold outline-none">
-                  <option value="weekly_dow" ${r.ruleType === 'weekly_dow' ? 'selected' : ''}>毎週○曜日を一括生成</option>
-                  <option value="nth_weekday" ${r.ruleType === 'nth_weekday' ? 'selected' : ''}>次回の「第N○曜日」</option>
-                  <option value="month_end_biz" ${r.ruleType === 'month_end_biz' ? 'selected' : ''}>今月末（最終営業日）</option>
-                  <option value="month_start_biz" ${r.ruleType === 'month_start_biz' ? 'selected' : ''}>次回月初（第1営業日）</option>
-                  <option value="gotobi" ${r.ruleType === 'gotobi' ? 'selected' : ''}>ゴトー日（5・10日一括）</option>
-                  <option value="selected_date" ${r.ruleType === 'selected_date' ? 'selected' : ''}>下の「停止日」に1件即追加</option>
-                </select>
-              </div>
-              <div class="min-w-0">
-                <label class="block text-[10px] font-bold t-amber mb-0.5">停止時刻 (JST)</label>
-                <input type="time" value="${escapeHtml((r.time || '17:00').slice(0, 5))}" onchange="updateAutoGenRule(${idx}, 'time', this.value)" class="block w-full min-w-0 t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
-              </div>
-              <div class="min-w-0">
-                <label class="block text-[10px] font-bold t-sky mb-0.5">再開時刻 (JST)</label>
-                <input type="time" value="${escapeHtml((r.resumeTime || '08:00').slice(0, 5))}" onchange="updateAutoGenRule(${idx}, 'resumeTime', this.value)" class="block w-full min-w-0 t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 pt-0.5">
-              ${showNth ? `
-                <div class="flex items-center gap-1">
-                  <span class="text-[10px] font-bold t-subtxt">第何週:</span>
-                  <select onchange="updateAutoGenRule(${idx}, 'nth', Number(this.value))" class="t-input border rounded-lg px-2 py-1 text-[11px] font-bold outline-none">
-                    ${[1, 2, 3, 4].map(n => `<option value="${n}" ${Number(r.nth) === n ? 'selected' : ''}>第${n}</option>`).join('')}
-                  </select>
-                </div>
-              ` : ''}
-              ${showDow ? `
-                <div class="flex items-center gap-1">
-                  <span class="text-[10px] font-bold t-subtxt">曜日:</span>
-                  <select onchange="updateAutoGenRule(${idx}, 'dow', Number(this.value))" class="t-input border rounded-lg px-2 py-1 text-[11px] font-bold outline-none">
-                    ${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${Number(r.dow) === d ? 'selected' : ''}>${DOW_NAMES[d]}曜日</option>`).join('')}
-                  </select>
-                </div>
-              ` : ''}
-              ${showWeeks ? `
-                <div class="flex items-center gap-1">
-                  <span class="text-[10px] font-bold t-subtxt">生成週数:</span>
-                  <select onchange="updateAutoGenRule(${idx}, 'weeks', Number(this.value))" class="t-input border rounded-lg px-2 py-1 text-[11px] font-bold outline-none">
-                    ${[2, 4, 6, 8].map(w => `<option value="${w}" ${Number(r.weeks) === w ? 'selected' : ''}>${w}週間分</option>`).join('')}
-                  </select>
-                </div>
-              ` : ''}
-              <div class="flex items-center gap-1 ml-auto">
-                <span class="text-[10px] font-bold t-subtxt">文字色:</span>
-                <select onchange="updateAutoGenRule(${idx}, 'colorStyle', this.value)" class="t-input border rounded-lg px-2 py-1 text-[11px] font-bold outline-none">
-                  <option value="text" ${r.colorStyle === 'text' ? 'selected' : ''}>標準</option>
-                  <option value="amber" ${r.colorStyle === 'amber' ? 'selected' : ''}>オレンジ</option>
-                  <option value="sky" ${r.colorStyle === 'sky' ? 'selected' : ''}>ブルー</option>
-                  <option value="profit" ${r.colorStyle === 'profit' ? 'selected' : ''}>強調</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function updateAutoGenRule(idx, key, val) {
-      if (!opsState.autoGenRules || !opsState.autoGenRules[idx]) return;
-      opsState.autoGenRules[idx][key] = val;
-      saveOpsState();
-      renderAutoGenSection();
-    }
-
-    function addAutoGenRule() {
-      if (!Array.isArray(opsState.autoGenRules)) opsState.autoGenRules = [];
-      opsState.autoGenRules.push({
-        id: genId('ag'),
-        icon: '⚡',
-        ruleType: 'selected_date',
-        dow: 5,
-        weeks: 4,
-        nth: 1,
-        time: '20:00',
-        resumeTime: '08:00',
-        reason: '米CPI発表',
-        colorStyle: 'profit'
-      });
-      saveOpsState();
-      isEditingAutoGen = true;
-      renderAutoGenSection();
-      showToast('新しいボタンを追加しました。時刻やパターンを自由に設定してください', 'success');
-    }
-
-    function removeAutoGenRule(idx) {
-      if (!opsState.autoGenRules) return;
-      opsState.autoGenRules.splice(idx, 1);
-      saveOpsState();
-      renderAutoGenSection();
-      showToast('自動生成ボタンを消去しました');
-    }
-
-    function resetAutoGenRulesDefault() {
-      opsState.autoGenRules = JSON.parse(JSON.stringify(DEFAULT_AUTO_GEN_RULES));
-      saveOpsState();
-      renderAutoGenSection();
-      showToast('初期の3ボタンに戻しました', 'success');
-    }
-
-    function executeAutoGenRule(idx) {
-      const rule = opsState.autoGenRules && opsState.autoGenRules[idx];
-      if (!rule) return;
-
-      const tm = (rule.time || '17:00').slice(0, 5);
-      const rTm = (rule.resumeTime || '08:00').slice(0, 5);
-      const rsn = (rule.reason || '').trim() || '停止予定';
-      const now = new Date();
-      let added = 0;
-
-      if (rule.ruleType === 'weekly_dow') {
-        const targetDow = Number(rule.dow ?? 5);
-        const daysSpan = Math.max(1, Number(rule.weeks || 6)) * 7;
-        for (let i = 0; i < daysSpan; i++) {
-          const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-          if (dt.getDay() === targetDow) {
-            if (pushUniqueDraft(formatDateYMD(dt), tm, rsn, rTm)) added++;
-          }
-        }
-      } else if (rule.ruleType === 'nth_weekday') {
-        const targetDow = Number(rule.dow ?? 5);
-        const nth = Math.max(1, Number(rule.nth || 1));
-        for (let mOffset = 0; mOffset <= 3; mOffset++) {
-          const first = new Date(now.getFullYear(), now.getMonth() + mOffset, 1);
-          const offset = (targetDow - first.getDay() + 7) % 7;
-          const candidate = new Date(first.getFullYear(), first.getMonth(), 1 + offset + (nth - 1) * 7);
-          if (candidate.getMonth() === first.getMonth() && formatDateYMD(candidate) >= todayStr) {
-            if (pushUniqueDraft(formatDateYMD(candidate), tm, rsn, rTm)) added++;
-            break;
-          }
-        }
-      } else if (rule.ruleType === 'month_end_biz') {
-        for (let mOffset = 0; mOffset <= 2; mOffset++) {
-          const lastDay = new Date(now.getFullYear(), now.getMonth() + 1 + mOffset, 0);
-          while (lastDay.getDay() === 0 || lastDay.getDay() === 6) {
-            lastDay.setDate(lastDay.getDate() - 1);
-          }
-          const ymd = formatDateYMD(lastDay);
-          if (ymd >= todayStr) {
-            if (pushUniqueDraft(ymd, tm, rsn, rTm)) added++;
-            break;
-          }
-        }
-      } else if (rule.ruleType === 'month_start_biz') {
-        for (let mOffset = 0; mOffset <= 2; mOffset++) {
-          const firstDay = new Date(now.getFullYear(), now.getMonth() + mOffset, 1);
-          while (firstDay.getDay() === 0 || firstDay.getDay() === 6) {
-            firstDay.setDate(firstDay.getDate() + 1);
-          }
-          const ymd = formatDateYMD(firstDay);
-          if (ymd >= todayStr) {
-            if (pushUniqueDraft(ymd, tm, rsn, rTm)) added++;
-            break;
-          }
-        }
-      } else if (rule.ruleType === 'gotobi') {
-        for (let i = 0; i < 31; i++) {
-          const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-          const dNum = dt.getDate();
-          if (dNum % 5 === 0) {
-            const biz = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
-            if (biz.getDay() === 6) biz.setDate(biz.getDate() - 1);
-            else if (biz.getDay() === 0) biz.setDate(biz.getDate() - 2);
-            const ymd = formatDateYMD(biz);
-            if (ymd >= todayStr) {
-              if (pushUniqueDraft(ymd, tm, rsn, rTm)) added++;
-            }
-          }
-        }
-      } else {
-        const selDate = document.getElementById('ev-date')?.value || todayStr;
-        if (pushUniqueDraft(selDate, tm, rsn, rTm)) added++;
-      }
-
-      opsState.eventDrafts.sort((a, b) => a.stopAt.localeCompare(b.stopAt));
-      saveOpsState();
-      renderEventsTab();
-      showToast(added > 0 ? `「${rsn}（${tm}停止）」を ${added}件 リストに追加しました` : '同じ日時の予定が既にリストにあります', added > 0 ? 'success' : 'info');
-    }
-
-    function addEventToDraft() {
-      const d = document.getElementById('ev-date')?.value;
-      const t = document.getElementById('ev-time')?.value || '17:00';
-      const r = (document.getElementById('ev-reason')?.value || '').trim() || '経済指標・イベント停止';
-      if (!d) {
-        showToast('停止日を選択してください', 'error');
-        return;
-      }
-      const ok = pushUniqueDraft(d, t, r, '08:00');
-      if (!ok) {
-        showToast('同じ日時の予定が既にリストにあります', 'info');
-        return;
-      }
-      opsState.eventDrafts.sort((a, b) => a.stopAt.localeCompare(b.stopAt));
-      document.getElementById('ev-reason').value = '';
-      saveOpsState();
-      renderEventsTab();
-      showToast(`候補「${d} ${t} ${r}」を追加しました`, 'success');
-    }
-
-    function updateDraftItemTime(idx, newTime) {
-      const item = opsState.eventDrafts && opsState.eventDrafts[idx];
-      if (!item || !newTime) return;
-      const clean = newTime.slice(0, 5);
-      item.time = clean;
-      item.stopAt = `${item.date}T${clean}`;
-      item.resumeAt = calcResumeIso(item.date, clean, item.resumeTime || '08:00');
-      opsState.eventDrafts.sort((a, b) => a.stopAt.localeCompare(b.stopAt));
-      saveOpsState();
-      renderEventsTab();
-    }
-
-    function toggleDraftCheck(idx, checked) {
-      if (!opsState.eventDrafts[idx]) return;
-      opsState.eventDrafts[idx].checked = checked;
-      saveOpsState();
-      renderEventsTab();
-    }
-
-    function removeDraftItem(idx) {
-      opsState.eventDrafts.splice(idx, 1);
-      saveOpsState();
-      renderEventsTab();
-    }
-
-    function clearEventDrafts() {
-      opsState.eventDrafts = [];
-      saveOpsState();
-      renderEventsTab();
-      showToast('候補リストをクリアしました');
-    }
-
-    async function pushDraftEventsToCloud() {
-      const selected = (opsState.eventDrafts || []).filter(d => d.checked);
-      if (selected.length === 0) {
-        showToast('登録する予定にチェックを入れてください', 'error');
-        return;
-      }
-      if (!cloudConfig.gasUrl) {
-        openCloudModal();
-        showToast('先にFX CalendarのGAS URLを設定してください', 'info');
-        return;
-      }
-
-      const btn = document.getElementById('btn-push-events');
-      if (btn) btn.textContent = '☁️ 送信中...';
-      updateSyncLabel('syncing');
-
-      try {
-        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
-        const getRes = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, { cache: 'no-store' });
-        const getJson = await getRes.json();
-        if (!getJson || !getJson.ok || !getJson.data) {
-          throw new Error((getJson && getJson.error) || 'クラウド上のデータ取得に失敗しました');
-        }
-
-        const latestState = getJson.data;
-        if (!latestState.settings) latestState.settings = {};
-        if (!latestState.settings.cockpit) latestState.settings.cockpit = { stopSchedules: [] };
-        if (!Array.isArray(latestState.settings.cockpit.stopSchedules)) {
-          latestState.settings.cockpit.stopSchedules = [];
-        }
-
-        const existing = latestState.settings.cockpit.stopSchedules;
-        let addedCount = 0;
-
-        selected.forEach(item => {
-          const dup = existing.some(ex => ex.stopAt === item.stopAt && ex.reason === item.reason);
-          if (!dup) {
-            existing.push({
-              id: genId('stop'),
-              stopAt: item.stopAt,
-              resumeAt: item.resumeAt,
-              reason: item.reason,
-              completed: false
-            });
-            addedCount++;
-          }
-        });
-
-        existing.sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
-        latestState.updatedAt = new Date().toISOString();
-
-        const postRes = await fetch(cloudConfig.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            key: cloudConfig.secretKey || '',
-            data: latestState
-          })
-        });
-        const postJson = await postRes.json();
-        if (!postJson || !postJson.ok) {
-          throw new Error((postJson && postJson.error) || 'GAS保存エラー');
-        }
-
-        cloudData = latestState;
-        opsState.eventDrafts = opsState.eventDrafts.filter(d => !d.checked);
-        saveOpsState();
-        updateSyncLabel('synced');
-        renderEventsTab();
-        showToast(`FX Calendarへ ${addedCount}件 の停止予定を一括登録しました！`, 'success');
-      } catch (err) {
-        updateSyncLabel('error');
-        showToast(`一括登録エラー: ${err.message}`, 'error');
-      } finally {
-        if (btn) btn.textContent = '☁️ FXカレンダーへ一括登録';
-      }
-    }
-
-    async function deleteCloudStopSchedule(schedId) {
-      if (!cloudConfig.gasUrl) return;
-      updateSyncLabel('syncing');
-      try {
-        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
-        const getRes = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, { cache: 'no-store' });
-        const getJson = await getRes.json();
-        if (!getJson || !getJson.ok || !getJson.data) throw new Error('最新データ取得失敗');
-
-        const latestState = getJson.data;
-        if (latestState.settings && latestState.settings.cockpit && Array.isArray(latestState.settings.cockpit.stopSchedules)) {
-          latestState.settings.cockpit.stopSchedules = latestState.settings.cockpit.stopSchedules.filter(s => s.id !== schedId);
-        }
-
-        const postRes = await fetch(cloudConfig.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ key: cloudConfig.secretKey || '', data: latestState })
-        });
-        const postJson = await postRes.json();
-        if (!postJson || !postJson.ok) throw new Error('削除保存失敗');
-
-        cloudData = latestState;
-        updateSyncLabel('synced');
-        renderEventsTab();
-        showToast('クラウド上の停止予定を削除しました', 'success');
-      } catch (err) {
-        updateSyncLabel('error');
-        showToast(`削除失敗: ${err.message}`, 'error');
-      }
-    }
-
-    function renderEventsTab() {
-      renderAutoGenSection();
-
-      const drafts = opsState.eventDrafts || [];
-      const checkedCount = drafts.filter(d => d.checked).length;
-      const cntEl = document.getElementById('ev-draft-count');
-      if (cntEl) cntEl.textContent = String(checkedCount);
-
-      const draftWrap = document.getElementById('ev-draft-list');
-      if (draftWrap) {
-        if (drafts.length === 0) {
-          draftWrap.innerHTML = `<p class="text-xs t-muted text-center py-5">上の自動生成ボタンまたはフォームから停止予定候補を追加してください</p>`;
-        } else {
-          draftWrap.innerHTML = drafts.map((d, idx) => `
-            <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs ${d.checked ? '' : 'opacity-50'}">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <input type="checkbox" ${d.checked ? 'checked' : ''} onchange="toggleDraftCheck(${idx}, this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-extrabold t-amber">⏰ ${escapeHtml(formatJstLabel(d.stopAt).split(' ')[0])}</span>
-                    <input type="time" value="${escapeHtml(d.time || d.stopAt.slice(11, 16))}" onchange="updateDraftItemTime(${idx}, this.value)" class="t-input border rounded-md px-1.5 py-0.5 text-[11px] font-extrabold t-amber outline-none">
-                    <span class="font-extrabold px-2 py-0.5 rounded t-card border t-text truncate">${escapeHtml(d.reason)}</span>
-                  </div>
-                  <p class="text-[10px] t-muted mt-0.5">自動解除目安: ${escapeHtml(formatJstLabel(d.resumeAt))}</p>
-                </div>
-              </div>
-              <button type="button" onclick="removeDraftItem(${idx})" class="px-2 py-1 rounded-lg t-card border t-muted hover:text-rose-500 font-bold shrink-0">✕</button>
-            </div>
-          `).join('');
-        }
-      }
-
-      const { schedules } = getFxSummaryFromCloud();
-      const cloudWrap = document.getElementById('ev-cloud-list');
-      if (cloudWrap) {
-        if (!cloudConfig.gasUrl) {
-          cloudWrap.innerHTML = `<p class="text-xs t-muted text-center py-5">右上の「☁️ 連携設定」でGAS URLを接続すると、現在登録中の停止予定が表示されます</p>`;
-        } else if (!schedules || schedules.length === 0) {
-          cloudWrap.innerHTML = `<p class="text-xs t-muted text-center py-5">現在クラウドに登録されている停止予定はありません</p>`;
-        } else {
-          const sorted = [...schedules].sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
-          cloudWrap.innerHTML = sorted.map(s => `
-            <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-extrabold t-sky">☁️ ${escapeHtml(formatJstLabel(s.stopAt))} 停止</span>
-                  <span class="font-extrabold px-2 py-0.5 rounded t-card border t-text">${escapeHtml(s.reason || '停止予定')}</span>
-                </div>
-                <p class="text-[10px] t-muted mt-0.5">再開目安: ${escapeHtml(formatJstLabel(s.resumeAt))}</p>
-              </div>
-              <button type="button" onclick="deleteCloudStopSchedule('${escapeHtml(s.id)}')" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold shrink-0" style="background-color: var(--loss-bg); color: var(--loss-color); border-color: var(--loss-border);">
-                削除
-              </button>
-            </div>
-          `).join('');
-        }
-      }
-    }
-
-    // =========================================================================
-    // 7. 全体描画 ＆ 起動処理
+    // 8. 全体描画 ＆ 起動初期化
     // =========================================================================
     function renderAll() {
+      syncRateInputs();
+      renderEventsTab();
       renderEaPortfolio();
       recalcRisk();
       renderRiskEaHistory();
-      renderEventsTab();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       loadLocalData();
-      syncAllRateInputs();
-      updateLiveRatesBar(false);
+
       const evDateInp = document.getElementById('ev-date');
       if (evDateInp) evDateInp.value = todayStr;
 
-      applyLiveBalanceToRisk(true);
-      switchTab('risk');
       renderAll();
-
+      switchTab('events');
       fetchLiveMarketRates(true);
+
       if (cloudConfig.gasUrl) {
         updateSyncLabel('synced');
         pullFromCloud(true);
+        fetchEconCalendar(true);
       } else {
         updateSyncLabel('idle');
       }
