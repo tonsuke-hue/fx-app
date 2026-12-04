@@ -700,55 +700,239 @@
 
     const ALL_CURRENCIES = ['USD', 'JPY', 'EUR', 'GBP', 'AUD', 'CAD', 'CHF', 'NZD'];
 
+    // 経済指標の日本語翻訳ルール（米国指標・FRB要人発言・主要国指標を網羅／優先度の高い複合名から判定）
     const ECON_TRANSLATION_RULES = [
-      [/Non[\s-]?Farm\s+Payrolls?|Nonfarm\s+Payrolls?/i, '米雇用統計 (NFP)'],
-      [/Core\s+CPI|Core\s+Consumer\s+Price\s+Index/i, 'コア消費者物価指数 (コアCPI)'],
+      // === 米国：雇用・労働 ===
+      [/Non[\s-]?Farm\s+Payrolls?|Nonfarm\s+Payrolls?|\bNFP\b/i, '非農業部門雇用者数 (米雇用統計)'],
+      [/Private\s+Non[\s-]?Farm\s+Payrolls?/i, '民間部門雇用者数'],
+      [/ADP\s+Employment|ADP\s+Non[\s-]?Farm/i, 'ADP雇用統計'],
+      [/JOLTS\s+Job\s+Openings/i, 'JOLTS求人件数'],
+      [/JOLTS\s+Job\s+Quits/i, 'JOLTS離職件数'],
+      [/Initial\s+Jobless\s+Claims\s+4-?Week/i, '新規失業保険申請件数 (4週平均)'],
+      [/Initial\s+Jobless\s+Claims|Initial\s+Claims/i, '新規失業保険申請件数'],
+      [/Continuing\s+Jobless\s+Claims|Continued\s+Claims/i, '継続失業保険申請件数'],
+      [/U-?6\s+Unemployment/i, '広義失業率 (U-6)'],
+      [/Unemployment\s+Rate/i, '失業率'],
+      [/Labor\s+Force\s+Participation|Participation\s+Rate/i, '労働参加率'],
+      [/Average\s+Hourly\s+Earnings/i, '平均時給'],
+      [/Average\s+Weekly\s+Hours/i, '週平均労働時間'],
+      [/Employment\s+Cost\s+Index/i, '雇用コスト指数'],
+      [/Non[\s-]?Farm\s+Productivity/i, '非農業部門労働生産性'],
+      [/Unit\s+Labor\s+Costs?/i, '単位労働コスト'],
+      [/Challenger\s+Job\s+Cuts/i, 'チャレンジャー人員削減数'],
+
+      // === 米国：インフレ・物価 ===
+      [/Core\s+PCE\s+Price|Core\s+Personal\s+Consumption\s+Expenditures?\s+Price/i, 'コアPCEデフレーター'],
+      [/\bPCE\b\s+Price|Personal\s+Consumption\s+Expenditures?\s+Price/i, 'PCEデフレーター'],
+      [/Core\s+CPI|Core\s+Consumer\s+Price|CPI\s+Ex\s+Food/i, 'コア消費者物価指数 (コアCPI)'],
+      [/Tokyo\s+Core\s+CPI/i, '東京都区部コアCPI'],
+      [/Tokyo\s+CPI/i, '東京都区部CPI'],
       [/Consumer\s+Price\s+Index|\bCPI\b/i, '消費者物価指数 (CPI)'],
-      [/Core\s+PCE/i, 'コアPCEデフレーター'],
-      [/\bPCE\b\s+Price/i, 'PCEデフレーター'],
+      [/Core\s+PPI|Core\s+Producer\s+Price|PPI\s+Ex\s+Food/i, 'コア生産者物価指数 (コアPPI)'],
+      [/Producer\s+Price\s+Index|\bPPI\b/i, '生産者物価指数 (PPI)'],
+      [/Import\s+Prices?/i, '輸入物価指数'],
+      [/Export\s+Prices?/i, '輸出物価指数'],
+      [/Michigan\s+5-?Year\s+Inflation/i, 'ミシガン大学5年期待インフレ率'],
+      [/Michigan.*Inflation\s+Expectations?/i, 'ミシガン大学1年期待インフレ率'],
+      [/Inflation\s+Expectations?/i, '期待インフレ率'],
+
+      // === 中央銀行・政策金利・要人発言 ===
       [/FOMC\s+Press\s+Conference/i, 'FOMC 議長記者会見'],
       [/FOMC\s+Minutes/i, 'FOMC 議事要旨'],
-      [/Fed\s+Interest\s+Rate|Federal\s+Funds\s+Rate|\bFOMC\b/i, 'FOMC 政策金利'],
-      [/BoJ\s+Interest\s+Rate|BOJ\s+Policy|Bank\s+of\s+Japan/i, '日銀金融政策決定会合'],
-      [/ECB\s+Interest\s+Rate|ECB\s+Monetary|ECB\s+Press/i, 'ECB 政策金利・会見'],
-      [/BoE\s+Interest\s+Rate|Bank\s+of\s+England/i, '英中銀(BOE) 政策金利'],
-      [/RBA\s+Interest\s+Rate/i, '豪中銀(RBA) 政策金利'],
+      [/FOMC\s+Economic\s+Projections|Summary\s+of\s+Economic\s+Projections/i, 'FOMC 経済見通し'],
+      [/Fed\s+Interest\s+Rate|Federal\s+Funds\s+Rate|FOMC\s+Rate|\bFOMC\b/i, 'FOMC 政策金利'],
+      [/Beige\s+Book/i, 'FRB地区連銀経済報告 (ベージュブック)'],
+      [/Powell/i, 'パウエルFRB議長 発言'],
+      [/Fed\s+Vice\s+Chair/i, 'FRB副議長 発言'],
+      [/FOMC\s+Member|Fed\s+(?:Gov|Governor|Chair|President|Official)|(?:Williams|Waller|Bowman|Kugler|Jefferson|Cook|Barr|Bostic|Daly|Kashkari|Barkin|Goolsbee|Hammack|Musalem|Schmid|Logan|Collins|Harker|Miran)\s+(?:Speech|Speaks|Testifies)/i, 'FRB高官 発言'],
+      [/BoJ\s+Interest\s+Rate|BOJ\s+Policy|Bank\s+of\s+Japan.*Rate|BoJ\s+Summary\s+of\s+Opinions/i, '日銀金融政策決定会合・主な意見'],
+      [/Ueda/i, '植田日銀総裁 発言'],
+      [/ECB\s+Press\s+Conference/i, 'ECB 総裁記者会見'],
+      [/ECB\s+Interest\s+Rate|ECB\s+Monetary|ECB\s+Deposit/i, 'ECB 政策金利'],
+      [/Lagarde/i, 'ラガルドECB総裁 発言'],
+      [/BoE\s+Interest\s+Rate|Bank\s+of\s+England.*Rate|MPC\s+Official\s+Bank\s+Rate/i, '英中銀(BOE) 政策金利'],
+      [/Bailey/i, 'ベイリーBOE総裁 発言'],
+      [/RBA\s+Interest\s+Rate|RBA\s+Rate/i, '豪中銀(RBA) 政策金利'],
+      [/BoC\s+Interest\s+Rate|Bank\s+of\s+Canada.*Rate/i, 'カナダ中銀(BOC) 政策金利'],
+      [/SNB\s+Interest\s+Rate|SNB\s+Policy/i, 'スイス中銀(SNB) 政策金利'],
+      [/RBNZ\s+Interest\s+Rate/i, 'NZ中銀(RBNZ) 政策金利'],
+
+      // === 米国：ISM・PMI・連銀景況指数・消費者心理 ===
+      [/ISM\s+Manufacturing\s+Prices/i, 'ISM製造業 支払価格指数'],
+      [/ISM\s+Manufacturing\s+Employment/i, 'ISM製造業 雇用指数'],
+      [/ISM\s+Manufacturing\s+New\s+Orders/i, 'ISM製造業 新規受注指数'],
       [/ISM\s+Manufacturing/i, 'ISM製造業景況指数'],
-      [/ISM\s+(Services|Non-Manufacturing)/i, 'ISM非製造業景況指数'],
-      [/ADP\s+Employment|ADP\s+Nonfarm/i, 'ADP雇用統計'],
-      [/JOLTS\s+Job\s+Openings/i, 'JOLTS求人件数'],
-      [/Initial\s+Jobless\s+Claims/i, '新規失業保険申請件数'],
-      [/Unemployment\s+Rate/i, '失業率'],
-      [/Average\s+Hourly\s+Earnings/i, '平均時給'],
-      [/Core\s+PPI|Core\s+Producer\s+Price/i, 'コア生産者物価指数 (コアPPI)'],
-      [/Producer\s+Price\s+Index|\bPPI\b/i, '生産者物価指数 (PPI)'],
+      [/ISM\s+(?:Services|Non-Manufacturing)\s+Prices/i, 'ISM非製造業 支払価格指数'],
+      [/ISM\s+(?:Services|Non-Manufacturing)\s+Employment/i, 'ISM非製造業 雇用指数'],
+      [/ISM\s+(?:Services|Non-Manufacturing)\s+New\s+Orders/i, 'ISM非製造業 新規受注指数'],
+      [/ISM\s+(?:Services|Non-Manufacturing)/i, 'ISM非製造業景況指数'],
+      [/NY\s+Empire\s+State\s+Manufacturing|Empire\s+State\s+Manufacturing/i, 'NY連銀製造業景気指数'],
+      [/Philadelphia\s+Fed\s+Manufacturing|Philly\s+Fed/i, 'フィラデルフィア連銀製造業景気指数'],
+      [/Richmond\s+Fed\s+Manufacturing/i, 'リッチモンド連銀製造業指数'],
+      [/Richmond\s+Fed\s+Services/i, 'リッチモンド連銀サービス業指数'],
+      [/Dallas\s+Fed\s+Manufacturing/i, 'ダラス連銀製造業活動指数'],
+      [/Dallas\s+Fed\s+Services/i, 'ダラス連銀サービス業指数'],
+      [/Kansas\s+City\s+Fed|KC\s+Fed/i, 'カンザスシティ連銀製造業指数'],
+      [/Chicago\s+PMI/i, 'シカゴ購買部協会景気指数 (PMI)'],
+      [/Chicago\s+Fed\s+National\s+Activity/i, 'シカゴ連銀全米活動指数'],
+      [/S&P\s+Global.*Composite\s+PMI|Composite\s+PMI/i, '総合PMI (購買担当者景気指数)'],
+      [/S&P\s+Global.*Manufacturing\s+PMI|Manufacturing\s+PMI/i, '製造業PMI (購買担当者景気指数)'],
+      [/S&P\s+Global.*Services\s+PMI|Services\s+PMI/i, 'サービス業PMI (購買担当者景気指数)'],
+      [/\bPMI\b/i, 'PMI (購買担当者景気指数)'],
+      [/CB\s+Consumer\s+Confidence|Conference\s+Board\s+Consumer/i, 'CB消費者信頼感指数'],
+      [/Michigan\s+Consumer\s+Sentiment|UoM\s+Consumer\s+Sentiment/i, 'ミシガン大学消費者態度指数'],
+      [/Michigan\s+Consumer\s+Expectations/i, 'ミシガン大学消費者期待指数'],
+      [/Michigan\s+Current\s+Conditions/i, 'ミシガン大学現況指数'],
+      [/Consumer\s+Confidence/i, '消費者信頼感指数'],
+      [/Consumer\s+Sentiment/i, '消費者態度指数'],
+      [/NFIB\s+Business\s+Optimism/i, 'NFIB中小企業楽観指数'],
+      [/CB\s+Leading\s+Index|Leading\s+Economic\s+Index|Leading\s+Index/i, '景気先行指標総合指数'],
+      [/ZEW\s+Economic\s+Sentiment/i, 'ZEW景況感指数'],
+      [/Ifo\s+Business\s+Climate/i, 'Ifo企業景況感指数'],
+      [/Tankan/i, '日銀短観'],
+
+      // === 米国：GDP・消費・受注・鉱工業生産 ===
+      [/Atlanta\s+Fed\s+GDPNow/i, 'アトランタ連銀GDPNow'],
+      [/GDP\s+Price\s+Index|GDP\s+Deflator/i, 'GDPデフレーター'],
+      [/GDP\s+Sales/i, '実質最終需要 (GDP)'],
+      [/\bGDP\b/i, 'GDP (国内総生産)'],
+      [/Retail\s+Sales\s+Control\s+Group|Retail\s+Control/i, '小売売上高 (コントロールグループ)'],
+      [/Core\s+Retail\s+Sales|Retail\s+Sales\s+Ex\s+Autos/i, 'コア小売売上高 (自動車除)'],
+      [/Retail\s+Sales\s+Ex\s+Gas/i, '小売売上高 (ガソリン・自動車除)'],
       [/Retail\s+Sales/i, '小売売上高'],
-      [/\bGDP\b/i, 'GDP（国内総生産）'],
-      [/Powell/i, 'パウエルFRB議長発言'],
-      [/Ueda/i, '植田日銀総裁発言'],
-      [/Lagarde/i, 'ラガルドECB総裁発言'],
-      [/S&P\s+Global.*PMI|Flash.*PMI|Manufacturing\s+PMI|Services\s+PMI/i, 'PMI（購買担当者景気指数）'],
-      [/Consumer\s+Confidence|Michigan\s+Consumer/i, '消費者信頼感指数'],
+      [/Redbook/i, 'レッドブック週間小売売上高'],
+      [/Personal\s+Spending|Personal\s+Consumption\s+Expenditures?/i, '個人消費支出 (個人支出)'],
+      [/Personal\s+Income/i, '個人所得'],
+      [/Core\s+Durable\s+Goods|Durable\s+Goods\s+Orders?\s+Ex\s+Transportation/i, 'コア耐久財受注 (輸送用機器除)'],
+      [/Durable\s+Goods\s+Orders?\s+Ex\s+Defense/i, '耐久財受注 (国防除)'],
       [/Durable\s+Goods/i, '耐久財受注'],
-      [/Trade\s+Balance/i, '貿易収支']
+      [/Factory\s+Orders?\s+Ex\s+Transportation/i, '製造業新規受注 (輸送除)'],
+      [/Factory\s+Orders?/i, '製造業新規受注'],
+      [/Industrial\s+Production/i, '鉱工業生産'],
+      [/Manufacturing\s+Production/i, '製造業生産'],
+      [/Capacity\s+Utilization/i, '設備稼働率'],
+      [/Wholesale\s+Inventories/i, '卸売在庫'],
+      [/Business\s+Inventories/i, '企業在庫'],
+      [/Consumer\s+Credit/i, '消費者信用残高'],
+      [/Household\s+Spending/i, '家計調査 (消費支出)'],
+      [/Core\s+Machinery\s+Orders|Machinery\s+Orders/i, '機械受注'],
+
+      // === 米国：住宅関連 ===
+      [/New\s+Home\s+Sales/i, '新築住宅販売件数'],
+      [/Existing\s+Home\s+Sales/i, '中古住宅販売件数'],
+      [/Pending\s+Home\s+Sales/i, '中古住宅販売成約指数'],
+      [/Building\s+Permits/i, '建設許可件数'],
+      [/Housing\s+Starts/i, '住宅着工件数'],
+      [/Case-?Shiller\s+Home\s+Price/i, 'ケース・シラー住宅価格指数'],
+      [/House\s+Price\s+Index|Housing\s+Price\s+Index/i, '住宅価格指数 (FHFA)'],
+      [/NAHB\s+Housing\s+Market/i, 'NAHB住宅市場指数'],
+      [/MBA\s+30-?Year\s+Mortgage/i, 'MBA 30年住宅ローン金利'],
+      [/MBA\s+Mortgage\s+Applications/i, 'MBA住宅ローン申請指数'],
+      [/Construction\s+Spending/i, '建設支出'],
+
+      // === 米国：貿易・財政・国債入札・エネルギー ===
+      [/Goods\s+Trade\s+Balance/i, '財貿易収支'],
+      [/Trade\s+Balance/i, '貿易収支'],
+      [/Current\s+Account/i, '経常収支'],
+      [/Monthly\s+Budget\s+Statement|Federal\s+Budget\s+Balance/i, '米月次財政収支'],
+      [/TIC\s+Net\s+Long-?Term|Net\s+Long-?Term\s+TIC/i, '対米証券投資 (TIC)'],
+      [/30-?Year\s+(?:Treasury\s+)?Bond\s+Auction/i, '米30年国債入札'],
+      [/20-?Year\s+(?:Treasury\s+)?Bond\s+Auction/i, '米20年国債入札'],
+      [/10-?Year\s+(?:Treasury\s+)?Note\s+Auction/i, '米10年国債入札'],
+      [/7-?Year\s+(?:Treasury\s+)?Note\s+Auction/i, '米7年国債入札'],
+      [/5-?Year\s+(?:Treasury\s+)?Note\s+Auction/i, '米5年国債入札'],
+      [/3-?Year\s+(?:Treasury\s+)?Note\s+Auction/i, '米3年国債入札'],
+      [/2-?Year\s+(?:Treasury\s+)?Note\s+Auction/i, '米2年国債入札'],
+      [/(\d+)-(?:Week|Month)\s+Bill\s+Auction/i, '米短期国債入札'],
+      [/EIA\s+Crude\s+Oil|Crude\s+Oil\s+Inventories|Crude\s+Oil\s+Stocks\s+Change/i, 'EIA週間原油在庫'],
+      [/EIA\s+Gasoline|Gasoline\s+Stocks\s+Change/i, 'EIA週間ガソリン在庫'],
+      [/EIA\s+Distillate|Distillate\s+Fuel/i, 'EIA留出油在庫'],
+      [/Natural\s+Gas\s+Storage/i, 'EIA週間天然ガス貯蔵量'],
+      [/API\s+Weekly\s+Crude|API\s+Crude\s+Oil/i, 'API週間原油在庫'],
+      [/Baker\s+Hughes.*Rig\s+Count/i, 'ベーカーヒューズ石油掘削リグ稼働数'],
+      [/WASDE\s+Report/i, '米農務省需給報告 (WASDE)']
     ];
 
-    const todayObj = new Date();
-    const todayStr = formatDateYMD(todayObj);
+    // 英語の経済指標タイトルを自然な日本語（前月比・前年比・速報値などの補足付き）へ自動変換
+    function translateEconTitleJa(rawTitle, currency = '') {
+      const s = String(rawTitle || '').trim();
+      if (!s) return '経済指標';
 
+      // 周期・速報区分などの修飾語を抽出
+      const tags = [];
+      if (/\bMoM\b|\bm\/m\b/i.test(s)) tags.push('前月比');
+      if (/\bYoY\b|\by\/y\b/i.test(s)) tags.push('前年比');
+      if (/\bQoQ\b|\bq\/q\b/i.test(s)) tags.push('前期比');
+      if (/\bFlash\b|\bPrelim(?:inary)?\b|\bAdv(?:ance)?\b/i.test(s)) tags.push('速報');
+      else if (/\bFinal\b/i.test(s)) tags.push('確報');
+      else if (/\bRev(?:ised)?\b|\b2nd\s*Est/i.test(s)) tags.push('改定');
+
+      const cur = String(currency || '').toUpperCase();
+
+      // 1. 具体的な指標辞書ルールで判定
+      for (const [regex, ja] of ECON_TRANSLATION_RULES) {
+        if (regex.test(s)) {
+          let result = ja;
+          if (tags.length > 0) {
+            result += ` [${tags.join('・')}]`;
+          }
+          return result;
+        }
+      }
+
+      // 2. 辞書に未登録の米国要人発言・証言系をキャッチ
+      if (cur === 'USD' && /\b(Speech|Speaks|Testifies|Testimony|Remarks)\b/i.test(s)) {
+        const who = s.replace(/\b(Fed|FOMC|Member|Chair|President|Governor|Speech|Speaks|Testifies|Testimony|Remarks)\b/gi, '').trim();
+        return who ? `米要人発言 (${who})` : '米FRB要人発言';
+      }
+
+      // 3. フォールバック：主要英単語を日本語へ自動置換して読みやすく変換
+      let fb = s
+        .replace(/\bCore\b/gi, 'コア')
+        .replace(/\bPreliminary\b|\bPrelim\b|\bFlash\b|\bAdvance\b/gi, '速報')
+        .replace(/\bFinal\b/gi, '確報')
+        .replace(/\bRevised\b/gi, '改定')
+        .replace(/\bMoM\b|\bm\/m\b/gi, '前月比')
+        .replace(/\bYoY\b|\by\/y\b/gi, '前年比')
+        .replace(/\bQoQ\b|\bq\/q\b/gi, '前期比')
+        .replace(/\bManufacturing\b/gi, '製造業')
+        .replace(/\bServices\b|\bNon-Manufacturing\b/gi, '非製造業')
+        .replace(/\bEmployment\b/gi, '雇用')
+        .replace(/\bUnemployment\b/gi, '失業')
+        .replace(/\bInflation\b/gi, 'インフレ')
+        .replace(/\bConsumer\b/gi, '消費者')
+        .replace(/\bBusiness\b/gi, '企業')
+        .replace(/\bIndustrial\b/gi, '鉱工業')
+        .replace(/\bProduction\b/gi, '生産')
+        .replace(/\bOrders?\b/gi, '受注')
+        .replace(/\bSales\b/gi, '売上高')
+        .replace(/\bInventories?\b|\bStocks?\b/gi, '在庫')
+        .replace(/\bPrices?\b/gi, '物価')
+        .replace(/\bHousing\b|\bHome\b/gi, '住宅')
+        .replace(/\bTrade\s+Balance\b/gi, '貿易収支')
+        .replace(/\bInterest\s+Rate\b/gi, '政策金利')
+        .replace(/\bRate\b/gi, '率')
+        .replace(/\bIndex\b/gi, '指数')
+        .replace(/\bConfidence\b|\bSentiment\b/gi, '信頼感')
+        .replace(/\bAuction\b/gi, '入札')
+        .replace(/\bSpeech\b|\bSpeaks\b/gi, '発言')
+        .replace(/\bMinutes\b/gi, '議事要旨')
+        .replace(/\bReport\b/gi, '報告')
+        .replace(/\bChange\b/gi, '増減')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
+      return fb;
+    }
+
+    // =========================================================================
+    // 2. 状態変数 ＆ 共通ユーティリティ関数
+    // =========================================================================
     let cloudConfig = { gasUrl: '', secretKey: '', lastSync: null };
     let cloudData = null;
     let currentTab = 'events';
     let isSyncing = false;
     let isEditingAutoGen = false;
-
-    let econState = {
-      source: '',
-      updatedAt: '',
-      events: [],
-      selectedIds: new Set(),
-      loading: false
-    };
 
     let opsState = {
       rates: { XAUUSD: 2700, USDJPY: 155.0, GBPJPY: 196.0, EURJPY: 163.0 },
@@ -756,22 +940,33 @@
       autoGenRules: JSON.parse(JSON.stringify(DEFAULT_AUTOGEN_RULES)),
       eventDrafts: [],
       econPrefs: {
-        range: '',               // 空なら自動判定（土日=来週 / 平日=来週または今週）
-        impact: 'high',          // 'high' | 'medium'
+        range: '',
+        impact: 'high',
         currencies: ['USD', 'JPY', 'EUR', 'GBP'],
-        beforeMode: 'fixed20',   // デフォルト: 当日 20:00 固定停止
+        beforeMode: 'fixed20',
         beforeCustomTime: '20:00',
-        resumeMode: 'next06',    // デフォルト: 翌朝 06:00 再開
+        resumeMode: 'next06',
         resumeCustomTime: '06:00'
       }
     };
 
-    // =========================================================================
-    // 2. 汎用ユーティリティ・日付計算
-    // =========================================================================
+    let econState = {
+      loading: false,
+      source: '',
+      updatedAt: '',
+      events: [],
+      selectedIds: new Set()
+    };
+
     function formatDateYMD(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
+
+    const todayObj = new Date();
+    const todayStr = formatDateYMD(todayObj);
 
     function addDaysStr(dateStr, deltaDays) {
       const [y, m, d] = String(dateStr || todayStr).slice(0, 10).split('-').map(Number);
@@ -780,18 +975,20 @@
       return formatDateYMD(dt);
     }
 
-    function shiftJstIsoMinutes(isoStr, deltaMin) {
+    function shiftJstIsoMinutes(isoStr, deltaMinutes) {
       const s = String(isoStr || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s;
-      const ms = Date.parse(s.slice(0, 16) + ':00+09:00');
-      if (isNaN(ms)) return s;
-      const j = new Date(ms + deltaMin * 60000 + 9 * 3600000);
-      const y = j.getUTCFullYear();
-      const m = String(j.getUTCMonth() + 1).padStart(2, '0');
-      const d = String(j.getUTCDate()).padStart(2, '0');
-      const hh = String(j.getUTCHours()).padStart(2, '0');
-      const mm = String(j.getUTCMinutes()).padStart(2, '0');
-      return `${y}-${m}-${d}T${hh}:${mm}`;
+      const [dp, tp] = s.split('T');
+      const [y, m, d] = dp.split('-').map(Number);
+      const [hh, mm] = tp.slice(0, 5).split(':').map(Number);
+      const dt = new Date(y, m - 1, d, hh, mm, 0, 0);
+      dt.setMinutes(dt.getMinutes() + Number(deltaMinutes || 0));
+      const yy = dt.getFullYear();
+      const mo = String(dt.getMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getDate()).padStart(2, '0');
+      const nh = String(dt.getHours()).padStart(2, '0');
+      const nm = String(dt.getMinutes()).padStart(2, '0');
+      return `${yy}-${mo}-${dd}T${nh}:${nm}`;
     }
 
     function formatYen(n, withSign = false) {
@@ -811,22 +1008,22 @@
         .replace(/'/g, '&#39;');
     }
 
-    function genId(prefix = 'op') {
+    function genId(prefix = 'id') {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
     function getCurrencyFlag(cur) {
-      const map = { USD: '🇺🇸', JPY: '🇯🇵', EUR: '🇪🇺', GBP: '🇬🇧', AUD: '🇦🇺', CAD: '🇨🇦', CHF: '🇨🇭', NZD: '🇳🇿' };
+      const map = {
+        USD: '🇺🇸',
+        JPY: '🇯🇵',
+        EUR: '🇪🇺',
+        GBP: '🇬🇧',
+        AUD: '🇦🇺',
+        CAD: '🇨🇦',
+        CHF: '🇨🇭',
+        NZD: '🇳🇿'
+      };
       return map[String(cur || '').toUpperCase()] || '🌐';
-    }
-
-    function translateEconTitleJa(rawTitle) {
-      const s = String(rawTitle || '').trim();
-      if (!s) return '経済指標';
-      for (const [regex, ja] of ECON_TRANSLATION_RULES) {
-        if (regex.test(s)) return ja;
-      }
-      return s;
     }
 
     function formatJstLabel(isoStr) {
@@ -1272,7 +1469,7 @@
         resumeAt = shiftJstIsoMinutes(iso, mins);
       }
 
-      const jaTitle = translateEconTitleJa(ev.title);
+      const jaTitle = translateEconTitleJa(ev.title, ev.currency);
       const reason = `${getCurrencyFlag(ev.currency)} ${jaTitle} (${ev.time}発表)`;
       return { stopAt, resumeAt, reason };
     }
@@ -1297,7 +1494,7 @@
       return scheds.find(s =>
         s && !s.completed && (
           (s.econEventId && s.econEventId === ev.id) ||
-          (s.stopAt === win.stopAt && String(s.reason || '').includes(translateEconTitleJa(ev.title)))
+          (s.stopAt === win.stopAt && String(s.reason || '').includes(translateEconTitleJa(ev.title, ev.currency)))
         )
       ) || null;
     }
@@ -1514,7 +1711,7 @@
           const win = computeEconStopWindow(ev);
           const regSched = findRegisteredScheduleForEcon(ev, win);
           const isSelected = econState.selectedIds.has(ev.id);
-          const jaTitle = translateEconTitleJa(ev.title);
+          const jaTitle = translateEconTitleJa(ev.title, ev.currency);
           const showOrig = jaTitle !== ev.title;
           const impBadge = ev.impact === 'high'
             ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold" style="background-color: var(--loss-bg); color: var(--loss-color);">🔴 重要</span>'
