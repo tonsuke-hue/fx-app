@@ -313,6 +313,14 @@
           </div>
         </div>
 
+        <!-- 保有中EAのリアルタイム内訳バー（MT5 EA v2.1 連動） -->
+        <div id="cockpit-ea-pos-bar" class="px-3.5 py-2 border-t t-border t-card flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[11px] font-extrabold t-subtxt shrink-0">🤖 保有中EA</span>
+          <div id="cockpit-ea-pos-list" class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span class="text-[11px] font-bold t-muted">MT5未受信</span>
+          </div>
+        </div>
+
         <!-- 下段：次のフェーズ（出金・ウォレット隔離）までの進捗 ＆ 死活監視（最終同期時刻） -->
         <div class="px-3.5 py-2.5 border-t t-border t-sub space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2573,6 +2581,13 @@
       const mt5AlgoOn = hasLive ? (live.algoEnabled !== false) : !cockpit.manualStopped;
       const isStoppedSafe = cockpit.manualStopped || (hasLive && !mt5AlgoOn && openPositions === 0);
 
+      // MT5常駐EA v2.1 から送信された保有中ポジションのEA別内訳を抽出
+      const eaPositions = (hasLive && Array.isArray(live.eaPositions))
+        ? live.eaPositions
+            .filter(item => item && Number(item.count) > 0)
+            .sort((a, b) => Number(b.count || 0) - Number(a.count || 0))
+        : [];
+
       const activeSchedules = (cockpit.stopSchedules || [])
         .filter(s => {
           if (!s || !s.stopAt || s.completed) return false;
@@ -2631,6 +2646,7 @@
         staleLimit,
         openPositions,
         floatingPnl,
+        eaPositions,
         mt5AlgoOn,
         cockpit
       };
@@ -2739,6 +2755,36 @@
       // 残高 ＆ ウォレット隔離累計
       document.getElementById('cockpit-balance-val').textContent = formatYen(ph.balance, false);
       document.getElementById('cockpit-wallet-val').textContent = `(隔 ${formatShortManYen(ph.walletCum)})`;
+
+      // 保有中EAのリアルタイム内訳バッジを描画
+      const eaListEl = document.getElementById('cockpit-ea-pos-list');
+      if (eaListEl) {
+        if (!st.hasLive) {
+          eaListEl.innerHTML = `<span class="text-[11px] font-bold t-muted">MT5未受信</span>`;
+        } else if (st.eaPositions.length > 0) {
+          eaListEl.innerHTML = st.eaPositions.map(item => {
+            const eaName = String(item.ea || '不明');
+            const cnt = Number(item.count || 0);
+            const lotNum = Number(item.lot || 0);
+            const hasPnlVal = item.pnl !== undefined && item.pnl !== null && !isNaN(Number(item.pnl));
+            const pnlVal = hasPnlVal ? Math.round(Number(item.pnl)) : 0;
+            const pnlCls = pnlVal > 0 ? 't-profit' : pnlVal < 0 ? 't-loss' : 't-subtxt';
+            const lotHtml = lotNum > 0 ? `<span class="text-[10px] font-bold t-subtxt">${lotNum.toFixed(2)}Lot</span>` : '';
+            const pnlHtml = hasPnlVal ? `<span class="text-[10px] font-extrabold ${pnlCls}">${formatYen(pnlVal)}</span>` : '';
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border t-sub">
+                <span class="text-[11px] font-extrabold t-text">${escapeHtml(eaName)} ${cnt}</span>
+                ${lotHtml}
+                ${pnlHtml}
+              </span>
+            `;
+          }).join('');
+        } else if (st.openPositions > 0) {
+          eaListEl.innerHTML = `<span class="text-[11px] font-bold t-amber">保有中 ${st.openPositions}（EA内訳待機中）</span>`;
+        } else {
+          eaListEl.innerHTML = `<span class="text-[11px] font-bold t-muted">ノーポジ（0）</span>`;
+        }
+      }
 
       // 下段：フェーズ進捗 ＆ 死活監視
       document.getElementById('cockpit-phase-badge').textContent = ph.currentPhase.name;
