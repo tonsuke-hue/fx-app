@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX Calendar v11.3｜損益カレンダー・コックピット・EA分析</title>
+  <title>FX Calendar v11.4｜損益カレンダー・コックピット・週間＆EA分析</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：FX CAL）を即時生成 -->
   <script>
@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX Calendar</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.3</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.4</span>
           </div>
           <button type="button" onclick="switchTab('settings')" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-status" class="truncate">● ローカルモード</span>
@@ -356,6 +356,14 @@
         <!-- カレンダーグリッド -->
         <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
 
+        <!-- 月間カレンダー 週別サマリーバー（タップでその週の週間分析へ移動） -->
+        <div class="pt-1 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-bold t-subtxt">
+            <span>📅 週別サマリー（タップで週間分析を表示）</span>
+          </div>
+          <div id="calendar-weekly-summary" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5"></div>
+        </div>
+
         <!-- 凡例 -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] t-muted">
           <div class="flex items-center gap-3">
@@ -459,7 +467,6 @@
                 <th class="py-2.5 px-2 text-center">BUY / SELL</th>
                 <th class="py-2.5 px-2 text-right">勝率</th>
                 <th class="py-2.5 px-2 text-right">PF</th>
-                <th class="py-2.5 px-2 text-right">隔離・出金</th>
                 <th class="py-2.5 px-2 text-right">月間損益</th>
                 <th class="py-2.5 px-3 text-right">年間累計</th>
               </tr>
@@ -470,19 +477,33 @@
       </div>
     </section>
 
-    <!-- ########## タブ2: 📊 分析・EA成績・BUY/SELL比較 ########## -->
+    <!-- ########## タブ2: 📊 分析・週間分析・EA成績・BUY/SELL比較 ########## -->
     <section id="view-analytics" class="hidden space-y-3.5">
-      <!-- 期間＆フィルターバー -->
-      <div class="t-card rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex t-sub border p-1 rounded-xl text-xs font-extrabold">
-          <button type="button" onclick="setAnalyticsPeriod('month')" id="an-period-month" class="px-3 py-1.5 rounded-lg transition-all">表示月</button>
-          <button type="button" onclick="setAnalyticsPeriod('year')" id="an-period-year" class="px-3 py-1.5 rounded-lg transition-all">今年</button>
-          <button type="button" onclick="setAnalyticsPeriod('all')" id="an-period-all" class="px-3 py-1.5 rounded-lg transition-all">全期間</button>
+      <!-- 期間＆フィルターバー（週間 / 表示月 / 今年 / 全期間） -->
+      <div class="t-card rounded-2xl border p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex t-sub border p-1 rounded-xl text-xs font-extrabold">
+            <button type="button" onclick="setAnalyticsPeriod('week')" id="an-period-week" class="px-3 py-1.5 rounded-lg transition-all">週間</button>
+            <button type="button" onclick="setAnalyticsPeriod('month')" id="an-period-month" class="px-3 py-1.5 rounded-lg transition-all">表示月</button>
+            <button type="button" onclick="setAnalyticsPeriod('year')" id="an-period-year" class="px-3 py-1.5 rounded-lg transition-all">今年</button>
+            <button type="button" onclick="setAnalyticsPeriod('all')" id="an-period-all" class="px-3 py-1.5 rounded-lg transition-all">全期間</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="an-ea-select" onchange="renderAnalyticsTab()" class="t-input border rounded-xl px-3 py-1.5 text-xs font-extrabold outline-none">
+              <option value="ALL">すべてのEA</option>
+            </select>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="an-ea-select" onchange="renderAnalyticsTab()" class="t-input border rounded-xl px-3 py-1.5 text-xs font-extrabold outline-none">
-            <option value="ALL">すべてのEA</option>
-          </select>
+
+        <!-- 週間モード時の週切替ナビゲーター -->
+        <div id="an-week-nav" class="hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t t-border">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="shiftAnalyticsWeek(-1)" class="w-8 h-8 rounded-xl t-sub border font-extrabold t-text t-hover active:scale-95">◀</button>
+            <span id="an-week-range-label" class="text-xs sm:text-sm font-extrabold t-text px-2 min-w-[150px] text-center">11/30(月)〜12/6(日)</span>
+            <button type="button" onclick="shiftAnalyticsWeek(1)" class="w-8 h-8 rounded-xl t-sub border font-extrabold t-text t-hover active:scale-95">▶</button>
+            <button type="button" onclick="jumpToCurrentWeek()" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-sky t-hover">今週</button>
+          </div>
+          <span id="an-week-compare-badge" class="text-[11px] font-bold t-subtxt">前週比: -</span>
         </div>
       </div>
 
@@ -539,6 +560,40 @@
         <h3 class="text-sm font-extrabold t-text">📈 累計損益カーブ</h3>
         <div class="relative w-full h-60">
           <canvas id="an-equity-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 📅 週間分析（週別損益グラフ ＆ 週別詳細テーブル） -->
+      <div class="t-card rounded-2xl border overflow-hidden">
+        <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">📅 週間分析（週別パフォーマンス推移）</h3>
+            <p class="text-[11px] t-subtxt">月曜〜日曜の1週間ごとに成績を集計。行をタップするとその週を詳しく分析できます</p>
+          </div>
+          <span id="an-weekly-scope-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-sky">週別集計</span>
+        </div>
+
+        <div class="p-4 border-b t-border">
+          <div class="relative w-full h-52">
+            <canvas id="an-weekly-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[580px]">
+            <thead>
+              <tr class="border-b t-border text-[11px] font-bold t-subtxt t-sub">
+                <th class="py-2.5 px-3">対象週（月〜日）</th>
+                <th class="py-2.5 px-2 text-right">戦数</th>
+                <th class="py-2.5 px-2 text-center">BUY / SELL</th>
+                <th class="py-2.5 px-2 text-right">勝率</th>
+                <th class="py-2.5 px-2 text-right">PF</th>
+                <th class="py-2.5 px-2 text-right">最大DD</th>
+                <th class="py-2.5 px-3 text-right">週間損益</th>
+              </tr>
+            </thead>
+            <tbody id="an-weekly-tbody" class="divide-y t-border text-xs"></tbody>
+          </table>
         </div>
       </div>
 
@@ -1062,7 +1117,8 @@
       selectedDateStr: todayStr,
       eaFilter: 'ALL',
       sideFilter: 'all', // 'all' | 'buy' | 'sell'
-      analyticsPeriod: 'month'
+      analyticsPeriod: 'month',
+      analyticsWeekStart: '' // 月曜始まりの YYYY-MM-DD（初回描画時に今週月曜へ自動初期化）
     };
 
     let modalState = {
@@ -1075,11 +1131,40 @@
     let mt5PendingImport = [];
     let pushDebounceTimer = null;
     let isCloudBusy = false;
-    const charts = { yearly: null, equity: null, weekday: null };
+    const charts = { yearly: null, equity: null, weekday: null, weekly: null };
     // 2. 汎用ユーティリティ・売買区分バッジ・セッション判定
     // =========================================================================
     function formatDateYMD(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysYMD(dateStr, deltaDays) {
+      const [y, m, d] = String(dateStr || todayStr).slice(0, 10).split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + deltaDays);
+      return formatDateYMD(dt);
+    }
+
+    // 指定日付が属する週の月曜日（YYYY-MM-DD）を取得
+    function getWeekStartYMD(dateStr) {
+      const [y, m, d] = String(dateStr || todayStr).slice(0, 10).split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dow = dt.getDay(); // 0=日, 1=月 ... 6=土
+      const diffToMon = dow === 0 ? -6 : (1 - dow);
+      dt.setDate(dt.getDate() + diffToMon);
+      return formatDateYMD(dt);
+    }
+
+    function formatWeekRangeLabel(monStr) {
+      const sunStr = addDaysYMD(monStr, 6);
+      const [, m1, d1] = monStr.split('-').map(Number);
+      const [, m2, d2] = sunStr.split('-').map(Number);
+      return `${m1}/${d1}(月)〜${m2}/${d2}(日)`;
+    }
+
+    function formatWeekShortLabel(monStr) {
+      const [, m1, d1] = monStr.split('-').map(Number);
+      return `${m1}/${d1}週`;
     }
 
     function formatYen(n, withSign = true) {
@@ -1857,7 +1942,59 @@
       const gridEl = document.getElementById('calendar-grid');
       if (gridEl) gridEl.innerHTML = cells.join('');
 
+      // 週別サマリーバー描画（第1週〜第5/6週）
+      const numWeeks = Math.ceil((firstDow + daysInMonth) / 7);
+      const weekRows = Array.from({ length: numWeeks }, (_, wi) => ({
+        weekNo: wi + 1,
+        pnl: 0,
+        cnt: 0,
+        startDay: null,
+        endDay: null,
+        sampleTradeDay: null
+      }));
+      for (let day = 1; day <= daysInMonth; day++) {
+        const wi = Math.floor((firstDow + day - 1) / 7);
+        const dStr = `${ymPrefix}-${String(day).padStart(2, '0')}`;
+        const dow = (firstDow + day - 1) % 7;
+        if (weekRows[wi].startDay === null) weekRows[wi].startDay = day;
+        weekRows[wi].endDay = day;
+        if (dow >= 1 && dow <= 5 && weekRows[wi].sampleTradeDay === null) {
+          weekRows[wi].sampleTradeDay = dStr;
+        }
+        weekRows[wi].pnl += Math.round(dailyPnl[dStr] || 0);
+        weekRows[wi].cnt += (dailyCount[dStr] || 0);
+      }
+
+      const wkWrap = document.getElementById('calendar-weekly-summary');
+      if (wkWrap) {
+        wkWrap.innerHTML = weekRows.map(w => {
+          const refDate = w.sampleTradeDay || `${ymPrefix}-${String(w.startDay).padStart(2, '0')}`;
+          const monStr = getWeekStartYMD(refDate);
+          const pnlCls = w.pnl > 0 ? 't-profit' : w.pnl < 0 ? 't-loss' : 't-muted';
+          let st = 'background-color: var(--card-sub); border-color: var(--card-border);';
+          if (w.cnt > 0 && w.pnl > 0) st = 'background-color: var(--profit-bg); border-color: var(--profit-border);';
+          else if (w.cnt > 0 && w.pnl < 0) st = 'background-color: var(--loss-bg); border-color: var(--loss-border);';
+
+          return `
+            <button type="button" onclick="openWeekFromCalendar('${monStr}')" class="p-2 rounded-xl border text-left transition-all hover:opacity-90 active:scale-[0.97]" style="${st}">
+              <div class="flex items-center justify-between text-[10px]">
+                <span class="font-extrabold t-text">第${w.weekNo}週</span>
+                <span class="t-muted">${w.startDay}〜${w.endDay}日</span>
+              </div>
+              <p class="text-xs font-extrabold truncate mt-0.5 ${pnlCls}">${w.cnt > 0 ? formatYen(w.pnl, true) : '¥0'}</p>
+              <p class="text-[9px] font-bold t-subtxt">${w.cnt}戦</p>
+            </button>
+          `;
+        }).join('');
+      }
+
       renderRecentTradesList(monthTrades);
+    }
+
+    function openWeekFromCalendar(monStr) {
+      uiState.analyticsWeekStart = monStr;
+      uiState.analyticsPeriod = 'week';
+      switchTab('analytics');
     }
 
     function renderRecentTradesList(monthTrades) {
@@ -1902,82 +2039,85 @@
     }
 
     // =========================================================================
-    // 6. 日別詳細モーダル ＆ 記録追加・編集モーダル（BUY / SELL 対応）
+    // 6. 日別詳細モーダル・記録追加/編集モーダル・停止予定モーダル
     // =========================================================================
     function openDayDetailModal(dateStr) {
-      uiState.selectedDateStr = dateStr;
-      const dayTrades = (appState.trades || [])
-        .filter(t => t.date === dateStr)
-        .sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
-      const dayTransfers = (appState.transfers || []).filter(tr => tr.date === dateStr);
-      const dayStops = ((appState.settings && appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [])
-        .filter(s => s && String(s.stopAt || '').startsWith(dateStr));
-
-      const dayPnl = dayTrades.reduce((s, t) => s + Number(t.amount || 0), 0);
-      const [y, m, d] = dateStr.split('-').map(Number);
+      uiState.selectedDateStr = dateStr || todayStr;
+      const [y, m, d] = uiState.selectedDateStr.split('-').map(Number);
       const dow = ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()];
 
-      document.getElementById('day-modal-title').textContent = `${y}年${m}月${d}日 (${dow})`;
+      const dayTrades = (appState.trades || [])
+        .filter(t => t.date === uiState.selectedDateStr)
+        .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+      const dayTransfers = (appState.transfers || []).filter(tr => tr.date === uiState.selectedDateStr);
+      const dayScheds = ((appState.settings && appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [])
+        .filter(s => s && String(s.stopAt || '').startsWith(uiState.selectedDateStr));
+
+      const dayPnl = dayTrades.reduce((s, t) => s + Number(t.amount || 0), 0);
+      document.getElementById('day-modal-title').textContent = `${uiState.selectedDateStr} (${dow})`;
       const subEl = document.getElementById('day-modal-sub');
-      subEl.textContent = `確定損益 ${formatYen(dayPnl, true)}（${dayTrades.length}戦）`;
+      subEl.textContent = `純損益 ${formatYen(dayPnl, true)}（${dayTrades.length}戦）`;
       subEl.className = `text-xs font-extrabold ${dayPnl > 0 ? 't-profit' : dayPnl < 0 ? 't-loss' : 't-subtxt'}`;
 
-      const rows = [];
+      const chunks = [];
 
-      // 停止予定があれば先頭に表示
-      dayStops.forEach(s => {
-        rows.push(`
+      if (dayScheds.length > 0) {
+        chunks.push(dayScheds.map(s => `
           <div class="p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2" style="background-color: var(--amber-bg); border-color: var(--amber-border);">
             <div class="min-w-0">
               <span class="font-extrabold t-amber">⏰ ${escapeHtml(String(s.stopAt).slice(11, 16))} 停止予定</span>
-              <span class="font-bold t-text ml-1.5">${escapeHtml(s.reason || '指標・停止予定')}</span>
+              <span class="font-bold t-text ml-1.5">${escapeHtml(s.reason || 'EA停止')}</span>
             </div>
-            <span class="text-[10px] font-extrabold t-amber shrink-0">${s.completed ? '完了済' : '予定中'}</span>
+            <span class="text-[10px] font-extrabold shrink-0 ${s.completed ? 't-profit' : 't-amber'}">${s.completed ? '完了済' : '予定中'}</span>
           </div>
-        `);
-      });
+        `).join(''));
+      }
 
-      // トレード決済一覧（BUY/SELL バッジ付き）
-      dayTrades.forEach(t => {
-        const amtCls = t.amount > 0 ? 't-profit' : t.amount < 0 ? 't-loss' : 't-text';
-        const tagHtml = (t.tags || []).map(tg =>
-          `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded t-card border t-sky">🤖 ${escapeHtml(tg)}</span>`
-        ).join('');
-        rows.push(`
-          <div onclick="closeDayDetailModal(); openRecordModal('trade', '${escapeHtml(t.id)}');" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-mono font-bold t-subtxt">${escapeHtml(t.time || '--:--')}</span>
-                ${renderSideBadgeHtml(t.side)}
-                ${t.symbol ? `<span class="font-extrabold t-text">${escapeHtml(t.symbol)}</span>` : ''}
-                ${Number(t.lot) > 0 ? `<span class="text-[10px] font-mono t-subtxt">${Number(t.lot).toFixed(2)}Lot</span>` : ''}
-                ${tagHtml}
+      if (dayTransfers.length > 0) {
+        chunks.push(dayTransfers.map(tr => {
+          const lbl = tr.type === 'deposit' ? '➕ 追加入金' : tr.type === 'withdrawal' ? '🏦 外部出金' : '🛡️ ウォレット隔離';
+          return `
+            <div onclick="closeDayDetailModal(); openRecordModal('transfer', '${escapeHtml(tr.id)}');" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
+              <div class="min-w-0">
+                <span class="font-extrabold t-amber">${lbl}</span>
+                ${tr.memo ? `<p class="text-[11px] t-muted truncate mt-0.5">${escapeHtml(tr.memo)}</p>` : ''}
               </div>
-              ${t.memo ? `<p class="text-[11px] t-muted truncate">${escapeHtml(t.memo)}</p>` : ''}
+              <span class="text-sm font-extrabold t-text shrink-0">${formatYen(tr.amount, false)}</span>
             </div>
-            <span class="text-sm font-extrabold shrink-0 ${amtCls}">${formatYen(t.amount, true)}</span>
-          </div>
-        `);
-      });
+          `;
+        }).join(''));
+      }
 
-      // 資金移動一覧
-      dayTransfers.forEach(tr => {
-        const lbl = tr.type === 'deposit' ? '➕ 追加入金' : tr.type === 'withdrawal' ? '🏦 外部出金' : '🛡️ ウォレット隔離';
-        rows.push(`
-          <div onclick="closeDayDetailModal(); openRecordModal('transfer', '${escapeHtml(tr.id)}');" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
-            <div class="min-w-0">
-              <span class="font-extrabold t-amber">${lbl}</span>
-              ${tr.memo ? `<p class="text-[11px] t-muted truncate mt-0.5">${escapeHtml(tr.memo)}</p>` : ''}
+      if (dayTrades.length > 0) {
+        chunks.push(dayTrades.map(t => {
+          const amtCls = t.amount > 0 ? 't-profit' : t.amount < 0 ? 't-loss' : 't-text';
+          const tagHtml = (t.tags || []).map(tg =>
+            `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded t-card border t-sky">🤖 ${escapeHtml(tg)}</span>`
+          ).join('');
+          const sideHtml = renderSideBadgeHtml(t.side);
+          const lotHtml = Number(t.lot) > 0 ? `<span class="text-[10px] font-mono t-subtxt">${Number(t.lot).toFixed(2)}Lot</span>` : '';
+          return `
+            <div onclick="closeDayDetailModal(); openRecordModal('trade', '${escapeHtml(t.id)}');" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono font-bold t-subtxt">${escapeHtml(t.time || '--:--')}</span>
+                  ${sideHtml}
+                  ${t.symbol ? `<span class="font-extrabold t-text">${escapeHtml(t.symbol)}</span>` : ''}
+                  ${lotHtml}
+                  ${tagHtml}
+                </div>
+                ${t.memo ? `<p class="text-[11px] t-muted truncate">${escapeHtml(t.memo)}</p>` : ''}
+              </div>
+              <span class="text-sm font-extrabold shrink-0 ${amtCls}">${formatYen(t.amount, true)}</span>
             </div>
-            <span class="text-sm font-extrabold t-text shrink-0">${formatYen(tr.amount, false)}</span>
-          </div>
-        `);
-      });
+          `;
+        }).join(''));
+      }
 
       const listEl = document.getElementById('day-modal-list');
-      listEl.innerHTML = rows.length > 0
-        ? rows.join('')
-        : `<p class="text-xs t-muted text-center py-8">この日の記録はまだありません</p>`;
+      listEl.innerHTML = chunks.length > 0
+        ? chunks.join('')
+        : `<p class="text-xs t-muted text-center py-8">この日のトレード・資金移動の記録はまだありません</p>`;
 
       document.getElementById('day-detail-modal').classList.remove('hidden');
     }
@@ -1986,58 +2126,60 @@
       document.getElementById('day-detail-modal').classList.add('hidden');
     }
 
-    function openRecordModal(mode = 'trade', editingId = null, presetDate = null) {
-      modalState = {
-        mode: mode === 'transfer' ? 'transfer' : 'trade',
-        editingId: editingId || null,
-        selectedTags: [],
-        side: ''
-      };
+    function openRecordModal(mode = 'trade', editingId = null, presetDateStr = null) {
+      modalState.mode = mode === 'transfer' ? 'transfer' : 'trade';
+      modalState.editingId = editingId || null;
+      modalState.selectedTags = [];
+      modalState.side = '';
+
+      const dateFallback = presetDateStr || uiState.selectedDateStr || todayStr;
+      document.getElementById('rec-date').value = dateFallback;
+      document.getElementById('rec-time').value = '';
+      document.getElementById('rec-amount').value = '';
+      document.getElementById('rec-symbol').value = 'XAUUSD';
+      document.getElementById('rec-lot').value = '';
+      document.getElementById('rec-pips').value = '';
+      document.getElementById('rec-magic').value = '';
+      document.getElementById('rec-new-tag').value = '';
+      document.getElementById('rec-transfer-type').value = 'wallet';
+      document.getElementById('rec-transfer-amount').value = '';
+      document.getElementById('rec-memo').value = '';
 
       const delBtn = document.getElementById('rec-delete-btn');
-      const nowTime = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
+      const titleEl = document.getElementById('rec-modal-title');
 
       if (editingId) {
-        delBtn.classList.remove('hidden');
         if (modalState.mode === 'trade') {
           const t = (appState.trades || []).find(x => x.id === editingId);
-          if (!t) return;
-          document.getElementById('rec-modal-title').textContent = 'トレード記録を編集';
-          document.getElementById('rec-date').value = t.date || todayStr;
-          document.getElementById('rec-time').value = t.time || '';
-          document.getElementById('rec-amount').value = t.amount;
-          document.getElementById('rec-symbol').value = t.symbol || '';
-          document.getElementById('rec-lot').value = t.lot || '';
-          document.getElementById('rec-pips').value = t.pips || '';
-          document.getElementById('rec-magic').value = t.magic || '';
-          document.getElementById('rec-memo').value = t.memo || '';
-          modalState.selectedTags = [...(t.tags || [])];
-          modalState.side = normalizeTradeSide(t.side);
+          if (t) {
+            titleEl.textContent = 'トレード記録を編集';
+            document.getElementById('rec-date').value = t.date || dateFallback;
+            document.getElementById('rec-time').value = t.time || '';
+            document.getElementById('rec-amount').value = t.amount;
+            document.getElementById('rec-symbol').value = t.symbol || '';
+            document.getElementById('rec-lot').value = t.lot || '';
+            document.getElementById('rec-pips').value = t.pips || '';
+            document.getElementById('rec-magic').value = t.magic || '';
+            document.getElementById('rec-memo').value = t.memo || '';
+            modalState.selectedTags = Array.isArray(t.tags) ? [...t.tags] : [];
+            modalState.side = normalizeTradeSide(t.side);
+          }
         } else {
           const tr = (appState.transfers || []).find(x => x.id === editingId);
-          if (!tr) return;
-          document.getElementById('rec-modal-title').textContent = '資金移動を編集';
-          document.getElementById('rec-date').value = tr.date || todayStr;
-          document.getElementById('rec-transfer-type').value = tr.type || 'wallet';
-          document.getElementById('rec-transfer-amount').value = Math.abs(Number(tr.amount || 0));
-          document.getElementById('rec-memo').value = tr.memo || '';
+          if (tr) {
+            titleEl.textContent = '資金移動を編集';
+            document.getElementById('rec-date').value = tr.date || dateFallback;
+            document.getElementById('rec-transfer-type').value = tr.type || 'wallet';
+            document.getElementById('rec-transfer-amount').value = Math.abs(Number(tr.amount || 0));
+            document.getElementById('rec-memo').value = tr.memo || '';
+          }
         }
+        delBtn.classList.remove('hidden');
       } else {
+        titleEl.textContent = modalState.mode === 'transfer' ? '資金移動を記録' : 'トレード決済を記録';
         delBtn.classList.add('hidden');
-        document.getElementById('rec-modal-title').textContent = modalState.mode === 'trade' ? '新規トレード記録' : '新規資金移動を記録';
-        document.getElementById('rec-date').value = presetDate || todayStr;
-        document.getElementById('rec-time').value = nowTime;
-        document.getElementById('rec-amount').value = '';
-        document.getElementById('rec-symbol').value = 'XAUUSD';
-        document.getElementById('rec-lot').value = '';
-        document.getElementById('rec-pips').value = '';
-        document.getElementById('rec-magic').value = '';
-        document.getElementById('rec-transfer-type').value = 'wallet';
-        document.getElementById('rec-transfer-amount').value = '';
-        document.getElementById('rec-memo').value = '';
       }
 
-      document.getElementById('rec-new-tag').value = '';
       setRecordModalMode(modalState.mode);
       setModalTradeSide(modalState.side);
       renderModalTagChips();
@@ -2052,8 +2194,8 @@
       modalState.mode = mode === 'transfer' ? 'transfer' : 'trade';
       const isTrade = modalState.mode === 'trade';
       document.getElementById('rec-trade-fields').classList.toggle('hidden', !isTrade);
-      document.getElementById('rec-time-wrap').classList.toggle('hidden', !isTrade);
       document.getElementById('rec-transfer-fields').classList.toggle('hidden', isTrade);
+      document.getElementById('rec-time-wrap').classList.toggle('hidden', !isTrade);
 
       document.getElementById('rec-tab-trade').style.cssText = isTrade
         ? 'background-color: var(--accent); color: var(--accent-fg);'
@@ -2061,31 +2203,35 @@
       document.getElementById('rec-tab-transfer').style.cssText = !isTrade
         ? 'background-color: var(--accent); color: var(--accent-fg);'
         : 'background-color: transparent; color: var(--text-sub);';
+
+      if (!modalState.editingId) {
+        document.getElementById('rec-modal-title').textContent = isTrade ? 'トレード決済を記録' : '資金移動を記録';
+      }
     }
 
     function setModalTradeSide(side) {
       modalState.side = normalizeTradeSide(side);
-      const map = {
-        buy:  { id: 'rec-side-buy',  active: 'background-color: var(--profit-color); color: #ffffff; border-color: transparent;', idle: 'background-color: var(--card-sub); color: var(--profit-color); border-color: var(--card-border);' },
-        sell: { id: 'rec-side-sell', active: 'background-color: var(--loss-color); color: #ffffff; border-color: transparent;',   idle: 'background-color: var(--card-sub); color: var(--loss-color); border-color: var(--card-border);' },
-        '':   { id: 'rec-side-none', active: 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;', idle: 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);' }
-      };
-      Object.entries(map).forEach(([k, cfg]) => {
-        const el = document.getElementById(cfg.id);
-        if (el) el.style.cssText = modalState.side === k ? cfg.active : cfg.idle;
+      const map = [
+        { id: 'rec-side-buy',  val: 'buy',  active: 'background-color: var(--profit-color); color: #ffffff; border-color: transparent;', idle: 'background-color: var(--card-sub); color: var(--profit-color); border-color: var(--card-border);' },
+        { id: 'rec-side-sell', val: 'sell', active: 'background-color: var(--loss-color); color: #ffffff; border-color: transparent;',   idle: 'background-color: var(--card-sub); color: var(--loss-color); border-color: var(--card-border);' },
+        { id: 'rec-side-none', val: '',     active: 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;', idle: 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);' }
+      ];
+      map.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (el) el.style.cssText = modalState.side === item.val ? item.active : item.idle;
       });
     }
 
     function renderModalTagChips() {
-      const all = Array.from(new Set([...getAllEaTags(), ...modalState.selectedTags]));
       const wrap = document.getElementById('rec-tag-chips');
       if (!wrap) return;
-      wrap.innerHTML = all.map(tg => {
+      const tags = Array.from(new Set([...getAllEaTags(), ...modalState.selectedTags])).sort((a, b) => a.localeCompare(b, 'ja'));
+      wrap.innerHTML = tags.map(tg => {
         const active = modalState.selectedTags.includes(tg);
         const st = active
           ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
           : 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);';
-        return `<button type="button" onclick="toggleModalTag('${escapeHtml(tg)}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all" style="${st}">${escapeHtml(tg)}</button>`;
+        return `<button type="button" onclick="toggleModalTag('${escapeHtml(tg)}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all" style="${st}">🤖 ${escapeHtml(tg)}</button>`;
       }).join('');
     }
 
@@ -2106,24 +2252,24 @@
     }
 
     function saveRecordModal() {
-      const date = document.getElementById('rec-date').value || todayStr;
+      const dateStr = document.getElementById('rec-date').value || todayStr;
       const memo = document.getElementById('rec-memo').value.trim();
 
       if (modalState.mode === 'trade') {
         const rawAmt = document.getElementById('rec-amount').value;
         if (rawAmt === '' || isNaN(Number(rawAmt))) {
-          showToast('確定純損益（数値）を入力してください', 'error');
+          showToast('確定純損益（円）を入力してください', 'error');
           return;
         }
         const rec = normalizeTradeRecord({
           id: modalState.editingId || generateId('tr'),
-          date,
+          date: dateStr,
           time: document.getElementById('rec-time').value || '',
           side: modalState.side,
           symbol: document.getElementById('rec-symbol').value.trim(),
           lot: Number(document.getElementById('rec-lot').value || 0),
           pips: Number(document.getElementById('rec-pips').value || 0),
-          amount: Number(rawAmt),
+          amount: Math.round(Number(rawAmt)),
           magic: document.getElementById('rec-magic').value.trim(),
           tags: [...modalState.selectedTags],
           memo
@@ -2136,40 +2282,43 @@
         } else {
           appState.trades.push(rec);
         }
+        closeRecordModal();
+        saveState(true);
+        renderAll();
+        showToast('トレード記録を保存しました', 'success');
       } else {
-        const rawAmt = Math.abs(Math.round(Number(document.getElementById('rec-transfer-amount').value || 0)));
-        if (!rawAmt) {
-          showToast('移動金額を入力してください', 'error');
+        const amt = Math.abs(Math.round(Number(document.getElementById('rec-transfer-amount').value || 0)));
+        if (!amt) {
+          showToast('資金移動の金額を入力してください', 'error');
           return;
         }
-        const tf = {
+        const tr = {
           id: modalState.editingId || generateId('tf'),
-          date,
+          date: dateStr,
           type: document.getElementById('rec-transfer-type').value || 'wallet',
-          amount: rawAmt,
+          amount: amt,
           memo
         };
         if (modalState.editingId) {
           const idx = appState.transfers.findIndex(x => x.id === modalState.editingId);
-          if (idx >= 0) appState.transfers[idx] = tf;
-          else appState.transfers.push(tf);
+          if (idx >= 0) appState.transfers[idx] = tr;
+          else appState.transfers.push(tr);
         } else {
-          appState.transfers.push(tf);
+          appState.transfers.push(tr);
         }
+        closeRecordModal();
+        saveState(true);
+        renderAll();
+        showToast('資金移動を保存しました', 'success');
       }
-
-      closeRecordModal();
-      saveState(true);
-      renderAll();
-      showToast('記録を保存しました', 'success');
     }
 
     function deleteEditingRecord() {
       if (!modalState.editingId) return;
       if (modalState.mode === 'trade') {
-        appState.trades = appState.trades.filter(x => x.id !== modalState.editingId);
+        appState.trades = (appState.trades || []).filter(x => x.id !== modalState.editingId);
       } else {
-        appState.transfers = appState.transfers.filter(x => x.id !== modalState.editingId);
+        appState.transfers = (appState.transfers || []).filter(x => x.id !== modalState.editingId);
       }
       closeRecordModal();
       saveState(true);
@@ -2177,13 +2326,10 @@
       showToast('記録を削除しました');
     }
 
-    // =========================================================================
-    // 7. 停止予定スケジュールモーダル
-    // =========================================================================
     function openStopScheduleModal() {
       const stopInp = document.getElementById('stop-at-input');
       if (stopInp && !stopInp.value) {
-        stopInp.value = `${todayStr}T17:00`;
+        stopInp.value = `${todayStr}T21:00`;
       }
       renderStopScheduleList();
       document.getElementById('stop-schedule-modal').classList.remove('hidden');
@@ -2196,28 +2342,28 @@
     function renderStopScheduleList() {
       const wrap = document.getElementById('stop-schedule-list');
       if (!wrap) return;
-      const list = [...((appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [])]
+      const list = [...((appState.settings && appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [])]
         .sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
 
       if (list.length === 0) {
-        wrap.innerHTML = `<p class="text-xs t-muted text-center py-6">登録されている停止予定はありません</p>`;
+        wrap.innerHTML = `<p class="text-xs t-muted text-center py-6">登録されているEA停止予定はありません</p>`;
         return;
       }
 
       wrap.innerHTML = list.map(s => `
         <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs ${s.completed ? 'opacity-55' : ''}">
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-extrabold ${s.completed ? 't-muted line-through' : 't-amber'}">⏰ ${escapeHtml(formatSchedShort(s.stopAt))}</span>
-              <span class="font-extrabold px-2 py-0.5 rounded t-card border t-text">${escapeHtml(s.reason || '停止予定')}</span>
+              <span class="font-extrabold t-amber">⏰ ${escapeHtml(formatSchedShort(s.stopAt))}</span>
+              <span class="font-extrabold t-text">${escapeHtml(s.reason || '停止予定')}</span>
             </div>
             ${s.resumeAt ? `<p class="text-[10px] t-muted mt-0.5">再開目安: ${escapeHtml(formatSchedShort(s.resumeAt))}</p>` : ''}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="toggleStopScheduleCompleted('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-profit">
-              ${s.completed ? '戻す' : '完了'}
+            <button type="button" onclick="toggleStopScheduleCompleted('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold ${s.completed ? 't-profit' : 't-subtxt'}">
+              ${s.completed ? '✅ 済' : '完了'}
             </button>
-            <button type="button" onclick="deleteStopSchedule('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg border text-[10px] font-extrabold" style="background-color: var(--loss-bg); color: var(--loss-color); border-color: var(--loss-border);">
+            <button type="button" onclick="deleteStopSchedule('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-loss">
               削除
             </button>
           </div>
@@ -2228,9 +2374,9 @@
     function addStopSchedule() {
       const stopAt = document.getElementById('stop-at-input').value;
       const resumeAt = document.getElementById('resume-at-input').value;
-      const reason = document.getElementById('stop-reason-input').value.trim() || '経済指標・停止予定';
+      const reason = document.getElementById('stop-reason-input').value.trim() || 'EA停止予定';
       if (!stopAt) {
-        showToast('停止日時を選択してください', 'error');
+        showToast('停止日時を入力してください', 'error');
         return;
       }
       if (!Array.isArray(appState.settings.cockpit.stopSchedules)) {
@@ -2248,7 +2394,7 @@
       renderStopScheduleList();
       renderCockpit();
       renderCalendar();
-      showToast('停止予定を追加しました（LINE＆ウィジェット連動）', 'success');
+      showToast('停止予定を追加しました（ウィジェット＆LINE通知連動）', 'success');
     }
 
     function toggleStopScheduleCompleted(id) {
@@ -2271,7 +2417,7 @@
     }
 
     // =========================================================================
-    // 7.5 タブ1.5: 📆 年間収支・12ヶ月ヒートマップ ＆ 月別推移グラフ
+    // 7. タブ1.5: 📆 年間収支・12ヶ月ヒートマップ・月別損益グラフ
     // =========================================================================
     function shiftYearlyYear(delta) {
       uiState.yearlyYear += delta;
@@ -2284,11 +2430,11 @@
     }
 
     function setYearlySideFilter(side) {
-      uiState.yearlySideFilter = side;
+      uiState.yearlySideFilter = (side === 'buy' || side === 'sell') ? side : 'all';
       renderYearlyTab();
     }
 
-    function jumpFromYearlyToMonth(year, monthIdx) {
+    function openMonthFromYearly(year, monthIdx) {
       uiState.viewYear = year;
       uiState.viewMonth = monthIdx;
       switchTab('calendar');
@@ -2296,9 +2442,11 @@
 
     function renderYearlyTab() {
       const yr = uiState.yearlyYear;
-      document.getElementById('yr-title').textContent = `${yr}年`;
+      const yrPrefix = `${yr}-`;
+      const titleEl = document.getElementById('yr-title');
+      if (titleEl) titleEl.textContent = `${yr}年`;
 
-      // BUY/SELL フィルターボタンのスタイル更新
+      // BUY / SELL フィルターボタンの配色更新
       ['all', 'buy', 'sell'].forEach(s => {
         const btn = document.getElementById(`yr-side-${s}`);
         if (!btn) return;
@@ -2318,169 +2466,202 @@
         }
       });
 
-      // EAフィルター選択肢
+      // EAフィルター選択肢を更新
       const eaSel = document.getElementById('yr-ea-select');
-      const prevEa = eaSel ? (eaSel.value || 'ALL') : 'ALL';
+      const prevEa = (eaSel && eaSel.value) || 'ALL';
       const allTags = getAllEaTags();
       if (eaSel) {
-        eaSel.innerHTML = `<option value="ALL">全EA</option>` + allTags.map(tg => `<option value="${escapeHtml(tg)}" ${tg === prevEa ? 'selected' : ''}>🤖 #${escapeHtml(tg)}</option>`).join('');
+        eaSel.innerHTML = `<option value="ALL">全EA</option>` + allTags.map(tg =>
+          `<option value="${escapeHtml(tg)}" ${tg === prevEa ? 'selected' : ''}>🤖 ${escapeHtml(tg)}</option>`
+        ).join('');
       }
-      const chosenEa = eaSel ? (eaSel.value || 'ALL') : 'ALL';
+      const chosenEa = (eaSel && eaSel.value) || 'ALL';
 
-      // 年間トレード抽出
+      // 対象年かつフィルター一致のトレード抽出
       const yrTrades = (appState.trades || []).filter(t => {
-        if (!String(t.date || '').startsWith(`${yr}-`)) return false;
+        if (!String(t.date || '').startsWith(yrPrefix)) return false;
         if (chosenEa !== 'ALL' && !(t.tags || []).includes(chosenEa)) return false;
         if (uiState.yearlySideFilter !== 'all' && normalizeTradeSide(t.side) !== uiState.yearlySideFilter) return false;
         return true;
       });
 
-      // 年間資金移動抽出
-      const yrTransfers = (appState.transfers || []).filter(tr => String(tr.date || '').startsWith(`${yr}-`));
-      let yrWallet = 0, yrWithdraw = 0;
-      const monthTransfers = Array.from({ length: 12 }, () => 0);
-      yrTransfers.forEach(tr => {
-        const mIdx = parseInt(String(tr.date).slice(5, 7), 10) - 1;
-        const amt = Math.abs(Number(tr.amount || 0));
-        if (tr.type === 'withdrawal') {
-          yrWithdraw += amt;
-          if (mIdx >= 0 && mIdx < 12) monthTransfers[mIdx] += amt;
-        } else if (tr.type !== 'deposit') {
-          yrWallet += amt;
-          if (mIdx >= 0 && mIdx < 12) monthTransfers[mIdx] += amt;
-        }
-      });
-
-      // 12ヶ月別集計
-      const monthsData = Array.from({ length: 12 }, (_, idx) => {
-        const ym = `${yr}-${String(idx + 1).padStart(2, '0')}`;
+      // 12ヶ月分の集計
+      const months = Array.from({ length: 12 }, (_, mIdx) => {
+        const ym = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
         const list = yrTrades.filter(t => String(t.date || '').startsWith(ym));
-        const st = calcStats(list);
-        const bCnt = list.filter(x => normalizeTradeSide(x.side) === 'buy').length;
-        const sCnt = list.filter(x => normalizeTradeSide(x.side) === 'sell').length;
-        return { month: idx + 1, idx, st, bCnt, sCnt, transferOut: monthTransfers[idx] };
+        return {
+          mIdx,
+          label: `${mIdx + 1}月`,
+          st: calcStats(list),
+          bCnt: list.filter(x => normalizeTradeSide(x.side) === 'buy').length,
+          sCnt: list.filter(x => normalizeTradeSide(x.side) === 'sell').length
+        };
       });
 
-      // 年間KPI更新
-      const yrSt = calcStats(yrTrades);
-      const yrBuyCnt = yrTrades.filter(x => normalizeTradeSide(x.side) === 'buy').length;
-      const yrSellCnt = yrTrades.filter(x => normalizeTradeSide(x.side) === 'sell').length;
-      const winMonths = monthsData.filter(m => m.st.n > 0 && m.st.pnl > 0).length;
-      const lossMonths = monthsData.filter(m => m.st.n > 0 && m.st.pnl < 0).length;
-      const bestMonth = [...monthsData].filter(m => m.st.n > 0).sort((a, b) => b.st.pnl - a.st.pnl)[0];
+      const yrStats = calcStats(yrTrades);
+      const winMonths = months.filter(m => m.st.n > 0 && m.st.pnl > 0).length;
+      const lossMonths = months.filter(m => m.st.n > 0 && m.st.pnl < 0).length;
+      const totalBuy = yrTrades.filter(t => normalizeTradeSide(t.side) === 'buy').length;
+      const totalSell = yrTrades.filter(t => normalizeTradeSide(t.side) === 'sell').length;
+      const bestMonth = [...months].filter(m => m.st.n > 0).sort((a, b) => b.st.pnl - a.st.pnl)[0] || null;
 
-      const kPnl = document.getElementById('yr-kpi-pnl');
-      kPnl.textContent = formatYen(yrSt.pnl, true);
-      kPnl.className = `text-lg sm:text-xl font-extrabold mt-0.5 ${yrSt.pnl > 0 ? 't-profit' : yrSt.pnl < 0 ? 't-loss' : 't-text'}`;
+      // 年間隔離＆外部出金
+      const yrTransfers = (appState.transfers || []).filter(tr => String(tr.date || '').startsWith(yrPrefix));
+      let yrWallet = 0, yrWithdraw = 0;
+      yrTransfers.forEach(tr => {
+        const a = Math.abs(Number(tr.amount || 0));
+        if (tr.type === 'withdrawal') yrWithdraw += a;
+        else if (tr.type !== 'deposit') yrWallet += a;
+      });
+
+      // 年間KPI4カード更新
+      const kpiPnl = document.getElementById('yr-kpi-pnl');
+      if (kpiPnl) {
+        kpiPnl.textContent = formatYen(yrStats.pnl, true);
+        kpiPnl.className = `text-lg sm:text-xl font-extrabold mt-0.5 ${yrStats.pnl > 0 ? 't-profit' : yrStats.pnl < 0 ? 't-loss' : 't-text'}`;
+      }
       document.getElementById('yr-kpi-wl').textContent = `${winMonths}勝月 / ${lossMonths}敗月`;
-      document.getElementById('yr-kpi-wr').textContent = `${yrSt.wr.toFixed(1)}% (${yrSt.n}戦)`;
-      document.getElementById('yr-kpi-bs').textContent = `BUY ${yrBuyCnt} / SELL ${yrSellCnt}`;
-      document.getElementById('yr-kpi-pf').textContent = yrSt.pf >= 99 ? '∞' : yrSt.pf.toFixed(2);
-      document.getElementById('yr-kpi-best').textContent = bestMonth ? `最高月: ${bestMonth.month}月 (${formatCompactYen(bestMonth.st.pnl)})` : '最高月: -';
+      document.getElementById('yr-kpi-wr').textContent = `${yrStats.wr.toFixed(1)}% (${yrStats.n}戦)`;
+      document.getElementById('yr-kpi-bs').textContent = `BUY ${totalBuy} / SELL ${totalSell}`;
+      document.getElementById('yr-kpi-pf').textContent = yrStats.pf >= 99 ? '∞' : yrStats.pf.toFixed(2);
+      document.getElementById('yr-kpi-best').textContent = bestMonth ? `最高月: ${bestMonth.label} (${formatYen(bestMonth.st.pnl, true)})` : '最高月: -';
       document.getElementById('yr-kpi-transfer').textContent = formatYen(yrWallet + yrWithdraw, false);
       document.getElementById('yr-kpi-transfer-sub').textContent = `隔離 ${formatManYen(yrWallet)} / 出金 ${formatManYen(yrWithdraw)}`;
 
-      // 12ヶ月カードグリッド描画
-      const curY = todayObj.getFullYear();
-      const curM = todayObj.getMonth();
-      document.getElementById('yr-month-grid').innerHTML = monthsData.map(m => {
-        const isCurrentMonth = (yr === curY && m.idx === curM);
-        let bgStyle = 'background-color: var(--card-sub); border-color: var(--card-border);';
-        if (m.st.n > 0 && m.st.pnl > 0) bgStyle = 'background-color: var(--profit-bg); border-color: var(--profit-border);';
-        else if (m.st.n > 0 && m.st.pnl < 0) bgStyle = 'background-color: var(--loss-bg); border-color: var(--loss-border);';
-        const pnlCls = m.st.pnl > 0 ? 't-profit' : m.st.pnl < 0 ? 't-loss' : 't-muted';
-        const ring = isCurrentMonth ? 'ring-2 ring-emerald-500' : '';
+      // 12ヶ月ヒートマップカード描画
+      const gridEl = document.getElementById('yr-month-grid');
+      if (gridEl) {
+        const isThisYear = yr === todayObj.getFullYear();
+        gridEl.innerHTML = months.map(m => {
+          let st = 'background-color: var(--card-sub); border-color: var(--card-border);';
+          if (m.st.n > 0 && m.st.pnl > 0) st = 'background-color: var(--profit-bg); border-color: var(--profit-border);';
+          else if (m.st.n > 0 && m.st.pnl < 0) st = 'background-color: var(--loss-bg); border-color: var(--loss-border);';
 
-        return `
-          <button type="button" onclick="jumpFromYearlyToMonth(${yr}, ${m.idx})" class="rounded-xl border p-2.5 text-left space-y-1 transition-all hover:opacity-90 active:scale-[0.97] ${ring}" style="${bgStyle}">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold ${isCurrentMonth ? 't-profit' : 't-text'}">${m.month}月</span>
-              <span class="text-[10px] font-bold t-muted">${m.st.n > 0 ? m.st.n + '戦' : '-'}</span>
-            </div>
-            <p class="text-sm sm:text-base font-extrabold truncate ${pnlCls}">${m.st.n > 0 ? formatCompactYen(m.st.pnl) : '¥0'}</p>
-            <p class="text-[9px] font-bold t-subtxt truncate">
-              ${m.st.n > 0 ? `勝率${m.st.wr.toFixed(0)}% (B:${m.bCnt}/S:${m.sCnt})` : '記録なし'}
-            </p>
-          </button>
-        `;
-      }).join('');
+          const isCurMonth = isThisYear && m.mIdx === todayObj.getMonth();
+          const ringCls = isCurMonth ? 'ring-2 ring-emerald-500' : '';
+          const pnlCls = m.st.pnl > 0 ? 't-profit' : m.st.pnl < 0 ? 't-loss' : 't-muted';
+
+          return `
+            <button type="button" onclick="openMonthFromYearly(${yr}, ${m.mIdx})" class="p-2.5 rounded-xl border text-left transition-all hover:opacity-90 active:scale-[0.97] ${ringCls}" style="${st}">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-extrabold t-text">${m.label}</span>
+                <span class="text-[10px] font-bold t-muted">${m.st.n}戦</span>
+              </div>
+              <p class="text-xs sm:text-sm font-extrabold truncate mt-1 ${pnlCls}">${m.st.n > 0 ? formatYen(m.st.pnl, true) : '¥0'}</p>
+              <p class="text-[9px] font-bold t-subtxt mt-0.5">${m.st.n > 0 ? `勝率${m.st.wr.toFixed(0)}% (B:${m.bCnt}/S:${m.sCnt})` : '記録なし'}</p>
+            </button>
+          `;
+        }).join('');
+      }
 
       // 月別詳細テーブル描画
-      let cumRun = 0;
-      const cumSeries = [];
-      document.getElementById('yr-table-tbody').innerHTML = monthsData.map(m => {
-        cumRun += m.st.pnl;
-        cumSeries.push(cumRun);
-        const pnlCls = m.st.pnl > 0 ? 't-profit' : m.st.pnl < 0 ? 't-loss' : 't-muted';
-        const cumCls = cumRun > 0 ? 't-profit' : cumRun < 0 ? 't-loss' : 't-muted';
-        return `
-          <tr onclick="jumpFromYearlyToMonth(${yr}, ${m.idx})" class="cursor-pointer t-hover">
-            <td class="py-2.5 px-3 font-extrabold t-text">${m.month}月</td>
-            <td class="py-2.5 px-2 text-right font-mono">${m.st.n}</td>
-            <td class="py-2.5 px-2 text-center font-mono text-[11px]"><span class="t-profit font-bold">B:${m.bCnt}</span> / <span class="t-loss font-bold">S:${m.sCnt}</span></td>
-            <td class="py-2.5 px-2 text-right font-mono">${m.st.n > 0 ? m.st.wr.toFixed(0) + '%' : '-'}</td>
-            <td class="py-2.5 px-2 text-right font-mono">${m.st.n > 0 ? (m.st.pf >= 99 ? '∞' : m.st.pf.toFixed(2)) : '-'}</td>
-            <td class="py-2.5 px-2 text-right font-mono t-amber">${m.transferOut > 0 ? formatYen(m.transferOut, false) : '-'}</td>
-            <td class="py-2.5 px-2 text-right font-extrabold ${pnlCls}">${m.st.n > 0 ? formatYen(m.st.pnl, true) : '¥0'}</td>
-            <td class="py-2.5 px-3 text-right font-extrabold ${cumCls}">${formatYen(cumRun, true)}</td>
-          </tr>
-        `;
-      }).join('');
+      const tbody = document.getElementById('yr-table-tbody');
+      if (tbody) {
+        let cum = 0;
+        tbody.innerHTML = months.map(m => {
+          cum += m.st.pnl;
+          const pnlCls = m.st.pnl > 0 ? 't-profit' : m.st.pnl < 0 ? 't-loss' : 't-muted';
+          const cumCls = cum > 0 ? 't-profit' : cum < 0 ? 't-loss' : 't-muted';
+          return `
+            <tr onclick="openMonthFromYearly(${yr}, ${m.mIdx})" class="cursor-pointer t-hover">
+              <td class="py-2.5 px-3 font-extrabold t-text">${m.label}</td>
+              <td class="py-2.5 px-2 text-right font-mono">${m.st.n}</td>
+              <td class="py-2.5 px-2 text-center font-mono text-[11px]"><span class="t-profit font-bold">B:${m.bCnt}</span> / <span class="t-loss font-bold">S:${m.sCnt}</span></td>
+              <td class="py-2.5 px-2 text-right font-mono">${m.st.n > 0 ? m.st.wr.toFixed(0) + '%' : '-'}</td>
+              <td class="py-2.5 px-2 text-right font-mono">${m.st.n > 0 ? (m.st.pf >= 99 ? '∞' : m.st.pf.toFixed(2)) : '-'}</td>
+              <td class="py-2.5 px-2 text-right font-extrabold ${pnlCls}">${formatYen(m.st.pnl, true)}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold ${cumCls}">${formatYen(cum, true)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
 
-      // 月別棒グラフ＋年間累計折れ線コンボチャート描画
-      const css = getComputedStyle(document.documentElement);
-      const txtCol = css.getPropertyValue('--text-sub').trim();
-      const gridCol = css.getPropertyValue('--card-border').trim();
-      const pCol = css.getPropertyValue('--profit-color').trim();
-      const lCol = css.getPropertyValue('--loss-color').trim();
-      const aCol = css.getPropertyValue('--amber-color').trim();
+      // 月別確定損益＆年間累計推移グラフ描画
+      const canvas = document.getElementById('yr-monthly-canvas');
+      if (canvas) {
+        const css = getComputedStyle(document.documentElement);
+        const txtCol = css.getPropertyValue('--text-sub').trim();
+        const gridCol = css.getPropertyValue('--card-border').trim();
+        const pCol = css.getPropertyValue('--profit-color').trim();
+        const lCol = css.getPropertyValue('--loss-color').trim();
+        const aCol = css.getPropertyValue('--amber-color').trim();
 
-      if (charts.yearly) { charts.yearly.destroy(); charts.yearly = null; }
-      const monthlyVals = monthsData.map(m => m.st.pnl);
-      charts.yearly = new Chart(document.getElementById('yr-monthly-canvas'), {
-        data: {
-          labels: monthsData.map(m => `${m.month}月`),
-          datasets: [
-            {
-              type: 'bar',
-              label: '月間損益',
-              data: monthlyVals,
-              backgroundColor: monthlyVals.map(v => v >= 0 ? pCol : lCol),
-              borderRadius: 6,
-              order: 2
-            },
-            {
-              type: 'line',
-              label: '年間累計',
-              data: cumSeries,
-              borderColor: aCol,
-              backgroundColor: aCol,
-              borderWidth: 2.5,
-              tension: 0.25,
-              pointRadius: 3,
-              order: 1
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'top', labels: { color: txtCol, boxWidth: 10, font: { size: 11, weight: 'bold' } } }
+        if (charts.yearly) { charts.yearly.destroy(); charts.yearly = null; }
+        let run = 0;
+        const cumSeries = months.map(m => (run += m.st.pnl));
+
+        charts.yearly = new Chart(canvas, {
+          data: {
+            labels: months.map(m => m.label),
+            datasets: [
+              {
+                type: 'bar',
+                label: '月間損益',
+                data: months.map(m => m.st.pnl),
+                backgroundColor: months.map(m => m.st.pnl >= 0 ? pCol : lCol),
+                borderRadius: 6,
+                order: 2
+              },
+              {
+                type: 'line',
+                label: '年間累計',
+                data: cumSeries,
+                borderColor: aCol,
+                backgroundColor: aCol,
+                borderWidth: 2.5,
+                tension: 0.22,
+                pointRadius: 3,
+                order: 1
+              }
+            ]
           },
-          scales: {
-            x: { ticks: { color: txtCol, font: { size: 11, weight: 'bold' } }, grid: { display: false } },
-            y: { ticks: { color: txtCol, font: { size: 10 } }, grid: { color: gridCol } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { color: txtCol, boxWidth: 10, font: { size: 10, weight: 'bold' } } }
+            },
+            scales: {
+              x: { ticks: { color: txtCol, font: { size: 10, weight: 'bold' } }, grid: { display: false } },
+              y: { ticks: { color: txtCol, font: { size: 10 } }, grid: { color: gridCol } }
+            }
           }
-        }
-      });
+        });
+      }
     }
 
     // =========================================================================
-    // 8. タブ2: 分析・EA成績・BUY/SELL別成績
+    // 8. タブ2: 分析・週間分析・EA成績・BUY/SELL別成績
     // =========================================================================
+    function ensureAnalyticsWeekStart() {
+      if (!uiState.analyticsWeekStart) {
+        uiState.analyticsWeekStart = getWeekStartYMD(todayStr);
+      }
+      return uiState.analyticsWeekStart;
+    }
+
     function setAnalyticsPeriod(p) {
       uiState.analyticsPeriod = p;
+      if (p === 'week') ensureAnalyticsWeekStart();
+      renderAnalyticsTab();
+    }
+
+    function shiftAnalyticsWeek(delta) {
+      const cur = ensureAnalyticsWeekStart();
+      uiState.analyticsWeekStart = addDaysYMD(cur, delta * 7);
+      uiState.analyticsPeriod = 'week';
+      renderAnalyticsTab();
+    }
+
+    function jumpToCurrentWeek() {
+      uiState.analyticsWeekStart = getWeekStartYMD(todayStr);
+      uiState.analyticsPeriod = 'week';
+      renderAnalyticsTab();
+    }
+
+    function selectAnalyticsWeek(monStr) {
+      uiState.analyticsWeekStart = monStr;
+      uiState.analyticsPeriod = 'week';
       renderAnalyticsTab();
     }
 
@@ -2507,7 +2688,7 @@
     }
 
     function renderAnalyticsTab() {
-      ['month', 'year', 'all'].forEach(p => {
+      ['week', 'month', 'year', 'all'].forEach(p => {
         const btn = document.getElementById(`an-period-${p}`);
         if (btn) {
           btn.style.cssText = uiState.analyticsPeriod === p
@@ -2515,6 +2696,17 @@
             : 'background-color: transparent; color: var(--text-sub);';
         }
       });
+
+      const weekStart = ensureAnalyticsWeekStart();
+      const weekEnd = addDaysYMD(weekStart, 6);
+      const weekNavEl = document.getElementById('an-week-nav');
+      if (weekNavEl) {
+        weekNavEl.classList.toggle('hidden', uiState.analyticsPeriod !== 'week');
+      }
+      const weekRangeEl = document.getElementById('an-week-range-label');
+      if (weekRangeEl) {
+        weekRangeEl.textContent = formatWeekRangeLabel(weekStart);
+      }
 
       const eaSel = document.getElementById('an-ea-select');
       const prevEa = eaSel.value || 'ALL';
@@ -2524,14 +2716,35 @@
 
       const ym = `${uiState.viewYear}-${String(uiState.viewMonth + 1).padStart(2, '0')}`;
       const yr = `${uiState.viewYear}-`;
-      const baseList = (appState.trades || []).filter(t => {
-        if (uiState.analyticsPeriod === 'month' && !String(t.date || '').startsWith(ym)) return false;
-        if (uiState.analyticsPeriod === 'year' && !String(t.date || '').startsWith(yr)) return false;
-        if (chosenEa !== 'ALL' && !(t.tags || []).includes(chosenEa)) return false;
+      const eaFilteredAll = (appState.trades || []).filter(t =>
+        chosenEa === 'ALL' || (t.tags || []).includes(chosenEa)
+      );
+
+      const baseList = eaFilteredAll.filter(t => {
+        const d = String(t.date || '');
+        if (uiState.analyticsPeriod === 'week') return d >= weekStart && d <= weekEnd;
+        if (uiState.analyticsPeriod === 'month') return d.startsWith(ym);
+        if (uiState.analyticsPeriod === 'year') return d.startsWith(yr);
         return true;
       });
 
       const st = calcStats(baseList);
+
+      // 週間モード時：前週比を計算して表示
+      if (uiState.analyticsPeriod === 'week') {
+        const prevStart = addDaysYMD(weekStart, -7);
+        const prevEnd = addDaysYMD(weekStart, -1);
+        const prevPnl = eaFilteredAll
+          .filter(t => { const d = String(t.date || ''); return d >= prevStart && d <= prevEnd; })
+          .reduce((s, t) => s + Number(t.amount || 0), 0);
+        const diff = st.pnl - prevPnl;
+        const cmpEl = document.getElementById('an-week-compare-badge');
+        if (cmpEl) {
+          cmpEl.textContent = `前週 ${formatYen(prevPnl, true)} ／ 前週差 ${formatYen(diff, true)}`;
+          cmpEl.className = `text-[11px] font-extrabold ${diff > 0 ? 't-profit' : diff < 0 ? 't-loss' : 't-subtxt'}`;
+        }
+      }
+
       const pnlEl = document.getElementById('an-kpi-pnl');
       pnlEl.textContent = formatYen(st.pnl, true);
       pnlEl.className = `text-base sm:text-lg font-extrabold mt-0.5 ${st.pnl > 0 ? 't-profit' : st.pnl < 0 ? 't-loss' : 't-text'}`;
@@ -2551,6 +2764,70 @@
       document.getElementById('an-sell-count').textContent = `${sellSt.n}戦 (勝率 ${sellSt.wr.toFixed(0)}%)`;
       document.getElementById('an-sell-pnl').textContent = formatYen(sellSt.pnl, true);
       document.getElementById('an-sell-pf').textContent = `PF: ${sellSt.pf >= 99 ? '∞' : sellSt.pf.toFixed(2)} ／ 平均: ${formatYen(sellSt.avg, true)}`;
+
+      // 📅 週間分析（週別パフォーマンス推移＆テーブル）集計
+      const weeklySource = (uiState.analyticsPeriod === 'month')
+        ? baseList
+        : (uiState.analyticsPeriod === 'year')
+        ? eaFilteredAll.filter(t => String(t.date || '').startsWith(yr))
+        : eaFilteredAll;
+
+      const weekBuckets = {};
+      weeklySource.forEach(t => {
+        if (!t.date) return;
+        const wk = getWeekStartYMD(t.date);
+        if (!weekBuckets[wk]) weekBuckets[wk] = [];
+        weekBuckets[wk].push(t);
+      });
+      if (uiState.analyticsPeriod === 'week' && !weekBuckets[weekStart]) {
+        weekBuckets[weekStart] = [];
+      }
+
+      const weekKeysAsc = Object.keys(weekBuckets).sort();
+      const weekScopeBadge = document.getElementById('an-weekly-scope-badge');
+      if (weekScopeBadge) {
+        if (uiState.analyticsPeriod === 'week') weekScopeBadge.textContent = '直近週の比較（選択週ハイライト）';
+        else if (uiState.analyticsPeriod === 'month') weekScopeBadge.textContent = `${uiState.viewYear}年${uiState.viewMonth + 1}月の週別内訳`;
+        else if (uiState.analyticsPeriod === 'year') weekScopeBadge.textContent = `${uiState.viewYear}年の週別推移`;
+        else weekScopeBadge.textContent = '全期間の週別推移';
+      }
+
+      const weeklyRowsAsc = weekKeysAsc.map(wk => {
+        const list = weekBuckets[wk];
+        return {
+          wk,
+          st: calcStats(list),
+          bCnt: list.filter(x => normalizeTradeSide(x.side) === 'buy').length,
+          sCnt: list.filter(x => normalizeTradeSide(x.side) === 'sell').length
+        };
+      });
+
+      const wkTbody = document.getElementById('an-weekly-tbody');
+      if (wkTbody) {
+        const rowsDesc = [...weeklyRowsAsc].reverse().slice(0, 24);
+        if (rowsDesc.length === 0) {
+          wkTbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center t-muted">該当する週間データがありません</td></tr>`;
+        } else {
+          wkTbody.innerHTML = rowsDesc.map(r => {
+            const isSelected = uiState.analyticsPeriod === 'week' && r.wk === weekStart;
+            const rowHighlight = isSelected ? 'style="background-color: var(--sky-bg);"' : '';
+            const pnlCls = r.st.pnl > 0 ? 't-profit' : r.st.pnl < 0 ? 't-loss' : 't-muted';
+            return `
+              <tr onclick="selectAnalyticsWeek('${r.wk}')" class="cursor-pointer t-hover" ${rowHighlight}>
+                <td class="py-2.5 px-3 font-extrabold t-text whitespace-nowrap">
+                  ${isSelected ? '👉 ' : ''}${formatWeekRangeLabel(r.wk)}
+                </td>
+                <td class="py-2.5 px-2 text-right font-mono">${r.st.n}</td>
+                <td class="py-2.5 px-2 text-center font-mono text-[11px]"><span class="t-profit font-bold">B:${r.bCnt}</span> / <span class="t-loss font-bold">S:${r.sCnt}</span></td>
+                <td class="py-2.5 px-2 text-right font-mono">${r.st.n > 0 ? r.st.wr.toFixed(0) + '%' : '-'}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${r.st.n > 0 ? (r.st.pf >= 99 ? '∞' : r.st.pf.toFixed(2)) : '-'}</td>
+                <td class="py-2.5 px-2 text-right font-mono t-loss">${r.st.maxDD > 0 ? '-' + formatYen(r.st.maxDD, false) : '¥0'}</td>
+                <td class="py-2.5 px-3 text-right font-extrabold ${pnlCls}">${formatYen(r.st.pnl, true)}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
 
       // EA別テーブル
       const eaBuckets = {};
@@ -2607,6 +2884,7 @@
       const gridCol = css.getPropertyValue('--card-border').trim();
       const pCol = css.getPropertyValue('--profit-color').trim();
       const lCol = css.getPropertyValue('--loss-color').trim();
+      const aCol = css.getPropertyValue('--amber-color').trim();
 
       if (charts.equity) { charts.equity.destroy(); charts.equity = null; }
       const byDay = {};
@@ -2636,6 +2914,49 @@
           plugins: { legend: { display: false } },
           scales: {
             x: { ticks: { color: txtCol, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: txtCol, font: { size: 10 } }, grid: { color: gridCol } }
+          }
+        }
+      });
+
+      // 週間損益バー＋累計折れ線グラフ
+      if (charts.weekly) { charts.weekly.destroy(); charts.weekly = null; }
+      const chartWeeks = weeklyRowsAsc.slice(-12);
+      let wkRun = 0;
+      const wkCumSeries = chartWeeks.map(r => (wkRun += r.st.pnl));
+      charts.weekly = new Chart(document.getElementById('an-weekly-canvas'), {
+        data: {
+          labels: chartWeeks.map(r => formatWeekShortLabel(r.wk)),
+          datasets: [
+            {
+              type: 'bar',
+              label: '週間損益',
+              data: chartWeeks.map(r => r.st.pnl),
+              backgroundColor: chartWeeks.map(r => r.st.pnl >= 0 ? pCol : lCol),
+              borderRadius: 6,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: '期間累計',
+              data: wkCumSeries,
+              borderColor: aCol,
+              backgroundColor: aCol,
+              borderWidth: 2,
+              tension: 0.25,
+              pointRadius: 3,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { color: txtCol, boxWidth: 10, font: { size: 10, weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { color: txtCol, font: { size: 10, weight: 'bold' } }, grid: { display: false } },
             y: { ticks: { color: txtCol, font: { size: 10 } }, grid: { color: gridCol } }
           }
         }
