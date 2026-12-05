@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FX確率予測">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b1120">
+  <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+  <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
+  <title>FX Monte Carlo Lab｜未来予測・破綻確率＆最適ロット診断</title>
+
+  <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：シアン×インディゴ FX SIM）を即時生成 -->
+  <script>
+    (function generateMonteCarloIcon() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        function drawRoundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        // クオンツ風ディープインディゴ〜シアングラデーション背景
+        const bg = ctx.createLinearGradient(0, 0, size, size);
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(0.55, '#1e3a8a');
+        bg.addColorStop(1, '#0e7490');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // 光彩ハイライト
+        const glow = ctx.createRadialGradient(54, 42, 8, 90, 74, 128);
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // 確率ファンチャート風の3本曲線
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(28, 108);
+        ctx.quadraticCurveTo(86, 98, 150, 96);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(28, 108);
+        ctx.quadraticCurveTo(86, 56, 150, 32);
+        ctx.stroke();
+
+        ctx.lineWidth = 6.5;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(28, 108);
+        ctx.quadraticCurveTo(88, 82, 150, 56);
+        ctx.stroke();
+
+        // サイコロ絵文字
+        ctx.font = '800 42px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎲', 64, 58);
+
+        // 下部ラベル「FX SIM」
+        drawRoundRect(34, 136, 112, 28, 10);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '800 19px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.fillText('FX SIM', 90, 151);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        document.getElementById('app-touch-icon')?.setAttribute('href', pngUrl);
+        document.getElementById('app-favicon')?.setAttribute('href', pngUrl);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #070d19;
+      --surface: rgba(15, 23, 42, 0.88);
+      --surface-sub: rgba(30, 41, 59, 0.62);
+      --border: rgba(148, 163, 184, 0.18);
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #c084fc;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.22), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.22), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.12), transparent 45%);
+      background-attachment: fixed;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .q-card {
+      background: linear-gradient(155deg, rgba(19, 30, 52, 0.92), rgba(10, 17, 32, 0.96));
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .q-card-cyan {
+      background: linear-gradient(155deg, rgba(12, 34, 56, 0.92), rgba(10, 17, 32, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(56, 189, 248, 0.10), inset 0 1px 0 rgba(56, 189, 248, 0.18);
+    }
+
+    .q-input {
+      background-color: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      color: #f8fafc;
+    }
+    .q-input:focus {
+      border-color: #38bdf8;
+      outline: none;
+    }
+
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes slideUp {
+      from { transform: translateY(14px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen pb-24 md:pb-12">
+
+  <!-- ==================== 上部固定ヘッダー ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <!-- ロゴ -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-indigo-600 text-slate-950 flex items-center justify-center font-black text-base shadow-md shrink-0">
+          🎲
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-sky-100 truncate">FX Monte Carlo Lab</h1>
+            <span id="source-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/35 shrink-0">DEMO</span>
+          </div>
+          <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-sky-300 truncate">
+            <span id="header-sync-text" class="truncate">● GAS未連携（タップで接続）</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PC上部タブ -->
+      <nav class="hidden md:flex items-center bg-slate-900/90 border border-slate-800 p-1 rounded-xl shrink-0">
+        <button type="button" onclick="switchTab('forecast')" id="nav-pc-forecast" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all">📈 未来予測</button>
+        <button type="button" onclick="switchTab('lotopt')" id="nav-pc-lotopt" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all">⚖️ 最適ロット診断</button>
+        <button type="button" onclick="switchTab('stress')" id="nav-pc-stress" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all">🧨 連敗＆耐性分析</button>
+      </nav>
+
+      <!-- 右アクション -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="runAllSimulations(true)" class="px-2.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950 text-[11px] sm:text-xs font-black shadow-md active:scale-95 transition-transform" title="乱数を振り直して再シミュレーション">
+          🎲 再予測
+        </button>
+        <button type="button" onclick="pullFromCloud(false)" class="px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-sky-300 hover:border-sky-400/50 active:scale-95" title="GASから最新実績を再同期">
+          🔄
+        </button>
+        <button type="button" onclick="openCloudModal()" class="px-2 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-amber-300 hover:border-amber-400/50 active:scale-95" title="GAS連携設定">
+          ☁️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-3.5 space-y-4">
+
+    <!-- デモ案内バナー -->
+    <div id="demo-banner" class="hidden rounded-2xl bg-indigo-950/75 border border-sky-400/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="min-w-0">
+        <span class="font-black text-sky-300">🧪 デモ実績データで試算中</span>
+        <span class="text-slate-300 ml-1">GAS接続するとあなたのリアルな5EA決済履歴から直接ブートストラップ予測します</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openCloudModal()" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-black text-[11px] active:scale-95">☁️ GAS連携</button>
+        <button type="button" onclick="toggleDataMode('real')" id="btn-back-real" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-bold text-[11px] active:scale-95">リアル実績へ戻す</button>
+      </div>
+    </div>
+
+    <!-- ==================== 共通シミュレーション設定コンソール ==================== -->
+    <section class="q-card-cyan rounded-2xl p-4 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-white">⚙️ モンテカルロ予測条件（10,000通り並列シミュレーション）</h2>
+          <p id="sample-summary-text" class="text-[11px] text-sky-200/80 mt-0.5">サンプル母集団を読み込み中...</p>
+        </div>
+
+        <!-- データソース切替 -->
+        <div class="inline-flex bg-slate-950/90 border border-slate-800 p-1 rounded-xl text-[11px] font-extrabold">
+          <button type="button" onclick="toggleDataMode('real')" id="dm-real" class="px-2.5 py-1 rounded-lg transition-all">☁️ リアル実績</button>
+          <button type="button" onclick="toggleDataMode('demo')" id="dm-demo" class="px-2.5 py-1 rounded-lg transition-all">🧪 デモ</button>
+          <button type="button" onclick="toggleDataMode('custom')" id="dm-custom" class="px-2.5 py-1 rounded-lg transition-all">🎛️ 仮想設定</button>
+        </div>
+      </div>
+
+      <!-- EA個別 ON/OFF 選択（リアル実績 / デモ時のみ表示：What-If ポートフォリオ検証） -->
+      <div id="ea-selector-wrap" class="p-2.5 rounded-xl bg-slate-950/65 border border-slate-800 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-[10px]">
+          <span class="font-extrabold text-slate-300">🤖 予測に含めるEA（タップでON/OFF切替 ➔ 組み合わせ比較が可能）</span>
+          <button type="button" onclick="selectAllEas()" class="font-bold text-sky-400 hover:underline">全EA選択</button>
+        </div>
+        <div id="ea-chips-container" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- 仮想パラメータ入力欄（カスタムモード時のみ表示） -->
+      <div id="custom-params-wrap" class="hidden p-3 rounded-xl bg-slate-950/75 border border-purple-400/35 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-purple-300 mb-1">仮想勝率 (%)</label>
+          <input type="number" id="cust-wr" min="10" max="95" step="1" value="68" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-emerald-300 mb-1">平均勝ち額 (円)</label>
+          <input type="number" id="cust-avg-win" min="100" step="500" value="5500" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-rose-300 mb-1">平均負け額 (円)</label>
+          <input type="number" id="cust-avg-loss" min="100" step="500" value="7200" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-sky-300 mb-1">月間トレード数 (戦)</label>
+          <input type="number" id="cust-tpm" min="2" max="300" step="2" value="28" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+      </div>
+
+      <!-- 基本条件 4カラム -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 mb-1">開始口座残高 (円)</label>
+          <input type="number" id="sim-start-bal" step="10000" value="150000" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-2 text-xs sm:text-sm font-black font-mono">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-amber-300 mb-1">目標ゴール金額 (円)</label>
+          <input type="number" id="sim-goal-bal" step="50000" value="1000000" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-2 text-xs sm:text-sm font-black font-mono">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-rose-300 mb-1">破綻・撤退ライン (円)</label>
+          <input type="number" id="sim-ruin-bal" step="5000" min="0" value="0" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-2 text-xs sm:text-sm font-black font-mono">
+          <div class="flex flex-wrap gap-1 mt-1.5">
+            <button type="button" onclick="applyRuinPreset('zero')" id="ruin-pre-zero" class="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[9px] font-extrabold text-rose-300 hover:border-rose-400 active:scale-95 transition-all" title="EA任せで強制ロスカット（残高¥0）になる確率を計測">💥 EA任せ(¥0)</button>
+            <button type="button" onclick="applyRuinPreset('half')" id="ruin-pre-half" class="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[9px] font-extrabold text-amber-300 hover:border-amber-400 active:scale-95 transition-all" title="開始残高の50%まで減少（ロット見直しライン）する確率を計測">⚠️ 半減(-50%)</button>
+            <button type="button" onclick="applyRuinPreset('warn25')" id="ruin-pre-warn25" class="px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[9px] font-extrabold text-sky-300 hover:border-sky-400 active:scale-95 transition-all" title="開始残高の75%まで減少（-25%警戒ライン）する確率を計測">🔔 警戒(-25%)</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-sky-300 mb-1">予測期間 ＆ 試行回数</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select id="sim-months" onchange="runAllSimulations(false)" class="q-input rounded-xl px-1.5 py-2 text-[11px] font-extrabold">
+              <option value="1">1ヶ月</option>
+              <option value="3">3ヶ月</option>
+              <option value="6" selected>6ヶ月</option>
+              <option value="12">12ヶ月</option>
+            </select>
+            <select id="sim-trials" onchange="runAllSimulations(false)" class="q-input rounded-xl px-1.5 py-2 text-[11px] font-extrabold">
+              <option value="1000">1,000回</option>
+              <option value="3000">3,000回</option>
+              <option value="5000" selected>5,000回</option>
+              <option value="10000">10,000回</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 資金管理ルール切替 ＋ ロット倍率スライダー ＋ 将来悪化ストレス係数 -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+        <!-- 運用ルール3モード -->
+        <div class="md:col-span-5 space-y-1.5">
+          <span class="block text-[10px] font-bold text-slate-400">🛡️ 資金管理・ロット運用ルール</span>
+          <div class="grid grid-cols-3 gap-1 bg-slate-950/85 border border-slate-800 p-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold">
+            <button type="button" onclick="setSizingMode('roadmap')" id="sz-roadmap" class="py-1.5 px-1 rounded-lg transition-all">🛡️ 隔離フェーズ</button>
+            <button type="button" onclick="setSizingMode('fixed')" id="sz-fixed" class="py-1.5 px-1 rounded-lg transition-all">📏 固定ロット</button>
+            <button type="button" onclick="setSizingMode('compound')" id="sz-compound" class="py-1.5 px-1 rounded-lg transition-all">🚀 残高複利</button>
+          </div>
+          <p id="sizing-mode-hint" class="text-[10px] text-slate-400 leading-snug"></p>
+        </div>
+
+        <!-- ロット倍率スライダー -->
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="font-bold text-slate-400">🎚️ 基準ロット倍率（現在実績比）</span>
+            <span id="lot-mult-val" class="font-black font-mono text-sky-300 text-xs">1.00x</span>
+          </div>
+          <input type="range" id="sim-lot-mult" min="0.4" max="2.5" step="0.05" value="1.0" oninput="onLotSliderInput(this.value)" onchange="runAllSimulations(false)" class="w-full h-2 rounded-lg cursor-pointer">
+          <div class="flex justify-between text-[9px] font-mono text-slate-500">
+            <span>0.4x (超守備)</span>
+            <span>1.0x (現在)</span>
+            <span>2.5x (強気)</span>
+          </div>
+        </div>
+
+        <!-- 相場悪化ストレス係数 -->
+        <div class="md:col-span-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="font-bold text-slate-400">🌪️ 将来相場コンディション</span>
+          </div>
+          <select id="sim-haircut" onchange="runAllSimulations(false)" class="w-full q-input rounded-xl px-2.5 py-2 text-xs font-extrabold">
+            <option value="1.0" selected>☀️ 実績どおり (100%)</option>
+            <option value="0.85">⛅ やや控えめ (勝ち85% / 負け110%)</option>
+            <option value="0.70">⛈️ 厳しい相場 (勝ち70% / 負け125%)</option>
+          </select>
+          <p class="text-[9px] text-slate-500">※カーブフィッティング対策の保守試算</p>
+        </div>
+      </div>
+
+      <!-- 目標クイックプリセット -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[10px]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-bold text-slate-400">目標プリセット:</span>
+          <button type="button" onclick="applyGoalPreset(250000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-sky-300 hover:border-sky-400">Phase 2 (25万)</button>
+          <button type="button" onclick="applyGoalPreset(500000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-emerald-300 hover:border-emerald-400">50万円</button>
+          <button type="button" onclick="applyGoalPreset(1000000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-amber-300 hover:border-amber-400">🏆 100万円</button>
+        </div>
+        <span id="sim-exec-time" class="font-mono text-slate-500">計算時間: -</span>
+      </div>
+    </section>
+
+    <!-- ########## タブ1: 📈 未来予測（ファンチャート・確率分布ヒストグラム・KPI） ########## -->
+    <section id="view-forecast" class="space-y-4">
+
+      <!-- 5大KPI結果カード -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div class="q-card rounded-2xl p-3 border-emerald-400/35">
+          <span class="block text-[10px] font-bold text-emerald-300">🎯 目標達成確率</span>
+          <p id="kpi-goal-prob" class="text-2xl font-black font-mono text-emerald-400 mt-0.5">0.0%</p>
+          <p id="kpi-goal-sub" class="text-[10px] text-slate-400 mt-0.5 truncate">目標 ¥1,000,000</p>
+        </div>
+
+        <div class="q-card rounded-2xl p-3 border-rose-400/35">
+          <span class="block text-[10px] font-bold text-rose-300">💀 破綻（撤退割れ）確率</span>
+          <p id="kpi-ruin-prob" class="text-2xl font-black font-mono text-rose-400 mt-0.5">0.0%</p>
+          <p id="kpi-ruin-sub" class="text-[10px] text-slate-400 mt-0.5 truncate">撤退ライン ¥30,000</p>
+        </div>
+
+        <div class="q-card rounded-2xl p-3 border-sky-400/35">
+          <span class="block text-[10px] font-bold text-sky-300">📊 予測中央値 (50%)</span>
+          <p id="kpi-median-val" class="text-xl sm:text-2xl font-black font-mono text-white mt-0.5">¥0</p>
+          <p id="kpi-median-sub" class="text-[10px] text-sky-300 font-bold mt-0.5 truncate">期待リターン +0%</p>
+        </div>
+
+        <div class="q-card rounded-2xl p-3">
+          <span class="block text-[10px] font-bold text-amber-300">⚠️ 運が悪い場合 (下位5%)</span>
+          <p id="kpi-p05-val" class="text-xl sm:text-2xl font-black font-mono text-amber-300 mt-0.5">¥0</p>
+          <p id="kpi-p95-sub" class="text-[10px] text-slate-400 mt-0.5 truncate">好調時(上位5%): ¥0</p>
+        </div>
+
+        <div class="col-span-2 lg:col-span-1 q-card rounded-2xl p-3">
+          <span class="block text-[10px] font-bold text-purple-300">📉 想定最大DD (中央値)</span>
+          <p id="kpi-dd-med" class="text-xl sm:text-2xl font-black font-mono text-rose-300 mt-0.5">0.0%</p>
+          <p id="kpi-dd-p95" class="text-[10px] text-slate-400 mt-0.5 truncate">最悪5%ケース: 0.0%</p>
+        </div>
+      </div>
+
+      <!-- ファンチャート（未来総資産推移 90%信頼区間＋サンプルパス） -->
+      <div class="q-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-white">📈 未来の総資産推移ファンチャート（口座残高＋ウォレット隔離累計）</h3>
+            <p class="text-[11px] text-slate-400">明るい帯が上位25%〜下位25%、薄い帯が上位5%〜下位5%の現実的な推移レンジを示します</p>
+          </div>
+          <span id="fan-trades-badge" class="text-[10px] font-black px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-sky-300 font-mono">全 0戦予測</span>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="fan-chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 2カラム：最終資産分布ヒストグラム ＆ 確率パーセンタイル一覧表 -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+        <div class="md:col-span-7 q-card rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white">📊 最終到達資産の確率分布ヒストグラム</h3>
+            <span class="text-[10px] font-bold text-slate-400">青＝プラス ／ 赤＝元本割れ</span>
+          </div>
+          <div class="relative w-full h-56">
+            <canvas id="hist-chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="md:col-span-5 q-card rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-black text-amber-200">🎯 シナリオ別 到達レンジ一覧</h3>
+          <div id="percentile-table" class="space-y-1.5 text-xs"></div>
+          <div id="quants-diagnosis-box" class="mt-2 p-3 rounded-xl bg-indigo-950/65 border border-indigo-400/35 text-[11px] text-indigo-100 leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ########## タブ2: ⚖️ 最適ロット診断（リターン vs 破綻確率スイープ） ########## -->
+    <section id="view-lotopt" class="hidden space-y-4">
+      <div class="q-card-cyan rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-white">⚖️ ロット倍率別「リターン vs 破綻確率」最適解スキャン</h2>
+            <p class="text-[11px] text-slate-300 mt-0.5">現在のロットを `0.4倍〜2.5倍` に変えた7つのシナリオを同時計算し、破綻の崖と最も効率の良い安全ロットを可視化します</p>
+          </div>
+          <div id="kelly-badge" class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-amber-400/45 text-right shrink-0">
+            <span class="block text-[9px] font-bold text-amber-300/80">ハーフケリー推奨目安</span>
+            <span id="kelly-mult-val" class="text-sm font-black font-mono text-amber-300">1.00x</span>
+          </div>
+        </div>
+
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="lotopt-chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 倍率別比較テーブル（行タップでその倍率を即適用） -->
+      <div class="q-card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-2">
+          <h3 class="text-sm font-black text-white">📋 ロット倍率ごとの期待リターン・破綻確率・最大DD一覧</h3>
+          <span class="text-[10px] font-bold text-sky-400">行タップでその倍率を適用</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/80 text-[10px] font-extrabold text-slate-400">
+                <th class="py-2.5 px-3">ロット倍率</th>
+                <th class="py-2.5 px-2 text-right">最終中央値</th>
+                <th class="py-2.5 px-2 text-right">目標達成率</th>
+                <th class="py-2.5 px-2 text-right">破綻確率</th>
+                <th class="py-2.5 px-2 text-right">最大DD (最悪5%)</th>
+                <th class="py-2.5 px-3 text-center">総合判定</th>
+              </tr>
+            </thead>
+            <tbody id="lotopt-tbody" class="divide-y divide-slate-800/80 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 隔離あり vs 全額複利の比較カード -->
+      <div class="q-card rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-black text-emerald-300">🛡️ ウォレット隔離ルール vs 全額複利（現在倍率での安全性比較）</h3>
+        <div id="isolation-compare-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ########## タブ3: 🧨 連敗確率 ＆ 母集団統計データ ########## -->
+    <section id="view-stress" class="hidden space-y-4">
+      <!-- 連敗発生確率カード -->
+      <div class="q-card rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-white">🧨 予測期間中に「N連敗」が起きる統計的確率</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">どんなに優秀なEAでもトレード回数が増えると必ず連敗波が来ます。事前に知っておくことでメンタル崩壊を防げます</p>
+        </div>
+        <div id="streak-prob-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+      </div>
+
+      <!-- 抽出母集団の統計プロファイル -->
+      <div class="q-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-black text-sky-200">🔬 モンテカルロ抽出元（母集団）の統計プロファイル</h3>
+          <span id="pop-count-badge" class="text-[11px] font-black font-mono text-amber-300">N = 0戦</span>
+        </div>
+        <div id="pop-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+
+        <!-- 最大勝ち / 最大負け / 期待値ヒント -->
+        <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+          <p class="font-black text-amber-300">💡 ブートストラップ・モンテカルロ法とは？</p>
+          <p>正規分布を仮定する簡易シミュレーターと異なり、あなたの実際のトレード履歴（大きな利確や急変時の損切りなど、リアルな「歪み」を含んだデータ）から毎回ランダムに復元抽出して数千通りの未来を生成します。</p>
+          <p class="text-[11px] text-slate-400">※サンプル数が30戦以上あるほど予測の信頼性が高まります。少ない時期は「⛈️ 厳しい相場（保守係数）」も併用して確認するのがおすすめです。</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== モバイル下部固定3タブナビ ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/92 backdrop-blur-md border-t border-slate-800 pb-safe">
+    <div class="grid grid-cols-3 h-16 max-w-md mx-auto">
+      <button type="button" onclick="switchTab('forecast')" id="nav-sp-forecast" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold">
+        <span class="text-base">📈</span><span>未来予測</span>
+      </button>
+      <button type="button" onclick="switchTab('lotopt')" id="nav-sp-lotopt" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold">
+        <span class="text-base">⚖️</span><span>最適ロット</span>
+      </button>
+      <button type="button" onclick="switchTab('stress')" id="nav-sp-stress" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold">
+        <span class="text-base">🧨</span><span>連敗・耐性</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== GAS連携設定モーダル ==================== -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)closeCloudModal()">
+    <div class="q-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 animate-slide-up border-sky-400/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-sky-200">☁️ FX Calendar（GAS）連携設定</h3>
+        <button type="button" onclick="closeCloudModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        FX Calendarと同じ <strong>GAS ウェブアプリURL</strong> と <strong>合言葉</strong> を入れると、あなたのリアルな決済履歴と現在の口座残高・フェーズ設定を読み込んで未来予測を行います。（読み取り専用のためデータは一切書き換えません）
+      </p>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">GAS ウェブアプリURL</label>
+          <input type="url" id="modal-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full q-input rounded-xl px-3 py-2.5 text-xs font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">合言葉（シークレットキー）</label>
+          <input type="password" id="modal-gas-key" placeholder="GAS側と一致する合言葉" class="w-full q-input rounded-xl px-3 py-2.5 text-xs">
+        </div>
+      </div>
+      <button type="button" onclick="saveCloudConfigAndPull()" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950 font-black text-xs shadow-lg active:scale-[0.99]">
+        🎲 接続してリアル実績で未来予測する
+      </button>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <!-- ==================== メインJavaScript（高速モンテカルロ・エンジン） ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 定数・デフォルトフェーズ表・状態変数
+    // =========================================================================
+    const SHARED_CLOUD_KEY = 'fx_cloud_config_v10';
+    const SHARED_CAL_KEY   = 'fx_trade_calendar_v10';
+
+    const DEFAULT_PHASES = [
+      { name: 'Phase 1', triggerBalance: 235000, isolateAmount: 85000,  restartBalance: 150000, targetWalletCum: 85000  },
+      { name: 'Phase 2', triggerBalance: 250000, isolateAmount: 50000,  restartBalance: 200000, targetWalletCum: 135000 },
+      { name: 'Phase 3', triggerBalance: 350000, isolateAmount: 50000,  restartBalance: 300000, targetWalletCum: 185000 },
+      { name: 'Phase 4', triggerBalance: 500000, isolateAmount: 100000, restartBalance: 400000, targetWalletCum: 285000 },
+      { name: 'Phase 5', triggerBalance: 700000, isolateAmount: 100000, restartBalance: 600000, targetWalletCum: 385000 },
+      { name: 'Phase 6', triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000, targetWalletCum: 585000 }
+    ];
+
+    let cloudConfig = { gasUrl: '', secretKey: '' };
+    let cloudData = null;
+    let isSyncing = false;
+
+    let uiState = {
+      tab: 'forecast',       // 'forecast' | 'lotopt' | 'stress'
+      dataMode: 'demo',      // 'real' | 'demo' | 'custom'
+      sizingMode: 'roadmap', // 'roadmap' | 'fixed' | 'compound'
+      selectedEas: new Set(),
+      allAvailableEas: []
+    };
+
+    let debounceTimer = null;
+    let lastSimResult = null;
+    const charts = { fan: null, hist: null, lotopt: null };
+
+    // =========================================================================
+    // 2. 汎用ユーティリティ
+    // =========================================================================
+    function formatYen(n, withSign = false) {
+      const v = Math.round(Number(n) || 0);
+      const abs = Math.abs(v).toLocaleString('ja-JP');
+      if (v > 0) return (withSign ? '+' : '') + '¥' + abs;
+      if (v < 0) return '-¥' + abs;
+      return '¥0';
+    }
+
+    function formatMan(n) {
+      const v = Math.round(Number(n) || 0);
+      if (Math.abs(v) >= 10000) {
+        const manVal = v / 10000;
+        return (Math.abs(manVal) >= 100 ? Math.round(manVal).toLocaleString('ja-JP') : manVal.toFixed(1).replace(/\.0$/, '')) + '万円';
+      }
+      return '¥' + v.toLocaleString('ja-JP');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200'
+        : type === 'error'
+        ? 'bg-rose-950/95 border-rose-400/50 text-rose-200'
+        : 'bg-slate-900/95 border-sky-400/45 text-sky-100';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-xl text-xs font-extrabold backdrop-blur-md animate-slide-up text-center ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 3. デモデータ生成 ＆ ローカル/GASデータ読込
+    // =========================================================================
+    function buildDemoDataset() {
+      // リアルな5EA混在の45戦サンプル（利小勝率高め＋たまに大きめ損切りがある現実的分布）
+      const pattern = [
+        { ea: 'Ghost', amt: 5800 }, { ea: 'Storm', amt: 7400 }, { ea: 'Orbit USDJPY', amt: 3100 },
+        { ea: 'Raven', amt: -6400 }, { ea: 'Phantom', amt: 4600 }, { ea: 'Ghost', amt: 6200 },
+        { ea: 'Storm', amt: -8900 }, { ea: 'Orbit USDJPY', amt: 2900 }, { ea: 'Ghost', amt: 5100 },
+        { ea: 'Raven', amt: 5400 }, { ea: 'Phantom', amt: 3900 }, { ea: 'Storm', amt: 9100 },
+        { ea: 'Ghost', amt: -5200 }, { ea: 'Orbit USDJPY', amt: 3400 }, { ea: 'Phantom', amt: 4800 },
+        { ea: 'Storm', amt: 6800 }, { ea: 'Raven', amt: 4200 }, { ea: 'Ghost', amt: 7100 },
+        { ea: 'Orbit USDJPY', amt: -3800 }, { ea: 'Phantom', amt: 5100 }, { ea: 'Storm', amt: 8300 },
+        { ea: 'Ghost', amt: 4900 }, { ea: 'Raven', amt: -7200 }, { ea: 'Orbit USDJPY', amt: 3600 },
+        { ea: 'Storm', amt: 6100 }, { ea: 'Phantom', amt: -4900 }, { ea: 'Ghost', amt: 6500 },
+        { ea: 'Raven', amt: 5900 }, { ea: 'Storm', amt: -9800 }, { ea: 'Orbit USDJPY', amt: 3200 },
+        { ea: 'Ghost', amt: 5400 }, { ea: 'Phantom', amt: 4400 }, { ea: 'Storm', amt: 7900 },
+        { ea: 'Raven', amt: 4800 }, { ea: 'Orbit USDJPY', amt: 2700 }, { ea: 'Ghost', amt: 6900 },
+        { ea: 'Phantom', amt: -5600 }, { ea: 'Storm', amt: 8800 }, { ea: 'Ghost', amt: 4500 },
+        { ea: 'Raven', amt: 6300 }, { ea: 'Orbit USDJPY', amt: 3500 }, { ea: 'Storm', amt: -7600 },
+        { ea: 'Ghost', amt: 7200 }, { ea: 'Phantom', amt: 5200 }, { ea: 'Raven', amt: 4100 }
+      ];
+      const now = Date.now();
+      const trades = pattern.map((p, idx) => {
+        const dt = new Date(now - (45 - idx) * 1.15 * 86400000);
+        const date = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        return { date, amount: p.amt, tags: [p.ea] };
+      });
+      return {
+        trades,
+        transfers: [{ date: '2026-11-15', type: 'wallet', amount: 85000 }],
+        mt5Live: { balance: 156000 },
+        settings: { initialCapital: 100000, phases: DEFAULT_PHASES }
+      };
+    }
+
+    function loadLocalCache() {
+      try {
+        const cRaw = localStorage.getItem(SHARED_CLOUD_KEY);
+        if (cRaw) {
+          const p = JSON.parse(cRaw);
+          if (p && p.gasUrl) {
+            cloudConfig.gasUrl = String(p.gasUrl || '').trim();
+            cloudConfig.secretKey = String(p.secretKey || '').trim();
+          }
+        }
+        const aRaw = localStorage.getItem(SHARED_CAL_KEY);
+        if (aRaw) {
+          const parsed = JSON.parse(aRaw);
+          if (parsed && Array.isArray(parsed.trades) && parsed.trades.length > 0) {
+            cloudData = parsed;
+            uiState.dataMode = 'real';
+          }
+        }
+      } catch (e) {}
+    }
+
+    function openCloudModal() {
+      document.getElementById('modal-gas-url').value = cloudConfig.gasUrl || '';
+      document.getElementById('modal-gas-key').value = cloudConfig.secretKey || '';
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    }
+
+    function saveCloudConfigAndPull() {
+      const url = document.getElementById('modal-gas-url').value.trim();
+      const key = document.getElementById('modal-gas-key').value.trim();
+      if (!url) {
+        showToast('GAS ウェブアプリURLを入力してください', 'error');
+        return;
+      }
+      cloudConfig.gasUrl = url;
+      cloudConfig.secretKey = key;
+      try { localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
+      closeCloudModal();
+      pullFromCloud(false);
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!cloudConfig.gasUrl) {
+        if (!silent) openCloudModal();
+        return;
+      }
+      if (isSyncing) return;
+      isSyncing = true;
+      updateSyncStatus('syncing');
+      try {
+        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error((json && json.error) || 'GAS応答エラー');
+        if (json.data) {
+          cloudData = json.data;
+          if (Array.isArray(cloudData.trades) && cloudData.trades.length > 0) {
+            uiState.dataMode = 'real';
+            syncStartBalanceFromDataset(cloudData);
+            refreshEaListFromDataset(cloudData, true);
+          }
+        }
+        updateSyncStatus('synced');
+        runAllSimulations(false);
+        if (!silent) showToast('FX Calendarのリアル実績を読み込み、未来予測を更新しました！', 'success');
+      } catch (err) {
+        updateSyncStatus('error');
+        if (!silent) showToast(`同期エラー: ${err.message}`, 'error');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function updateSyncStatus(state) {
+      const el = document.getElementById('header-sync-text');
+      const pill = document.getElementById('source-pill');
+      if (pill) {
+        pill.textContent = uiState.dataMode === 'real' ? 'LIVE DATA' : uiState.dataMode === 'custom' ? 'CUSTOM' : 'DEMO';
+      }
+      if (!el) return;
+      if (!cloudConfig.gasUrl) {
+        el.textContent = '● GAS未連携（タップで接続）';
+        return;
+      }
+      if (state === 'syncing') el.textContent = '🔄 クラウド実績を読み込み中...';
+      else if (state === 'error') el.textContent = '⚠️ 同期エラー（タップで確認）';
+      else el.textContent = '☁️ FX Calendar リアル実績連携済';
+    }
+
+    function getActiveDataset() {
+      const hasReal = !!(cloudData && Array.isArray(cloudData.trades) && cloudData.trades.length > 0);
+      if (uiState.dataMode === 'real' && hasReal) {
+        return { data: cloudData, isReal: true };
+      }
+      return { data: buildDemoDataset(), isReal: false };
+    }
+
+    function computeCurrentBalanceAndWallet(dataset) {
+      const initCap = Number((dataset.settings && dataset.settings.initialCapital) || 100000);
+      let estBal = initCap;
+      let walletCum = 0;
+      (dataset.trades || []).forEach(t => { estBal += Number(t.amount || 0); });
+      (dataset.transfers || []).forEach(tr => {
+        const a = Math.abs(Number(tr.amount || 0));
+        if (tr.type === 'deposit') estBal += a;
+        else if (tr.type === 'withdrawal') estBal -= a;
+        else { estBal -= a; walletCum += a; }
+      });
+      const liveBal = (dataset.mt5Live && Number(dataset.mt5Live.balance) > 0)
+        ? Math.round(Number(dataset.mt5Live.balance))
+        : Math.max(10000, Math.round(estBal));
+      return { balance: liveBal, walletCum };
+    }
+
+    function syncStartBalanceFromDataset(dataset) {
+      const { balance } = computeCurrentBalanceAndWallet(dataset);
+      const inp = document.getElementById('sim-start-bal');
+      if (inp && balance > 0) inp.value = balance;
+      const ruinInp = document.getElementById('sim-ruin-bal');
+      if (ruinInp && balance > 0) ruinInp.value = Math.max(10000, Math.round((balance * 0.2) / 5000) * 5000);
+    }
+
+    function refreshEaListFromDataset(dataset, resetSelection = false) {
+      const set = new Set();
+      (dataset.trades || []).forEach(t => {
+        const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
+        tgs.forEach(tg => { if (tg) set.add(String(tg).trim()); });
+      });
+      uiState.allAvailableEas = Array.from(set).sort((a, b) => a.localeCompare(b, 'ja'));
+      if (resetSelection || uiState.selectedEas.size === 0) {
+        uiState.selectedEas = new Set(uiState.allAvailableEas);
+      } else {
+        // 存在しないEA名を掃除
+        const next = new Set();
+        uiState.selectedEas.forEach(ea => { if (set.has(ea)) next.add(ea); });
+        uiState.selectedEas = next.size > 0 ? next : new Set(uiState.allAvailableEas);
+      }
+      renderEaSelectorChips();
+    }
+
+    function renderEaSelectorChips() {
+      const wrap = document.getElementById('ea-chips-container');
+      if (!wrap) return;
+      wrap.innerHTML = uiState.allAvailableEas.map(ea => {
+        const active = uiState.selectedEas.has(ea);
+        return `
+          <button type="button" onclick="toggleEaFilter('${escapeHtml(ea)}')" class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold transition-all active:scale-95 ${
+            active
+              ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-xs'
+              : 'bg-slate-900/70 border-slate-700 text-slate-500 hover:text-slate-300'
+          }">
+            ${active ? '✅' : '⬜'} ${escapeHtml(ea)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleEaFilter(ea) {
+      if (uiState.selectedEas.has(ea)) {
+        if (uiState.selectedEas.size <= 1) {
+          showToast('最低1つのEAを選択してください', 'info');
+          return;
+        }
+        uiState.selectedEas.delete(ea);
+      } else {
+        uiState.selectedEas.add(ea);
+      }
+      renderEaSelectorChips();
+      runAllSimulations(false);
+    }
+
+    function selectAllEas() {
+      uiState.selectedEas = new Set(uiState.allAvailableEas);
+      renderEaSelectorChips();
+      runAllSimulations(false);
+    }
+
+    // =========================================================================
+    // 4. UIコントロール操作
+    // =========================================================================
+    function switchTab(tab) {
+      uiState.tab = tab;
+      ['forecast', 'lotopt', 'stress'].forEach(t => {
+        document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tab);
+        const pc = document.getElementById(`nav-pc-${t}`);
+        if (pc) {
+          pc.className = t === tab
+            ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-sky-400 text-slate-950 shadow-sm transition-all'
+            : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-slate-200 transition-all';
+        }
+        const sp = document.getElementById(`nav-sp-${t}`);
+        if (sp) {
+          sp.className = t === tab
+            ? 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-black text-sky-300'
+            : 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-slate-500';
+        }
+      });
+      // タブ表示後にChart.jsを綺麗にリサイズ
+      setTimeout(() => {
+        Object.values(charts).forEach(ch => { if (ch) ch.resize(); });
+      }, 40);
+    }
+
+    function toggleDataMode(mode) {
+      const hasReal = !!(cloudData && Array.isArray(cloudData.trades) && cloudData.trades.length > 0);
+      if (mode === 'real' && !hasReal) {
+        openCloudModal();
+        showToast('リアル実績を使うにはGAS連携を設定してください', 'info');
+        return;
+      }
+      uiState.dataMode = mode;
+      const { data } = getActiveDataset();
+      if (mode !== 'custom') {
+        syncStartBalanceFromDataset(data);
+        refreshEaListFromDataset(data, true);
+      }
+      runAllSimulations(false);
+    }
+
+    function setSizingMode(mode) {
+      uiState.sizingMode = mode;
+      runAllSimulations(false);
+    }
+
+    function onLotSliderInput(val) {
+      document.getElementById('lot-mult-val').textContent = `${Number(val).toFixed(2)}x`;
+      debouncedRun();
+    }
+
+    function applyLotMultiplier(mult) {
+      const sl = document.getElementById('sim-lot-mult');
+      if (sl) sl.value = mult;
+      document.getElementById('lot-mult-val').textContent = `${Number(mult).toFixed(2)}x`;
+      runAllSimulations(false);
+      showToast(`ロット倍率を ${Number(mult).toFixed(2)}x に適用しました`, 'success');
+    }
+
+    function applyGoalPreset(yen) {
+      document.getElementById('sim-goal-bal').value = yen;
+      runAllSimulations(false);
+    }
+
+    // 撤退ラインのワンタッププリセット適用（EA任せ¥0 / 残高半減-50% / 警戒-25%）
+    function applyRuinPreset(mode) {
+      const startBal = Math.max(10000, Number(document.getElementById('sim-start-bal')?.value || 150000));
+      let nextVal = 0;
+      let label = '💥 EA任せ全損（¥0）';
+
+      if (mode === 'half') {
+        nextVal = Math.max(0, Math.round((startBal * 0.50) / 1000) * 1000);
+        label = `⚠️ 残高半減 -50%（${formatYen(nextVal)}）`;
+      } else if (mode === 'warn25') {
+        nextVal = Math.max(0, Math.round((startBal * 0.75) / 1000) * 1000);
+        label = `🔔 警戒ライン -25%（${formatYen(nextVal)}）`;
+      }
+
+      const inp = document.getElementById('sim-ruin-bal');
+      if (inp) inp.value = nextVal;
+      runAllSimulations(false);
+      showToast(`撤退ラインを ${label} に設定しました`, 'info');
+    }
+
+    function updateRuinPresetHighlight(startBal, ruinBal) {
+      const halfVal = Math.round((startBal * 0.50) / 1000) * 1000;
+      const warn25Val = Math.round((startBal * 0.75) / 1000) * 1000;
+      const states = [
+        { id: 'ruin-pre-zero',   active: ruinBal === 0, activeCls: 'bg-rose-500/25 border-rose-400 text-rose-200', idleCls: 'bg-slate-900 border-slate-700 text-rose-300 hover:border-rose-400' },
+        { id: 'ruin-pre-half',   active: ruinBal > 0 && Math.abs(ruinBal - halfVal) <= 1000, activeCls: 'bg-amber-500/25 border-amber-400 text-amber-200', idleCls: 'bg-slate-900 border-slate-700 text-amber-300 hover:border-amber-400' },
+        { id: 'ruin-pre-warn25', active: ruinBal > 0 && Math.abs(ruinBal - warn25Val) <= 1000, activeCls: 'bg-sky-500/25 border-sky-400 text-sky-200', idleCls: 'bg-slate-900 border-slate-700 text-sky-300 hover:border-sky-400' }
+      ];
+      states.forEach(s => {
+        const el = document.getElementById(s.id);
+        if (el) {
+          el.className = `px-1.5 py-0.5 rounded-md border text-[9px] font-extrabold active:scale-95 transition-all ${s.active ? s.activeCls : s.idleCls}`;
+        }
+      });
+    }
+
+    function debouncedRun() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => runAllSimulations(false), 180);
+    }
+
+    // =========================================================================
+    // 5. 母集団抽出 ＆ 高速モンテカルロ・シミュレーション・エンジン
+    // =========================================================================
+    function extractPopulation() {
+      const haircut = Number(document.getElementById('sim-haircut')?.value || 1.0);
+      const lossPenalty = haircut === 1.0 ? 1.0 : (haircut === 0.85 ? 1.10 : 1.25);
+
+      if (uiState.dataMode === 'custom') {
+        const wr = Math.min(95, Math.max(10, Number(document.getElementById('cust-wr')?.value || 68))) / 100;
+        const avgWin = Math.max(100, Number(document.getElementById('cust-avg-win')?.value || 5500)) * haircut;
+        const avgLoss = Math.max(100, Number(document.getElementById('cust-avg-loss')?.value || 7200)) * lossPenalty;
+        const tpm = Math.max(2, Math.round(Number(document.getElementById('cust-tpm')?.value || 28)));
+
+        // 100戦分の合成母集団（ばらつき付き）を生成
+        const outcomes = new Float64Array(100);
+        const winCnt = Math.round(wr * 100);
+        for (let i = 0; i < 100; i++) {
+          const jitter = 0.72 + ((i * 37) % 57) / 100; // 0.72〜1.28の自然なバラつき
+          outcomes[i] = i < winCnt ? Math.round(avgWin * jitter) : -Math.round(avgLoss * jitter);
+        }
+        return {
+          outcomes,
+          tradesPerMonth: tpm,
+          phases: DEFAULT_PHASES,
+          initWalletCum: 0,
+          label: `仮想設定 (勝率${Math.round(wr * 100)}% / 月${tpm}戦)`
+        };
+      }
+
+      const { data, isReal } = getActiveDataset();
+      const rawTrades = (data.trades || []).filter(t => {
+        if (!t || !Number.isFinite(Number(t.amount))) return false;
+        const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
+        return tgs.some(tg => uiState.selectedEas.has(String(tg).trim()));
+      });
+
+      const outcomes = new Float64Array(Math.max(1, rawTrades.length));
+      let minMs = Infinity, maxMs = -Infinity;
+
+      rawTrades.forEach((t, i) => {
+        const a = Number(t.amount || 0);
+        outcomes[i] = a >= 0 ? a * haircut : a * lossPenalty;
+        if (t.date) {
+          const ms = Date.parse(t.date);
+          if (!isNaN(ms)) {
+            if (ms < minMs) minMs = ms;
+            if (ms > maxMs) maxMs = ms;
+          }
+        }
+      });
+
+      // 月間平均トレード数を実績期間から自動推定（最低8戦/月、最大200戦/月で安全クランプ）
+      let tradesPerMonth = 24;
+      if (rawTrades.length >= 2 && Number.isFinite(minMs) && maxMs > minMs) {
+        const spanDays = Math.max(7, (maxMs - minMs) / 86400000);
+        tradesPerMonth = Math.min(200, Math.max(8, Math.round((rawTrades.length / spanDays) * 30.4)));
+      } else if (rawTrades.length > 0) {
+        tradesPerMonth = Math.max(10, rawTrades.length);
+      }
+
+      const phases = (data.settings && Array.isArray(data.settings.phases) && data.settings.phases.length > 0)
+        ? data.settings.phases
+        : DEFAULT_PHASES;
+      const { walletCum } = computeCurrentBalanceAndWallet(data);
+
+      return {
+        outcomes,
+        tradesPerMonth,
+        phases,
+        initWalletCum: walletCum,
+        label: `${isReal ? 'リアル実績' : 'デモ実績'} ${rawTrades.length}戦（推定 月${tradesPerMonth}戦ペース）`
+      };
+    }
+
+    /**
+     * 高速モンテカルロ実行コア（ブートストラップ法）
+     */
+    function executeMonteCarlo(pop, cfg) {
+      const {
+        startBal, goalBal, ruinBal, months, trials,
+        lotMult, sizingMode, recordTrajectory
+      } = cfg;
+
+      const outcomes = pop.outcomes;
+      const nPool = outcomes.length;
+      const totalSteps = Math.max(5, Math.round(pop.tradesPerMonth * months));
+      const phases = pop.phases || DEFAULT_PHASES;
+      const initWallet = (sizingMode === 'roadmap') ? Number(pop.initWalletCum || 0) : 0;
+
+      // グラフ描画用のチェックポイント（最大24点に間引きして高速化＆滑らか表示）
+      const numCheckpoints = Math.min(24, totalSteps);
+      const cpSteps = [];
+      for (let c = 0; c <= numCheckpoints; c++) {
+        cpSteps.push(Math.round((c / numCheckpoints) * totalSteps));
+      }
+
+      const finalTotals = new Float64Array(trials);
+      const maxDDPcts   = new Float64Array(trials);
+      const maxLossRuns = new Uint16Array(trials);
+
+      // 各チェックポイントの全試行結果（ファンチャート計算用）
+      const cpBuckets = recordTrajectory
+        ? Array.from({ length: numCheckpoints + 1 }, () => new Float64Array(trials))
+        : null;
+      const samplePaths = recordTrajectory ? [] : null;
+      const sampleIndices = new Set([0, 1, 2, 3, 4]);
+
+      let goalHitCount = 0;
+      let ruinCount = 0;
+      let profitCount = 0;
+
+      for (let t = 0; t < trials; t++) {
+        let bal = startBal;
+        let wallet = initWallet;
+        let total = bal + wallet;
+        let peakTotal = total;
+        let maxDDPct = 0;
+        let ruined = false;
+        let hitGoal = total >= goalBal;
+        let curLossRun = 0;
+        let maxLossRun = 0;
+
+        // フェーズ隔離モードの現在フェーズ位置を初期判定
+        let pIdx = phases.findIndex(p => wallet < Number(p.targetWalletCum || 0) - 500);
+        if (pIdx === -1) pIdx = phases.length - 1;
+
+        let cpPtr = 0;
+        let thisSample = (recordTrajectory && sampleIndices.has(t)) ? [total] : null;
+        if (cpBuckets) cpBuckets[0][t] = total;
+        cpPtr = 1;
+
+        for (let step = 1; step <= totalSteps; step++) {
+          if (!ruined) {
+            const rawPnl = outcomes[(Math.random() * nPool) | 0];
+
+            // 資金管理ルールに応じた実効倍率を決定
+            let scale = lotMult;
+            if (sizingMode === 'compound') {
+              // 残高比複利（安全のため上限4.5倍、下限0.25倍にクランプ）
+              scale = lotMult * Math.min(4.5, Math.max(0.25, bal / Math.max(10000, startBal)));
+            } else if (sizingMode === 'roadmap') {
+              // フェーズアップに合わせて緩やかにロット増強（初期残高比の平方根〜0.85乗ベース）
+              const ratio = Math.max(0.35, bal / Math.max(10000, startBal));
+              scale = lotMult * Math.min(3.5, Math.pow(ratio, 0.78));
+            }
+
+            const pnl = rawPnl * scale;
+            bal += pnl;
+
+            if (pnl < 0) {
+              curLossRun++;
+              if (curLossRun > maxLossRun) maxLossRun = curLossRun;
+            } else if (pnl > 0) {
+              curLossRun = 0;
+            }
+
+            // 破綻（撤退ライン割れ）判定
+            if (bal <= ruinBal) {
+              bal = Math.max(0, bal);
+              ruined = true;
+            } else if (sizingMode === 'roadmap') {
+              // 100万円ロードマップ隔離ルール：トリガー残高に到達したら利益をウォレットへ隔離
+              const curP = phases[pIdx];
+              if (curP && bal >= Number(curP.triggerBalance || 250000)) {
+                const iso = Number(curP.isolateAmount || 50000);
+                if (bal - iso >= 50000) {
+                  bal -= iso;
+                  wallet += iso;
+                  if (pIdx < phases.length - 1) pIdx++;
+                }
+              }
+            }
+
+            total = bal + wallet;
+            if (total > peakTotal) peakTotal = total;
+            if (peakTotal > 0) {
+              const ddPct = ((peakTotal - total) / peakTotal) * 100;
+              if (ddPct > maxDDPct) maxDDPct = ddPct;
+            }
+            if (total >= goalBal) hitGoal = true;
+          }
+
+          if (cpBuckets && cpPtr <= numCheckpoints && step === cpSteps[cpPtr]) {
+            cpBuckets[cpPtr][t] = total;
+            if (thisSample) thisSample.push(total);
+            cpPtr++;
+          }
+        }
+
+        finalTotals[t] = total;
+        maxDDPcts[t] = maxDDPct;
+        maxLossRuns[t] = maxLossRun;
+        if (hitGoal) goalHitCount++;
+        if (ruined) ruinCount++;
+        if (total > startBal + initWallet) profitCount++;
+        if (thisSample) samplePaths.push(thisSample);
+      }
+
+      // パーセンタイル算出のため昇順ソート
+      const sortedFinals = Float64Array.from(finalTotals).sort();
+      const sortedDDs    = Float64Array.from(maxDDPcts).sort();
+      const pctOf = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor((p / 100) * arr.length)))];
+
+      let fanSeries = null;
+      if (cpBuckets) {
+        const labels = cpSteps.map((s, idx) => {
+          if (idx === 0) return '現在';
+          const mo = (s / Math.max(1, pop.tradesPerMonth));
+          return mo < 1 ? `${Math.round(mo * 30)}日` : `${mo.toFixed(1).replace(/\.0$/, '')}ヶ月`;
+        });
+        const p05 = [], p25 = [], p50 = [], p75 = [], p95 = [];
+        for (let c = 0; c <= numCheckpoints; c++) {
+          cpBuckets[c].sort();
+          p05.push(Math.round(pctOf(cpBuckets[c], 5)));
+          p25.push(Math.round(pctOf(cpBuckets[c], 25)));
+          p50.push(Math.round(pctOf(cpBuckets[c], 50)));
+          p75.push(Math.round(pctOf(cpBuckets[c], 75)));
+          p95.push(Math.round(pctOf(cpBuckets[c], 95)));
+        }
+        fanSeries = { labels, p05, p25, p50, p75, p95, samplePaths };
+      }
+
+      // 連敗発生確率（3 / 5 / 7 / 10 / 12連敗）
+      const streakTargets = [3, 5, 7, 10, 12];
+      const streakProbs = streakTargets.map(k => {
+        let hit = 0;
+        for (let i = 0; i < trials; i++) {
+          if (maxLossRuns[i] >= k) hit++;
+        }
+        return { k, prob: (hit / trials) * 100 };
+      });
+
+      return {
+        totalSteps,
+        startTotal: startBal + initWallet,
+        goalProb: (goalHitCount / trials) * 100,
+        ruinProb: (ruinCount / trials) * 100,
+        profitProb: (profitCount / trials) * 100,
+        p05: Math.round(pctOf(sortedFinals, 5)),
+        p10: Math.round(pctOf(sortedFinals, 10)),
+        p25: Math.round(pctOf(sortedFinals, 25)),
+        p50: Math.round(pctOf(sortedFinals, 50)),
+        p75: Math.round(pctOf(sortedFinals, 75)),
+        p95: Math.round(pctOf(sortedFinals, 95)),
+        ddMed: pctOf(sortedDDs, 50),
+        ddP95: pctOf(sortedDDs, 95),
+        sortedFinals,
+        fanSeries,
+        streakProbs
+      };
+    }
+
+    // =========================================================================
+    // 6. 全体実行 ＆ 全タブ描画
+    // =========================================================================
+    function syncControlUi(pop) {
+      const hasReal = !!(cloudData && Array.isArray(cloudData.trades) && cloudData.trades.length > 0);
+      document.getElementById('demo-banner')?.classList.toggle('hidden', uiState.dataMode !== 'demo');
+      document.getElementById('btn-back-real')?.classList.toggle('hidden', !hasReal);
+      document.getElementById('ea-selector-wrap')?.classList.toggle('hidden', uiState.dataMode === 'custom');
+      document.getElementById('custom-params-wrap')?.classList.toggle('hidden', uiState.dataMode !== 'custom');
+
+      ['real', 'demo', 'custom'].forEach(m => {
+        const b = document.getElementById(`dm-${m}`);
+        if (b) {
+          b.className = uiState.dataMode === m
+            ? 'px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-black transition-all'
+            : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition-all';
+        }
+      });
+
+      ['roadmap', 'fixed', 'compound'].forEach(m => {
+        const b = document.getElementById(`sz-${m}`);
+        if (b) {
+          b.className = uiState.sizingMode === m
+            ? 'py-1.5 px-1 rounded-lg bg-emerald-400 text-slate-950 font-black transition-all'
+            : 'py-1.5 px-1 rounded-lg text-slate-400 hover:text-white transition-all';
+        }
+      });
+
+      const hints = {
+        roadmap: '目標残高へ到達するたびに利益をウォレット隔離し、安全にフェーズアップする運用を再現します。',
+        fixed: '口座残高の増減にかかわらず、常に一定のロット倍率で回し続けた場合を予測します。',
+        compound: '残高の増減に比例してロットを上下させるフル複利運用（高リターン・高変動）を予測します。'
+      };
+      document.getElementById('sizing-mode-hint').textContent = hints[uiState.sizingMode] || '';
+      document.getElementById('sample-summary-text').textContent = `抽出母集団：${pop.label}`;
+      updateSyncStatus(cloudConfig.gasUrl ? 'synced' : 'idle');
+    }
+
+    function runAllSimulations(showFeedback = false) {
+      const t0 = performance.now();
+      const pop = extractPopulation();
+      syncControlUi(pop);
+
+      const startBal = Math.max(10000, Number(document.getElementById('sim-start-bal')?.value || 150000));
+      const goalBal  = Math.max(startBal + 10000, Number(document.getElementById('sim-goal-bal')?.value || 1000000));
+      const rawRuin  = document.getElementById('sim-ruin-bal')?.value;
+      const parsedRuin = (rawRuin === undefined || rawRuin === '') ? 0 : Number(rawRuin);
+      const ruinBal  = Math.min(startBal - 5000, Math.max(0, isNaN(parsedRuin) ? 0 : parsedRuin));
+      const months   = Math.max(1, Number(document.getElementById('sim-months')?.value || 6));
+      const trials   = Math.max(500, Number(document.getElementById('sim-trials')?.value || 5000));
+      const lotMult  = Math.max(0.1, Number(document.getElementById('sim-lot-mult')?.value || 1.0));
+
+      updateRuinPresetHighlight(startBal, ruinBal);
+
+      const baseCfg = {
+        startBal, goalBal, ruinBal, months, trials,
+        lotMult, sizingMode: uiState.sizingMode, recordTrajectory: true
+      };
+
+      const mainRes = executeMonteCarlo(pop, baseCfg);
+      lastSimResult = { pop, cfg: baseCfg, res: mainRes };
+
+      renderForecastTab(pop, baseCfg, mainRes);
+      renderLotOptTab(pop, baseCfg);
+      renderStressTab(pop, baseCfg, mainRes);
+
+      const elapsed = Math.round(performance.now() - t0);
+      const tmEl = document.getElementById('sim-exec-time');
+      if (tmEl) tmEl.textContent = `計算完了: ${trials.toLocaleString()}通り / ${elapsed}ms`;
+      if (showFeedback) showToast(`${trials.toLocaleString()}通りの未来を再シミュレーションしました（${elapsed}ms）`, 'success');
+    }
+
+    // =========================================================================
+    // 7. タブ1描画：KPI・ファンチャート・ヒストグラム・パーセンタイル診断
+    // =========================================================================
+    function renderForecastTab(pop, cfg, res) {
+      const gEl = document.getElementById('kpi-goal-prob');
+      gEl.textContent = `${res.goalProb.toFixed(1)}%`;
+      gEl.className = `text-2xl font-black font-mono mt-0.5 ${res.goalProb >= 50 ? 'text-emerald-400' : res.goalProb >= 20 ? 'text-sky-300' : 'text-amber-300'}`;
+      document.getElementById('kpi-goal-sub').textContent = `目標 ${formatMan(cfg.goalBal)}（${cfg.months}ヶ月内）`;
+
+      const rEl = document.getElementById('kpi-ruin-prob');
+      rEl.textContent = `${res.ruinProb.toFixed(1)}%`;
+      rEl.className = `text-2xl font-black font-mono mt-0.5 ${res.ruinProb <= 3 ? 'text-emerald-400' : res.ruinProb <= 12 ? 'text-amber-300' : 'text-rose-400'}`;
+      const ruinDropPct = cfg.startBal > 0 ? Math.round(((cfg.startBal - cfg.ruinBal) / cfg.startBal) * 100) : 100;
+      document.getElementById('kpi-ruin-sub').textContent = cfg.ruinBal <= 0
+        ? '強制ロスカット（残高¥0）確率'
+        : `残高 ${formatMan(cfg.ruinBal)} (-${ruinDropPct}%) 割れ確率`;
+
+      const retPct = res.startTotal > 0 ? ((res.p50 - res.startTotal) / res.startTotal) * 100 : 0;
+      document.getElementById('kpi-median-val').textContent = formatMan(res.p50);
+      const medSub = document.getElementById('kpi-median-sub');
+      medSub.textContent = `開始比 ${retPct >= 0 ? '+' : ''}${retPct.toFixed(0)}% (勝越確率 ${res.profitProb.toFixed(0)}%)`;
+      medSub.className = `text-[10px] font-bold mt-0.5 truncate ${retPct >= 0 ? 'text-sky-300' : 'text-rose-400'}`;
+
+      document.getElementById('kpi-p05-val').textContent = formatMan(res.p05);
+      document.getElementById('kpi-p95-sub').textContent = `好調時(上位5%): ${formatMan(res.p95)}`;
+
+      document.getElementById('kpi-dd-med').textContent = `-${res.ddMed.toFixed(1)}%`;
+      document.getElementById('kpi-dd-p95').textContent = `最悪5%ケース: -${res.ddP95.toFixed(1)}%`;
+      document.getElementById('fan-trades-badge').textContent = `${cfg.months}ヶ月 / 約${res.totalSteps}戦予測`;
+
+      // ① ファンチャート描画
+      if (charts.fan) { charts.fan.destroy(); charts.fan = null; }
+      const fs = res.fanSeries;
+      const goalLineData = fs.labels.map(() => cfg.goalBal);
+
+      const sampleDatasets = (fs.samplePaths || []).slice(0, 3).map((path, idx) => ({
+        label: idx === 0 ? 'ランダム推移例' : '',
+        data: path,
+        borderColor: 'rgba(148, 163, 184, 0.34)',
+        borderWidth: 1,
+        borderDash: [2, 2],
+        pointRadius: 0,
+        tension: 0.2,
+        fill: false
+      }));
+
+      charts.fan = new Chart(document.getElementById('fan-chart-canvas'), {
+        type: 'line',
+        data: {
+          labels: fs.labels,
+          datasets: [
+            {
+              label: '上位5% (大成功)',
+              data: fs.p95,
+              borderColor: 'rgba(52, 211, 153, 0.65)',
+              backgroundColor: 'rgba(56, 189, 248, 0.09)',
+              borderWidth: 1.5,
+              pointRadius: 0,
+              tension: 0.25,
+              fill: '+3'
+            },
+            {
+              label: '上位25%',
+              data: fs.p75,
+              borderColor: 'rgba(56, 189, 248, 0.55)',
+              backgroundColor: 'rgba(56, 189, 248, 0.18)',
+              borderWidth: 1.2,
+              pointRadius: 0,
+              tension: 0.25,
+              fill: '+1'
+            },
+            {
+              label: '下位25%',
+              data: fs.p25,
+              borderColor: 'rgba(56, 189, 248, 0.55)',
+              borderWidth: 1.2,
+              pointRadius: 0,
+              tension: 0.25,
+              fill: false
+            },
+            {
+              label: '下位5% (不運)',
+              data: fs.p05,
+              borderColor: 'rgba(251, 113, 133, 0.78)',
+              borderWidth: 1.6,
+              pointRadius: 0,
+              tension: 0.25,
+              fill: false
+            },
+            {
+              label: '中央値 (50%)',
+              data: fs.p50,
+              borderColor: '#38bdf8',
+              borderWidth: 3.2,
+              pointRadius: 2.5,
+              pointBackgroundColor: '#e0f2fe',
+              tension: 0.25,
+              fill: false
+            },
+            {
+              label: `目標 (${formatMan(cfg.goalBal)})`,
+              data: goalLineData,
+              borderColor: '#fbbf24',
+              borderWidth: 2,
+              borderDash: [6, 5],
+              pointRadius: 0,
+              fill: false
+            },
+            ...sampleDatasets
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#cbd5e1',
+                boxWidth: 10,
+                font: { size: 10, weight: 'bold' },
+                filter: item => Boolean(item.text) && item.text !== '上位25%' && item.text !== '下位25%'
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: ctx => ctx.dataset.label ? `${ctx.dataset.label}: ${formatYen(ctx.parsed.y)}` : null
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 8 }, grid: { display: false } },
+            y: {
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10 },
+                callback: v => Math.abs(v) >= 10000 ? `${Math.round(v / 10000)}万` : `¥${v}`
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.14)' }
+            }
+          }
+        }
+      });
+
+      // ② ヒストグラム描画（下位1%〜上位98%を14ビンに分割して極端な外れ値で見づらくなるのを防止）
+      if (charts.hist) { charts.hist.destroy(); charts.hist = null; }
+      const sf = res.sortedFinals;
+      const minV = sf[0];
+      const maxV = Math.max(minV + 10000, sf[Math.floor(sf.length * 0.97)]);
+      const bins = 14;
+      const step = (maxV - minV) / bins;
+      const counts = new Array(bins).fill(0);
+      for (let i = 0; i < sf.length; i++) {
+        let bi = Math.floor((sf[i] - minV) / step);
+        if (bi < 0) bi = 0;
+        if (bi >= bins) bi = bins - 1;
+        counts[bi]++;
+      }
+      const histLabels = counts.map((_, i) => {
+        const edge = minV + i * step;
+        return Math.abs(edge) >= 10000 ? `${(edge / 10000).toFixed(0)}万` : `${Math.round(edge / 1000)}k`;
+      });
+      const histColors = counts.map((_, i) => {
+        const mid = minV + (i + 0.5) * step;
+        if (mid >= cfg.goalBal) return '#34d399';
+        if (mid >= res.startTotal) return '#38bdf8';
+        return '#fb7185';
+      });
+
+      charts.hist = new Chart(document.getElementById('hist-chart-canvas'), {
+        type: 'bar',
+        data: {
+          labels: histLabels,
+          datasets: [{
+            label: '発生確率 (%)',
+            data: counts.map(c => Number(((c / sf.length) * 100).toFixed(1))),
+            backgroundColor: histColors,
+            borderRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => `発生確率: ${ctx.parsed.y}%` } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v}%` }, grid: { color: 'rgba(148, 163, 184, 0.14)' } }
+          }
+        }
+      });
+
+      // ③ パーセンタイル一覧＆自動クオンツ診断コメント
+      const rows = [
+        { lbl: '🚀 上位5%（絶好調シナリオ）', val: res.p95, cls: 'text-emerald-400' },
+        { lbl: '✨ 上位25%（好調シナリオ）',  val: res.p75, cls: 'text-sky-300' },
+        { lbl: '🎯 中央値 50%（標準着地）',   val: res.p50, cls: 'text-white font-black' },
+        { lbl: '⛅ 下位25%（やや不調）',      val: res.p25, cls: 'text-amber-200' },
+        { lbl: '⚠️ 下位5%（不運な連敗波）',   val: res.p05, cls: 'text-rose-400' }
+      ];
+      document.getElementById('percentile-table').innerHTML = rows.map(r => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-950/65 border border-slate-800/80">
+          <span class="font-bold text-slate-300">${r.lbl}</span>
+          <span class="font-mono font-extrabold ${r.cls}">${formatYen(r.val)}</span>
+        </div>
+      `).join('');
+
+      let diag = '';
+      if (res.ruinProb >= 15) {
+        diag = `🚨 <strong>リスク過大警告：</strong>破綻確率が <strong>${res.ruinProb.toFixed(1)}%</strong> と危険水準です。「⚖️ 最適ロット診断」タブで破綻確率5%未満の安全倍率へ下げるか、損失が大きいEAを外して再テストすることをおすすめします。`;
+      } else if (res.ruinProb >= 5) {
+        diag = `⚠️ <strong>やや攻め設定：</strong>期待リターンは魅力的ですが、破綻確率が <strong>${res.ruinProb.toFixed(1)}%</strong> あります。ロット倍率を0.8x前後に落とすか、「🛡️ 隔離フェーズ」ルールを徹底すると安全性が劇的に高まります。`;
+      } else if (res.p50 <= res.startTotal) {
+        diag = `📉 <strong>期待値見直し推奨：</strong>選択中の条件では期待値が伸び悩んでいます。不調なEAをオフにして組み合わせを変えてみてください。`;
+      } else {
+        diag = `✅ <strong>黄金バランス圏：</strong>破綻確率を <strong>${res.ruinProb.toFixed(1)}%</strong> に抑えつつ、${cfg.months}ヶ月後の中央値は <strong>${formatMan(res.p50)}</strong>（目標達成率 ${res.goalProb.toFixed(1)}%）と非常に健全な期待値です！`;
+      }
+      document.getElementById('quants-diagnosis-box').innerHTML = diag;
+    }
+
+    // =========================================================================
+    // 8. タブ2描画：ロット倍率別スイープ最適解 ＆ 隔離vs複利比較
+    // =========================================================================
+    function renderLotOptTab(pop, baseCfg) {
+      const mults = [0.4, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5];
+      const sweepTrials = Math.min(2000, baseCfg.trials);
+      const sweepResults = mults.map(m => {
+        const r = executeMonteCarlo(pop, {
+          ...baseCfg,
+          lotMult: m,
+          trials: sweepTrials,
+          recordTrajectory: false
+        });
+        return { mult: m, ...r };
+      });
+
+      // ケリー基準（ハーフケリー）による参考倍率算出
+      let wins = 0, sumW = 0, losses = 0, sumL = 0;
+      for (let i = 0; i < pop.outcomes.length; i++) {
+        const v = pop.outcomes[i];
+        if (v > 0) { wins++; sumW += v; }
+        else if (v < 0) { losses++; sumL += Math.abs(v); }
+      }
+      const p = wins / Math.max(1, wins + losses);
+      const avgW = wins > 0 ? sumW / wins : 0;
+      const avgL = losses > 0 ? sumL / losses : 1;
+      const b = avgW / Math.max(1, avgL);
+      const kellyFrac = b > 0 ? (p - (1 - p) / b) : 0;
+      const currentRiskFrac = avgL / Math.max(10000, baseCfg.startBal);
+      const halfKellyMult = (kellyFrac > 0 && currentRiskFrac > 0)
+        ? Math.min(2.5, Math.max(0.4, (kellyFrac * 0.5) / currentRiskFrac))
+        : 0.5;
+      document.getElementById('kelly-mult-val').textContent = `${halfKellyMult.toFixed(2)}x`;
+
+      // デュアル軸グラフ（左：最終中央値棒グラフ ／ 右：破綻確率折れ線）
+      if (charts.lotopt) { charts.lotopt.destroy(); charts.lotopt = null; }
+      charts.lotopt = new Chart(document.getElementById('lotopt-chart-canvas'), {
+        data: {
+          labels: sweepResults.map(r => `${r.mult.toFixed(1)}x`),
+          datasets: [
+            {
+              type: 'bar',
+              label: '最終資産 中央値 (円)',
+              data: sweepResults.map(r => r.p50),
+              backgroundColor: sweepResults.map(r => r.ruinProb <= 5 ? 'rgba(56, 189, 248, 0.75)' : r.ruinProb <= 15 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(251, 113, 133, 0.65)'),
+              borderRadius: 6,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: '破綻確率 (%)',
+              data: sweepResults.map(r => Number(r.ruinProb.toFixed(1))),
+              borderColor: '#fb7185',
+              backgroundColor: '#fb7185',
+              borderWidth: 3,
+              tension: 0.25,
+              pointRadius: 4,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { color: '#e2e8f0', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+            y: {
+              position: 'left',
+              ticks: { color: '#38bdf8', font: { size: 10 }, callback: v => `${Math.round(v / 10000)}万` },
+              grid: { color: 'rgba(148, 163, 184, 0.14)' }
+            },
+            y1: {
+              position: 'right',
+              min: 0,
+              max: 100,
+              ticks: { color: '#fb7185', font: { size: 10 }, callback: v => `${v}%` },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // 倍率テーブル描画
+      const bestSafe = sweepResults
+        .filter(r => r.ruinProb <= 5.0)
+        .sort((a, b) => b.p50 - a.p50)[0];
+
+      document.getElementById('lotopt-tbody').innerHTML = sweepResults.map(r => {
+        const isBest = bestSafe && bestSafe.mult === r.mult;
+        const isCurrent = Math.abs(r.mult - baseCfg.lotMult) < 0.08;
+        let judge = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black">🟢 安全</span>';
+        if (isBest) judge = '<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">👑 最適推奨</span>';
+        else if (r.ruinProb > 20) judge = '<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/50 text-[10px] font-black">💀 危険</span>';
+        else if (r.ruinProb > 5) judge = '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black">⚠️ 注意</span>';
+
+        return `
+          <tr onclick="applyLotMultiplier(${r.mult})" class="cursor-pointer hover:bg-slate-800/60 transition-colors ${isCurrent ? 'bg-sky-500/15' : ''}">
+            <td class="py-2.5 px-3 font-mono font-black text-white whitespace-nowrap">${r.mult.toFixed(1)}x ${isCurrent ? '<span class="text-[9px] text-sky-300">(現在)</span>' : ''}</td>
+            <td class="py-2.5 px-2 text-right font-mono font-black text-sky-300">${formatMan(r.p50)}</td>
+            <td class="py-2.5 px-2 text-right font-mono text-emerald-300">${r.goalProb.toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right font-mono font-black ${r.ruinProb <= 5 ? 'text-emerald-400' : r.ruinProb <= 15 ? 'text-amber-300' : 'text-rose-400'}">${r.ruinProb.toFixed(1)}%</td>
+            <td class="py-2.5 px-2 text-right font-mono text-rose-300">-${r.ddP95.toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${judge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 3つの資金管理ルール（隔離フェーズ / 固定ロット / 残高複利）の直接比較
+      const modes = [
+        { key: 'roadmap',  title: '🛡️ 隔離フェーズ運用', sub: '利益を随時ウォレット退避' },
+        { key: 'fixed',    title: '📏 固定ロット運用',   sub: '常に一定ロットで安定推移' },
+        { key: 'compound', title: '🚀 フル残高複利',     sub: '全額再投資で高リターン狙い' }
+      ];
+      document.getElementById('isolation-compare-grid').innerHTML = modes.map(m => {
+        const r = executeMonteCarlo(pop, { ...baseCfg, sizingMode: m.key, trials: sweepTrials, recordTrajectory: false });
+        const active = baseCfg.sizingMode === m.key;
+        return `
+          <button type="button" onclick="setSizingMode('${m.key}')" class="p-3 rounded-2xl border text-left transition-all ${active ? 'bg-sky-950/60 border-sky-400' : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-black text-white">${m.title}</span>
+              ${active ? '<span class="text-[9px] font-black text-sky-300">選択中</span>' : ''}
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5">${m.sub}</p>
+            <div class="mt-2.5 space-y-1 text-[11px] font-mono">
+              <div class="flex justify-between"><span class="text-slate-400">中央値</span><span class="font-black text-sky-300">${formatMan(r.p50)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">破綻確率</span><span class="font-black ${r.ruinProb <= 5 ? 'text-emerald-400' : 'text-rose-400'}">${r.ruinProb.toFixed(1)}%</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">最悪5%DD</span><span class="font-bold text-rose-300">-${r.ddP95.toFixed(1)}%</span></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. タブ3描画：連敗確率 ＆ 母集団統計プロファイル
+    // =========================================================================
+    function renderStressTab(pop, cfg, res) {
+      document.getElementById('streak-prob-grid').innerHTML = res.streakProbs.map(item => {
+        const cls = item.prob >= 60 ? 'text-rose-400 border-rose-400/45' : item.prob >= 25 ? 'text-amber-300 border-amber-400/40' : 'text-emerald-400 border-emerald-400/35';
+        return `
+          <div class="p-3 rounded-2xl bg-slate-950/75 border text-center space-y-1 ${cls}">
+            <span class="block text-[11px] font-extrabold text-slate-300">${item.k}連敗以上</span>
+            <p class="text-2xl font-black font-mono">${item.prob.toFixed(1)}%</p>
+            <span class="block text-[9px] text-slate-400">${cfg.months}ヶ月間の発生率</span>
+          </div>
+        `;
+      }).join('');
+
+      const arr = pop.outcomes;
+      let wins = 0, losses = 0, sumW = 0, sumL = 0, maxW = 0, maxL = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const v = arr[i];
+        if (v > 0) { wins++; sumW += v; if (v > maxW) maxW = v; }
+        else if (v < 0) { losses++; sumL += Math.abs(v); if (Math.abs(v) > maxL) maxL = Math.abs(v); }
+      }
+      const n = arr.length;
+      const wr = n > 0 ? (wins / n) * 100 : 0;
+      const pf = sumL > 0 ? (sumW / sumL) : (sumW > 0 ? 99 : 0);
+      const avgW = wins > 0 ? sumW / wins : 0;
+      const avgL = losses > 0 ? sumL / losses : 0;
+      const ev = n > 0 ? (sumW - sumL) / n : 0;
+      const rr = avgL > 0 ? avgW / avgL : 0;
+
+      document.getElementById('pop-count-badge').textContent = `抽出母集団 N = ${n}戦`;
+      const cards = [
+        { k: '勝率', v: `${wr.toFixed(1)}%`, sub: `${wins}勝 ${losses}敗`, c: 'text-sky-300' },
+        { k: 'プロフィットF (PF)', v: pf >= 99 ? '∞' : pf.toFixed(2), sub: `RR比 ${rr.toFixed(2)}`, c: 'text-amber-300' },
+        { k: '1戦あたり期待値', v: formatYen(ev, true), sub: `月間推定 ${pop.tradesPerMonth}戦`, c: ev >= 0 ? 'text-emerald-400' : 'text-rose-400' },
+        { k: '平均勝ち / 平均負け', v: formatYen(avgW), sub: `負平均 -${formatYen(avgL)}`, c: 'text-white' },
+        { k: '過去最大1戦利益', v: formatYen(maxW, true), sub: '母集団ピーク', c: 'text-emerald-400' },
+        { k: '過去最大1戦損失', v: `-${formatYen(maxL)}`, sub: '最大テールリスク', c: 'text-rose-400' },
+        { k: '現在ロット倍率', v: `${cfg.lotMult.toFixed(2)}x`, sub: uiState.sizingMode.toUpperCase(), c: 'text-sky-300' },
+        { k: '予測総トレード数', v: `${res.totalSteps}戦`, sub: `${cfg.months}ヶ月換算`, c: 'text-purple-300' }
+      ];
+
+      document.getElementById('pop-stats-grid').innerHTML = cards.map(c => `
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-0.5">
+          <span class="block text-[10px] font-bold text-slate-400">${c.k}</span>
+          <p class="text-base font-black font-mono ${c.c}">${c.v}</p>
+          <span class="block text-[10px] text-slate-500">${c.sub}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. 起動初期化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalCache();
+      const { data } = getActiveDataset();
+      syncStartBalanceFromDataset(data);
+      refreshEaListFromDataset(data, true);
+      switchTab('forecast');
+      runAllSimulations(false);
+
+      if (cloudConfig.gasUrl) {
+        pullFromCloud(true);
+      }
+    });
+  </script>
+</body>
+</html>
