@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX Calendar v11.4｜損益カレンダー・コックピット・週間＆EA分析</title>
+  <title>FX Calendar v11.5｜損益カレンダー・コックピット・週間＆EA分析</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：FX CAL）を即時生成 -->
   <script>
@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX Calendar</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.4</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.5</span>
           </div>
           <button type="button" onclick="switchTab('settings')" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-status" class="truncate">● ローカルモード</span>
@@ -1131,6 +1131,8 @@
     let mt5PendingImport = [];
     let pushDebounceTimer = null;
     let isCloudBusy = false;
+    // 初回のクラウド読み込み(Pull)が完了するまで自動Pushをロックする安全フラグ
+    let hasCompletedInitialCloudPull = false;
     const charts = { yearly: null, equity: null, weekday: null, weekly: null };
     // 2. 汎用ユーティリティ・売買区分バッジ・セッション判定
     // =========================================================================
@@ -1426,6 +1428,16 @@
       } catch (e) {}
 
       if (scheduleCloudPush && cloudConfig.gasUrl) {
+        // 【Web安全ガード①】初回のクラウド読込(Pull)完了前は自動Pushを完全ブロック
+        if (!hasCompletedInitialCloudPull) {
+          updateSyncStatusBadge('locked');
+          return;
+        }
+        // 【Web安全ガード②】履歴・資金移動ともに0件の空状態では自動Pushしない
+        const hasAnyRecords = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
+        if (!hasAnyRecords) {
+          return;
+        }
         clearTimeout(pushDebounceTimer);
         pushDebounceTimer = setTimeout(() => pushToCloud(true), 800);
       }
@@ -1439,6 +1451,7 @@
         return;
       }
       if (mode === 'syncing') el.textContent = '🔄 クラウド同期中...';
+      else if (mode === 'locked') el.textContent = '🛡️ 読込待機中（上書き保護）';
       else if (mode === 'error') el.textContent = '⚠️ クラウド通信エラー';
       else el.textContent = '☁️ クラウド同期済';
     }
@@ -1462,11 +1475,25 @@
         });
         const json = await res.json();
         if (!json || !json.ok) throw new Error((json && json.error) || 'GAS応答エラー');
+
         if (json.data) {
+          const localHasData = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
+          const cloudHasData = (Array.isArray(json.data.trades) && json.data.trades.length > 0)
+                            || (Array.isArray(json.data.transfers) && json.data.transfers.length > 0);
+
+          // 【Web安全ガード③】ローカルに履歴があるのにクラウドが空だった場合はローカル消失を防止
+          if (localHasData && !cloudHasData) {
+            hasCompletedInitialCloudPull = true;
+            updateSyncStatusBadge('synced');
+            if (!silent) showToast('🛡️ クラウドが空のため端末内のデータを保護しました（必要ならPushで復元できます）', 'info');
+            return;
+          }
+
           hydrateAppState(json.data);
           saveState(false);
           renderAll();
         }
+        hasCompletedInitialCloudPull = true;
         cloudConfig.lastSync = new Date().toISOString();
         localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
         updateSyncStatusBadge('synced');
@@ -1481,6 +1508,21 @@
 
     async function pushToCloud(silent = false) {
       if (!cloudConfig.gasUrl) return;
+
+      // 初回Pull完了前のPushを禁止（別ブラウザ・ウィジェット初回起動時の空上書きを完全防止）
+      if (!hasCompletedInitialCloudPull) {
+        updateSyncStatusBadge('locked');
+        if (!silent) showToast('🛡️ 安全保護：先に「クラウドから読み込む(Pull)」を完了してください', 'error');
+        return;
+      }
+
+      // 履歴も資金移動も0件の空データPushをクライアント側でもブロック
+      const hasAnyRecords = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
+      if (!hasAnyRecords) {
+        if (!silent) showToast('🛡️ 空データによる誤上書きを防ぐため保存を中止しました', 'error');
+        return;
+      }
+
       updateSyncStatusBadge('syncing');
       try {
         const res = await fetch(cloudConfig.gasUrl, {
@@ -1489,7 +1531,15 @@
           body: JSON.stringify({ key: cloudConfig.secretKey || '', data: appState })
         });
         const json = await res.json();
-        if (!json || !json.ok) throw new Error((json && json.error) || 'GAS保存エラー');
+        if (!json || !json.ok) {
+          // GAS v2.3 の安全ガードによりブロックされた場合は最新クラウドデータを再読込して復旧
+          if (json && json.blocked) {
+            showToast('🛡️ GAS安全ガードが誤上書きをブロックしました。最新データを再読込します', 'info');
+            await pullFromCloud(true);
+            return;
+          }
+          throw new Error((json && json.error) || 'GAS保存エラー');
+        }
         cloudConfig.lastSync = new Date().toISOString();
         localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
         updateSyncStatusBadge('synced');
@@ -3106,6 +3156,7 @@
       }
       cloudConfig.gasUrl = url;
       cloudConfig.secretKey = key;
+      hasCompletedInitialCloudPull = false;
       try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
       pullFromCloud(false);
     }
@@ -3444,6 +3495,10 @@
       reader.onload = () => {
         try {
           hydrateAppState(JSON.parse(reader.result));
+          // 有効なバックアップデータを復元した場合はクラウドへの反映を許可
+          if ((appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0)) {
+            hasCompletedInitialCloudPull = true;
+          }
           saveState(true);
           renderAll();
           showToast('JSONバックアップから復元しました', 'success');
@@ -3504,7 +3559,8 @@
       switchTab('calendar');
 
       if (cloudConfig.gasUrl) {
-        updateSyncStatusBadge('synced');
+        hasCompletedInitialCloudPull = false;
+        updateSyncStatusBadge('locked');
         pullFromCloud(true);
       } else {
         updateSyncStatusBadge('idle');
