@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX Calendar v11.5｜損益カレンダー・コックピット・週間＆EA分析</title>
+  <title>FX Calendar v11.6｜損益カレンダー・コックピット・週間＆EA分析</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：FX CAL）を即時生成 -->
   <script>
@@ -198,7 +198,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX Calendar</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.5</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.6</span>
           </div>
           <button type="button" onclick="switchTab('settings')" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-status" class="truncate">● ローカルモード</span>
@@ -302,7 +302,7 @@
           <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
             <div class="flex items-center gap-1.5 min-w-0">
               <span id="cockpit-phase-name" class="font-extrabold t-profit shrink-0">Phase 1</span>
-              <span id="cockpit-phase-goal" class="font-bold t-text truncate">次回隔離(23.5万)まで あと¥135,000</span>
+              <span id="cockpit-phase-goal" class="font-bold t-text truncate">次回隔離(20万)まで あと¥100,000</span>
             </div>
             <span id="cockpit-phase-pct" class="text-[11px] font-extrabold t-subtxt shrink-0">0%</span>
           </div>
@@ -669,22 +669,37 @@
         </div>
       </div>
 
-      <!-- フェーズ定義テーブル -->
+      <!-- 現在フェーズの5EA基準ロット設定カード（MT5設定時のクイック確認用） -->
+      <div class="t-card rounded-2xl border p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="rm-cur-lot-title" class="text-sm font-extrabold t-text">🤖 現在の基準ロット設定（Phase 1）</h3>
+            <p id="rm-cur-lot-sub" class="text-[11px] t-subtxt">残高 10万円〜20万円到達で 5万円隔離</p>
+          </div>
+          <span id="rm-cur-lot-total" class="px-2.5 py-1 rounded-xl border text-xs font-mono font-extrabold" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">合計 0.35 Lot</span>
+        </div>
+        <div id="rm-cur-lot-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+      </div>
+
+      <!-- フェーズ定義テーブル（Phase 1〜Phase 7） -->
       <div class="t-card rounded-2xl border overflow-hidden">
-        <div class="px-4 py-3 border-b t-border t-sub flex items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold t-text">📋 フェーズ別 隔離プラン（編集可能）</h3>
-          <button type="button" onclick="resetDefaultPhases()" class="px-2.5 py-1 rounded-lg t-card border text-[11px] font-bold t-muted t-hover">初期表に戻す</button>
+        <div class="px-4 py-3 border-b t-border t-sub flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold t-text">📋 Phase 1〜7 隔離プラン ＆ 5EA基準ロット表</h3>
+            <p class="text-[10px] t-subtxt">各フェーズの目標レンジ・隔離額と、PHANTOM / RAVEN / ORBIT / STORM / GHOST の規定ロット一覧</p>
+          </div>
+          <button type="button" onclick="resetDefaultPhases()" class="px-2.5 py-1.5 rounded-lg t-card border text-[11px] font-extrabold t-sky t-hover shrink-0">🔄 Phase 1〜7標準表を適用</button>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[600px]">
+          <table class="w-full text-left border-collapse min-w-[680px]">
             <thead>
               <tr class="border-b t-border text-[11px] font-bold t-subtxt t-sub">
                 <th class="py-2.5 px-3">フェーズ</th>
-                <th class="py-2.5 px-2 text-right">トリガー残高</th>
+                <th class="py-2.5 px-2 text-right">目標レンジ</th>
                 <th class="py-2.5 px-2 text-right">今回隔離額</th>
                 <th class="py-2.5 px-2 text-right">再開残高</th>
                 <th class="py-2.5 px-2 text-right">隔離累計目標</th>
-                <th class="py-2.5 px-2">目安Lot</th>
+                <th class="py-2.5 px-2">5EA 基準ロット（合計・内訳）</th>
                 <th class="py-2.5 px-3 text-center">状態</th>
               </tr>
             </thead>
@@ -1060,13 +1075,50 @@
     const APP_STORAGE_KEY   = 'fx_trade_calendar_v10';
     const CLOUD_CONFIG_KEY  = 'fx_cloud_config_v10';
 
+    // Phase 1〜Phase 7 隔離プラン ＆ 5EA個別基準ロット定義
     const DEFAULT_PHASES = [
-      { name: 'Phase 1', triggerBalance: 235000, isolateAmount: 85000,  restartBalance: 150000, targetWalletCum: 85000,  recLot: '0.35 → 0.40' },
-      { name: 'Phase 2', triggerBalance: 250000, isolateAmount: 50000,  restartBalance: 200000, targetWalletCum: 135000, recLot: '0.50' },
-      { name: 'Phase 3', triggerBalance: 350000, isolateAmount: 50000,  restartBalance: 300000, targetWalletCum: 185000, recLot: '0.70' },
-      { name: 'Phase 4', triggerBalance: 500000, isolateAmount: 100000, restartBalance: 400000, targetWalletCum: 285000, recLot: '0.90' },
-      { name: 'Phase 5', triggerBalance: 700000, isolateAmount: 100000, restartBalance: 600000, targetWalletCum: 385000, recLot: '1.20' },
-      { name: 'Phase 6', triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000, targetWalletCum: 585000, recLot: '法人化・分散検討' }
+      {
+        name: 'Phase 1',
+        startBalance: 100000, triggerBalance: 200000, isolateAmount: 50000, restartBalance: 150000, targetWalletCum: 50000,
+        recLot: '計0.35 (P/R/O 0.05 / S/G 0.10)',
+        lots: { PHANTOM: 0.05, RAVEN: 0.05, ORBIT: 0.05, STORM: 0.10, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 2',
+        startBalance: 150000, triggerBalance: 250000, isolateAmount: 50000, restartBalance: 200000, targetWalletCum: 100000,
+        recLot: '計0.40 (P/R/O 0.06 / S 0.12 / G 0.10)',
+        lots: { PHANTOM: 0.06, RAVEN: 0.06, ORBIT: 0.06, STORM: 0.12, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 3',
+        startBalance: 200000, triggerBalance: 350000, isolateAmount: 50000, restartBalance: 300000, targetWalletCum: 150000,
+        recLot: '計0.50 (P/R/O 0.08 / S 0.16 / G 0.10)',
+        lots: { PHANTOM: 0.08, RAVEN: 0.08, ORBIT: 0.08, STORM: 0.16, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 4',
+        startBalance: 300000, triggerBalance: 450000, isolateAmount: 50000, restartBalance: 400000, targetWalletCum: 200000,
+        recLot: '計0.70 (P/R/O 0.12 / S 0.24 / G 0.10)',
+        lots: { PHANTOM: 0.12, RAVEN: 0.12, ORBIT: 0.12, STORM: 0.24, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 5',
+        startBalance: 400000, triggerBalance: 700000, isolateAmount: 100000, restartBalance: 600000, targetWalletCum: 300000,
+        recLot: '計0.90 (P/R/O/G 0.15 / S 0.30)',
+        lots: { PHANTOM: 0.15, RAVEN: 0.15, ORBIT: 0.15, STORM: 0.30, GHOST: 0.15 }
+      },
+      {
+        name: 'Phase 6',
+        startBalance: 600000, triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000, targetWalletCum: 500000,
+        recLot: '計1.20 (P/R/O/G 0.20 / S 0.40)',
+        lots: { PHANTOM: 0.20, RAVEN: 0.20, ORBIT: 0.20, STORM: 0.40, GHOST: 0.20 }
+      },
+      {
+        name: 'Phase 7',
+        startBalance: 800000, triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000, targetWalletCum: 700000,
+        recLot: '計1.50 (P/R/O/G 0.25 / S 0.50)',
+        lots: { PHANTOM: 0.25, RAVEN: 0.25, ORBIT: 0.25, STORM: 0.50, GHOST: 0.25 }
+      }
     ];
 
     const DEFAULT_MAGIC_RULES = [
@@ -1371,6 +1423,30 @@
       updateTabStyles();
     }
 
+    // 旧デフォルト6フェーズ表（23.5万トリガー等）のまま保存されているかを判定して新Phase 1〜7表へ自動移行
+    function normalizePhasesList(rawPhases) {
+      if (!Array.isArray(rawPhases) || rawPhases.length === 0) {
+        return JSON.parse(JSON.stringify(DEFAULT_PHASES));
+      }
+      const isLegacySix =
+        rawPhases.length === 6 &&
+        Number(rawPhases[0]?.triggerBalance) === 235000 &&
+        Number(rawPhases[0]?.isolateAmount) === 85000 &&
+        Number(rawPhases[5]?.triggerBalance) === 1000000;
+      if (isLegacySix) {
+        return JSON.parse(JSON.stringify(DEFAULT_PHASES));
+      }
+      return rawPhases.map((p, idx) => {
+        const def = DEFAULT_PHASES[idx] || DEFAULT_PHASES[DEFAULT_PHASES.length - 1];
+        return {
+          ...def,
+          ...p,
+          startBalance: Number(p.startBalance ?? def.startBalance),
+          lots: (p.lots && typeof p.lots === 'object') ? { ...def.lots, ...p.lots } : { ...def.lots }
+        };
+      });
+    }
+
     function hydrateAppState(raw) {
       if (!raw || typeof raw !== 'object') return;
       const s = raw.settings || {};
@@ -1385,7 +1461,7 @@
           initialCapital: Number(s.initialCapital) || 100000,
           themeBg: s.themeBg || raw.themeBg || '#fdfbf7',
           magicRulesText: typeof s.magicRulesText === 'string' ? s.magicRulesText : DEFAULT_MAGIC_RULES,
-          phases: (Array.isArray(s.phases) && s.phases.length > 0) ? s.phases : JSON.parse(JSON.stringify(DEFAULT_PHASES)),
+          phases: normalizePhasesList(s.phases),
           cockpit: {
             floatingAlertMode: ck.floatingAlertMode === 'yen' ? 'yen' : 'pct',
             warnFloatingPct: Number(ck.warnFloatingPct ?? -5),
@@ -1667,8 +1743,8 @@
       const allDone = pIdx === -1;
       if (allDone) pIdx = phases.length - 1;
       const curPhase = phases[pIdx];
-      const prevRestart = pIdx > 0 ? Number(phases[pIdx - 1].restartBalance || initCap) : initCap;
-      const targetBal = Number(curPhase.triggerBalance || 250000);
+      const prevRestart = Number(curPhase.startBalance || (pIdx > 0 ? phases[pIdx - 1].restartBalance : initCap) || initCap);
+      const targetBal = Number(curPhase.triggerBalance || 200000);
       const rem = Math.max(0, targetBal - balance);
       const phasePct = allDone ? 100 : Math.min(100, Math.max(0, ((balance - prevRestart) / Math.max(1, targetBal - prevRestart)) * 100));
 
@@ -1813,23 +1889,156 @@
     }
 
     // =========================================================================
-    // 5. カレンダー描画・フィルター（EA別＆BUY/SELL別）・当月決済結果一覧
+    // 9. タブ3: 100万円ロードマップ ＆ 資金移動（Phase 1〜7・5EA基準ロット連動）
+    // =========================================================================
+    const PHASE_EA_KEYS = ['PHANTOM', 'RAVEN', 'ORBIT', 'STORM', 'GHOST'];
+
+    function calcPhaseTotalLot(lotsObj) {
+      if (!lotsObj) return 0;
+      return PHASE_EA_KEYS.reduce((s, k) => s + (Number(lotsObj[k]) || 0), 0);
+    }
+
+    function renderRoadmapTab() {
+      const st = computeCockpitState();
+      document.getElementById('rm-balance').textContent = formatYen(st.balance, false);
+      document.getElementById('rm-wallet').textContent = formatYen(st.walletCum, false);
+      document.getElementById('rm-withdraw').textContent = formatYen(st.withdrawCum, false);
+      const recPct = st.initCap > 0 ? ((st.walletCum + st.withdrawCum) / st.initCap) * 100 : 0;
+      document.getElementById('rm-recovery').textContent = `${recPct.toFixed(1)}%`;
+
+      const phases = normalizePhasesList(appState.settings.phases);
+      appState.settings.phases = phases;
+      let activeIdx = phases.findIndex(p => st.walletCum < Number(p.targetWalletCum || 0) - 500);
+      const displayIdx = activeIdx === -1 ? phases.length - 1 : activeIdx;
+      const curPhase = phases[displayIdx];
+
+      // 現在フェーズの5EA基準ロット設定カードを描画
+      if (curPhase) {
+        const curLots = curPhase.lots || {};
+        const curTotalLot = calcPhaseTotalLot(curLots);
+        document.getElementById('rm-cur-lot-title').textContent = `🤖 現在の基準ロット設定（${curPhase.name}）`;
+        document.getElementById('rm-cur-lot-sub').textContent =
+          `目標レンジ ${formatManYen(curPhase.startBalance)} 〜 ${formatManYen(curPhase.triggerBalance)}（到達で ${formatManYen(curPhase.isolateAmount)} 隔離 → ${formatManYen(curPhase.restartBalance)} 再開）`;
+        document.getElementById('rm-cur-lot-total').textContent = `合計 ${curTotalLot.toFixed(2)} Lot`;
+
+        document.getElementById('rm-cur-lot-grid').innerHTML = PHASE_EA_KEYS.map(eaKey => {
+          const val = Number(curLots[eaKey] || 0);
+          return `
+            <div class="t-sub border rounded-xl p-2.5 text-center space-y-0.5">
+              <span class="block text-[10px] font-extrabold t-subtxt">${eaKey}</span>
+              <span class="block text-base font-mono font-extrabold t-profit">${val.toFixed(2)}</span>
+              <span class="block text-[9px] font-bold t-muted">Lot</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('rm-phase-tbody').innerHTML = phases.map((p, i) => {
+        const done = activeIdx === -1 || i < activeIdx;
+        const current = i === activeIdx;
+        const lots = p.lots || {};
+        const totalLot = calcPhaseTotalLot(lots);
+        const badge = done
+          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--profit-bg); color: var(--profit-color);">✅ 達成</span>'
+          : current
+          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--amber-bg); color: var(--amber-color);">🔥 挑戦中</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold t-sub t-muted">待機</span>';
+
+        const lotInputsHtml = PHASE_EA_KEYS.map(eaKey => {
+          const shortLbl = eaKey === 'PHANTOM' ? 'PH' : eaKey === 'RAVEN' ? 'RV' : eaKey === 'ORBIT' ? 'OB' : eaKey === 'STORM' ? 'ST' : 'GH';
+          const v = Number(lots[eaKey] || 0);
+          return `
+            <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg t-card border text-[10px]" title="${eaKey} 基準ロット">
+              <span class="font-extrabold t-subtxt">${shortLbl}</span>
+              <input type="number" step="0.01" min="0" value="${v.toFixed(2)}" onchange="updatePhaseEaLot(${i}, '${eaKey}', this.value)" class="w-11 bg-transparent text-right font-mono font-extrabold t-text outline-none">
+            </label>
+          `;
+        }).join('');
+
+        return `
+          <tr class="${current ? 't-sub font-bold' : ''}">
+            <td class="py-2.5 px-3 font-extrabold t-text whitespace-nowrap">${escapeHtml(p.name)}</td>
+            <td class="py-2.5 px-2 text-right font-mono whitespace-nowrap">${formatManYen(p.startBalance)}〜${formatManYen(p.triggerBalance)}</td>
+            <td class="py-2.5 px-2 text-right font-mono t-amber whitespace-nowrap">${formatManYen(p.isolateAmount)}</td>
+            <td class="py-2.5 px-2 text-right font-mono whitespace-nowrap">${formatManYen(p.restartBalance)}</td>
+            <td class="py-2.5 px-2 text-right font-mono font-bold whitespace-nowrap">${formatManYen(p.targetWalletCum)}</td>
+            <td class="py-2 px-2">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color);">計${totalLot.toFixed(2)}</span>
+                ${lotInputsHtml}
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const tfs = [...(appState.transfers || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      document.getElementById('rm-transfer-count').textContent = `${tfs.length}件`;
+      const tfWrap = document.getElementById('rm-transfer-list');
+      if (tfs.length === 0) {
+        tfWrap.innerHTML = `<p class="text-xs t-muted text-center py-6">資金移動の記録はまだありません</p>`;
+      } else {
+        tfWrap.innerHTML = tfs.map(tr => {
+          const lbl = tr.type === 'deposit' ? '➕ 追加入金' : tr.type === 'withdrawal' ? '🏦 外部出金' : '🛡️ ウォレット隔離';
+          return `
+            <div onclick="openRecordModal('transfer', '${escapeHtml(tr.id)}')" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-bold t-subtxt">${escapeHtml(tr.date)}</span>
+                  <span class="font-extrabold t-amber">${lbl}</span>
+                </div>
+                ${tr.memo ? `<p class="text-[11px] t-muted truncate mt-0.5">${escapeHtml(tr.memo)}</p>` : ''}
+              </div>
+              <span class="text-sm font-extrabold t-text shrink-0">${formatYen(tr.amount, false)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function updatePhaseEaLot(idx, eaKey, rawVal) {
+      if (!appState.settings.phases[idx]) return;
+      if (!appState.settings.phases[idx].lots) appState.settings.phases[idx].lots = {};
+      const num = Math.max(0, Math.round((Number(rawVal) || 0) * 100) / 100);
+      appState.settings.phases[idx].lots[eaKey] = num;
+      const tot = calcPhaseTotalLot(appState.settings.phases[idx].lots);
+      appState.settings.phases[idx].recLot = `計${tot.toFixed(2)}Lot`;
+      saveState(true);
+      renderRoadmapTab();
+      showToast(`${appState.settings.phases[idx].name} の ${eaKey} ロットを ${num.toFixed(2)} に更新しました`, 'success');
+    }
+
+    function resetDefaultPhases() {
+      appState.settings.phases = JSON.parse(JSON.stringify(DEFAULT_PHASES));
+      saveState(true);
+      renderRoadmapTab();
+      renderCockpit();
+      showToast('Phase 1〜7 隔離＆5EA基準ロット標準表を適用しました', 'success');
+    }
+
+    // =========================================================================
+    // 5. カレンダー描画 ＆ フィルター（月間・週別サマリー・BUY/SELL一覧）
     // =========================================================================
     function getAllEaTags() {
       const set = new Set();
-      // マジックナンバー自動変換ルールに登録されているEA名を収集
-      const lines = String((appState.settings && appState.settings.magicRulesText) || DEFAULT_MAGIC_RULES).split('\n');
-      lines.forEach(ln => {
-        const kv = ln.split('=');
-        if (kv.length === 2 && kv[1].trim()) set.add(kv[1].trim());
-      });
-      // トレード履歴に付与されているEAタグを収集
       (appState.trades || []).forEach(t => {
         (t.tags || []).forEach(tg => {
           const s = String(tg || '').trim();
           if (s) set.add(s);
         });
       });
+      String((appState.settings && appState.settings.magicRulesText) || DEFAULT_MAGIC_RULES)
+        .split('\n')
+        .forEach(ln => {
+          const kv = ln.split('=');
+          if (kv.length === 2 && kv[1].trim()) set.add(kv[1].trim());
+        });
+      if (appState.mt5Live && Array.isArray(appState.mt5Live.eaPositions)) {
+        appState.mt5Live.eaPositions.forEach(p => {
+          if (p && p.ea && String(p.ea).trim()) set.add(String(p.ea).trim());
+        });
+      }
       return Array.from(set).sort((a, b) => a.localeCompare(b, 'ja'));
     }
 
@@ -3039,83 +3248,6 @@
           }
         }
       });
-    }
-
-    // =========================================================================
-    // 9. タブ3: 100万円ロードマップ ＆ 資金移動
-    // =========================================================================
-    function renderRoadmapTab() {
-      const st = computeCockpitState();
-      document.getElementById('rm-balance').textContent = formatYen(st.balance, false);
-      document.getElementById('rm-wallet').textContent = formatYen(st.walletCum, false);
-      document.getElementById('rm-withdraw').textContent = formatYen(st.withdrawCum, false);
-      const recPct = st.initCap > 0 ? ((st.walletCum + st.withdrawCum) / st.initCap) * 100 : 0;
-      document.getElementById('rm-recovery').textContent = `${recPct.toFixed(1)}%`;
-
-      const phases = appState.settings.phases || DEFAULT_PHASES;
-      let activeIdx = phases.findIndex(p => st.walletCum < Number(p.targetWalletCum || 0) - 500);
-
-      document.getElementById('rm-phase-tbody').innerHTML = phases.map((p, i) => {
-        const done = activeIdx === -1 || i < activeIdx;
-        const current = i === activeIdx;
-        const badge = done
-          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--profit-bg); color: var(--profit-color);">✅ 達成</span>'
-          : current
-          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background-color: var(--amber-bg); color: var(--amber-color);">🔥 挑戦中</span>'
-          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold t-sub t-muted">待機</span>';
-
-        return `
-          <tr class="${current ? 't-sub font-bold' : ''}">
-            <td class="py-2.5 px-3 font-extrabold t-text">${escapeHtml(p.name)}</td>
-            <td class="py-2.5 px-2 text-right font-mono">${formatYen(p.triggerBalance, false)}</td>
-            <td class="py-2.5 px-2 text-right font-mono t-amber">${formatYen(p.isolateAmount, false)}</td>
-            <td class="py-2.5 px-2 text-right font-mono">${formatYen(p.restartBalance, false)}</td>
-            <td class="py-2.5 px-2 text-right font-mono font-bold">${formatYen(p.targetWalletCum, false)}</td>
-            <td class="py-2.5 px-2">
-              <input type="text" value="${escapeHtml(p.recLot || '')}" onchange="updatePhaseLot(${i}, this.value)" class="w-28 t-input border rounded-lg px-2 py-1 text-[11px] font-bold outline-none">
-            </td>
-            <td class="py-2.5 px-3 text-center">${badge}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const tfs = [...(appState.transfers || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      document.getElementById('rm-transfer-count').textContent = `${tfs.length}件`;
-      const tfWrap = document.getElementById('rm-transfer-list');
-      if (tfs.length === 0) {
-        tfWrap.innerHTML = `<p class="text-xs t-muted text-center py-6">資金移動の記録はまだありません</p>`;
-      } else {
-        tfWrap.innerHTML = tfs.map(tr => {
-          const lbl = tr.type === 'deposit' ? '➕ 追加入金' : tr.type === 'withdrawal' ? '🏦 外部出金' : '🛡️ ウォレット隔離';
-          return `
-            <div onclick="openRecordModal('transfer', '${escapeHtml(tr.id)}')" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-mono font-bold t-subtxt">${escapeHtml(tr.date)}</span>
-                  <span class="font-extrabold t-amber">${lbl}</span>
-                </div>
-                ${tr.memo ? `<p class="text-[11px] t-muted truncate mt-0.5">${escapeHtml(tr.memo)}</p>` : ''}
-              </div>
-              <span class="text-sm font-extrabold t-text shrink-0">${formatYen(tr.amount, false)}</span>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function updatePhaseLot(idx, val) {
-      if (!appState.settings.phases[idx]) return;
-      appState.settings.phases[idx].recLot = val;
-      saveState(true);
-      showToast('目安Lotを更新しました', 'success');
-    }
-
-    function resetDefaultPhases() {
-      appState.settings.phases = JSON.parse(JSON.stringify(DEFAULT_PHASES));
-      saveState(true);
-      renderRoadmapTab();
-      renderCockpit();
-      showToast('フェーズ表を初期値に戻しました');
     }
 
     // =========================================================================
