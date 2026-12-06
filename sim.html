@@ -33,7 +33,6 @@
           ctx.closePath();
         }
 
-        // クオンツ風ディープインディゴ〜シアングラデーション背景
         const bg = ctx.createLinearGradient(0, 0, size, size);
         bg.addColorStop(0, '#0f172a');
         bg.addColorStop(0.55, '#1e3a8a');
@@ -41,14 +40,12 @@
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, size, size);
 
-        // 光彩ハイライト
         const glow = ctx.createRadialGradient(54, 42, 8, 90, 74, 128);
         glow.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
         glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, size, size);
 
-        // 確率ファンチャート風の3本曲線
         ctx.lineCap = 'round';
         ctx.lineWidth = 4;
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
@@ -70,13 +67,11 @@
         ctx.quadraticCurveTo(88, 82, 150, 56);
         ctx.stroke();
 
-        // サイコロ絵文字
         ctx.font = '800 42px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('🎲', 64, 58);
 
-        // 下部ラベル「FX SIM」
         drawRoundRect(34, 136, 112, 28, 10);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
         ctx.fill();
@@ -260,7 +255,7 @@
               <span class="text-[11px] font-black text-sky-200">🤖 5EA 個別ロット調整 ＆ 勝率パネル（MT5配分シミュレーション）</span>
               <span id="ea-total-lot-badge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-sky-400/40 text-[10px] font-mono font-black text-sky-300">合計ロット: -</span>
             </div>
-            <p class="text-[10px] text-slate-400 mt-0.5">EAごとに稼働ON/OFF・ロット倍率（0.20x〜2.50x）を個別調整して、均等時(1.0x)との予測差を比較できます</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">選択中フェーズの基準ロットをベースに、各EAの稼働ON/OFF・倍率（0.20x〜2.50x）を個別調整して比較できます</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" onclick="applyEaAutoLot('winrate')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-black text-emerald-200 hover:bg-emerald-500/30 active:scale-95 transition-all" title="各EAの勝率に応じて高勝率EAを増量・低勝率EAを抑制します">
@@ -297,13 +292,14 @@
         </div>
       </div>
 
-      <!-- 🚀 スタート口座残高・フェーズ移動バー（Phase 1〜6 ＆ 現在残高） -->
+      <!-- 🚀 スタート口座残高・フェーズ移動バー（Phase 1〜7 ＆ 現在残高・ロット基準自動連動） -->
       <div class="p-3 rounded-xl bg-slate-950/65 border border-slate-800 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <span class="text-[11px] font-black text-amber-200">🚀 スタート地点をフェーズ別に移動（開始口座残高 ＆ 初期隔離累計を自動セット）</span>
+          <span class="text-[11px] font-black text-amber-200">🚀 スタート地点をフェーズ別に移動（開始残高・隔離累計・5EA基準ロットを自動切替）</span>
           <span id="phase-start-status" class="text-[10px] font-mono font-bold text-sky-300">現在残高からスタート</span>
         </div>
         <div id="phase-start-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div id="phase-lot-spec-bar" class="text-[10px] font-mono text-slate-300 bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5"></div>
       </div>
 
       <!-- 基本条件 4カラム -->
@@ -311,47 +307,6 @@
         <div>
           <label class="block text-[10px] font-bold text-slate-400 mb-1">開始口座残高 (円)</label>
           <input type="number" id="sim-start-bal" step="10000" value="150000" oninput="onManualStartBalInput()" class="w-full q-input rounded-xl px-2.5 py-2 text-xs sm:text-sm font-black font-mono">
-        </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="applyEaAutoLot('winrate')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-black text-emerald-200 hover:bg-emerald-500/30 active:scale-95 transition-all" title="各EAの勝率に応じて高勝率EAを増量・低勝率EAを抑制します">
-              🎯 勝率ベース自動調整
-            </button>
-            <button type="button" onclick="applyEaAutoLot('score')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-[10px] font-black text-amber-200 hover:bg-amber-500/30 active:scale-95 transition-all" title="勝率とプロフィットファクター(PF)の両面から配分を最適化します">
-              ⚡ 勝率×PF最適化
-            </button>
-            <button type="button" onclick="resetAllEaLots()" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white active:scale-95 transition-all">
-              🔄 全EA 1.0x
-            </button>
-          </div>
-        </div>
-        <div id="ea-chips-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
-      </div>
-
-      <!-- 仮想パラメータ入力欄（カスタムモード時のみ表示） -->
-      <div id="custom-params-wrap" class="hidden p-3 rounded-xl bg-slate-950/75 border border-purple-400/35 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div>
-          <label class="block text-[10px] font-bold text-purple-300 mb-1">仮想勝率 (%)</label>
-          <input type="number" id="cust-wr" min="10" max="95" step="1" value="68" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold text-emerald-300 mb-1">平均勝ち額 (円)</label>
-          <input type="number" id="cust-avg-win" min="100" step="500" value="5500" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold text-rose-300 mb-1">平均負け額 (円)</label>
-          <input type="number" id="cust-avg-loss" min="100" step="500" value="7200" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold text-sky-300 mb-1">月間トレード数 (戦)</label>
-          <input type="number" id="cust-tpm" min="2" max="300" step="2" value="28" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
-        </div>
-      </div>
-
-      <!-- 基本条件 4カラム -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div>
-          <label class="block text-[10px] font-bold text-slate-400 mb-1">開始口座残高 (円)</label>
-          <input type="number" id="sim-start-bal" step="10000" value="150000" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-2 text-xs sm:text-sm font-black font-mono">
         </div>
         <div>
           <label class="block text-[10px] font-bold text-amber-300 mb-1">目標ゴール金額 (円)</label>
@@ -401,13 +356,13 @@
         <!-- ロット倍率スライダー -->
         <div class="md:col-span-4 space-y-1.5">
           <div class="flex items-center justify-between text-[10px]">
-            <span class="font-bold text-slate-400">🎚️ 基準ロット倍率（現在実績比）</span>
+            <span class="font-bold text-slate-400">🎚️ 全体ロット倍率（選択フェーズ基準比）</span>
             <span id="lot-mult-val" class="font-black font-mono text-sky-300 text-xs">1.00x</span>
           </div>
           <input type="range" id="sim-lot-mult" min="0.4" max="2.5" step="0.05" value="1.0" oninput="onLotSliderInput(this.value)" onchange="runAllSimulations(false)" class="w-full h-2 rounded-lg cursor-pointer">
           <div class="flex justify-between text-[9px] font-mono text-slate-500">
             <span>0.4x (超守備)</span>
-            <span>1.0x (現在)</span>
+            <span>1.0x (基準)</span>
             <span>2.5x (強気)</span>
           </div>
         </div>
@@ -430,9 +385,10 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[10px]">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="font-bold text-slate-400">目標プリセット:</span>
-          <button type="button" onclick="applyGoalPreset(250000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-sky-300 hover:border-sky-400">Phase 2 (25万)</button>
-          <button type="button" onclick="applyGoalPreset(500000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-emerald-300 hover:border-emerald-400">50万円</button>
+          <button type="button" onclick="applyGoalPreset(350000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-sky-300 hover:border-sky-400">Phase 3 (35万)</button>
+          <button type="button" onclick="applyGoalPreset(700000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-emerald-300 hover:border-emerald-400">Phase 5 (70万)</button>
           <button type="button" onclick="applyGoalPreset(1000000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-amber-300 hover:border-amber-400">🏆 100万円</button>
+          <button type="button" onclick="applyGoalPreset(1500000)" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-bold text-purple-300 hover:border-purple-400">👑 150万円</button>
         </div>
         <span id="sim-exec-time" class="font-mono text-slate-500">計算時間: -</span>
       </div>
@@ -441,15 +397,15 @@
     <!-- ########## タブ1: 📈 未来予測（ファンチャート・確率分布ヒストグラム・KPI） ########## -->
     <section id="view-forecast" class="space-y-4">
 
-      <!-- 個別ロット調整時のみ表示：現状(全EA 1.0x) vs 調整後 ビフォーアフター比較カード -->
+      <!-- 個別ロット調整時のみ表示：基準(全EA 1.0x) vs 調整後 ビフォーアフター比較カード -->
       <div id="ea-compare-card" class="hidden q-card rounded-2xl p-3.5 sm:p-4 border-emerald-400/45 space-y-2.5 animate-slide-up">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs sm:text-sm font-black text-emerald-300">📊 現状（全EA 1.0x） vs 個別ロット調整後 予測比較</h3>
+            <h3 class="text-xs sm:text-sm font-black text-emerald-300">📊 基準（全EA 1.0x） vs 個別ロット調整後 予測比較</h3>
             <p id="ea-compare-summary" class="text-[10px] text-slate-300 mt-0.5">EA別のロット調整による期待リターンと破綻リスクの変化を同時計測中</p>
           </div>
           <button type="button" onclick="resetAllEaLots()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white shrink-0">
-            均等(1.0x)に戻す
+            基準(1.0x)に戻す
           </button>
         </div>
         <div id="ea-compare-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
@@ -466,7 +422,7 @@
         <div class="q-card rounded-2xl p-3 border-rose-400/35">
           <span class="block text-[10px] font-bold text-rose-300">💀 破綻（撤退割れ）確率</span>
           <p id="kpi-ruin-prob" class="text-2xl font-black font-mono text-rose-400 mt-0.5">0.0%</p>
-          <p id="kpi-ruin-sub" class="text-[10px] text-slate-400 mt-0.5 truncate">撤退ライン ¥30,000</p>
+          <p id="kpi-ruin-sub" class="text-[10px] text-slate-400 mt-0.5 truncate">強制ロスカット確率</p>
         </div>
 
         <div class="q-card rounded-2xl p-3 border-sky-400/35">
@@ -528,7 +484,7 @@
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-black text-white">⚖️ ロット倍率別「リターン vs 破綻確率」最適解スキャン</h2>
-            <p class="text-[11px] text-slate-300 mt-0.5">現在のロットを `0.4倍〜2.5倍` に変えた7つのシナリオを同時計算し、破綻の崖と最も効率の良い安全ロットを可視化します</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">選択中フェーズの基準ロットを `0.4倍〜2.5倍` に変えた7つのシナリオを同時計算し、破綻の崖と最も効率の良い安全ロットを可視化します</p>
           </div>
           <div id="kelly-badge" class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-amber-400/45 text-right shrink-0">
             <span class="block text-[9px] font-bold text-amber-300/80">ハーフケリー推奨目安</span>
@@ -590,10 +546,9 @@
         </div>
         <div id="pop-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
 
-        <!-- 最大勝ち / 最大負け / 期待値ヒント -->
         <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 text-xs text-slate-300 space-y-1.5 leading-relaxed">
           <p class="font-black text-amber-300">💡 ブートストラップ・モンテカルロ法とは？</p>
-          <p>正規分布を仮定する簡易シミュレーターと異なり、あなたの実際のトレード履歴（大きな利確や急変時の損切りなど、リアルな「歪み」を含んだデータ）から毎回ランダムに復元抽出して数千通りの未来を生成します。</p>
+          <p>正規分布を仮定する簡易シミュレーターと異なり、あなたの実際のトレード履歴（大きな利確や急変時の損切りなど、リアルな「歪み」を含んだデータ）を1.00Lotあたり損益へ正規化した上でランダムに復元抽出し、Phase 1〜7の規定ロット表に従って数千通りの未来を生成します。</p>
           <p class="text-[11px] text-slate-400">※サンプル数が30戦以上あるほど予測の信頼性が高まります。少ない時期は「⛈️ 厳しい相場（保守係数）」も併用して確認するのがおすすめです。</p>
         </div>
       </div>
@@ -648,18 +603,55 @@
   <!-- ==================== メインJavaScript（高速モンテカルロ・エンジン） ==================== -->
   <script>
     // =========================================================================
-    // 1. 定数・デフォルトフェーズ表・状態変数
+    // 1. 定数・Phase 1〜7 基準ロット＆隔離プラン定義・状態変数
     // =========================================================================
     const SHARED_CLOUD_KEY = 'fx_cloud_config_v10';
     const SHARED_CAL_KEY   = 'fx_trade_calendar_v10';
 
+    // Phase 1〜7 の資金管理 ＆ 5EA個別基準ロット定義
     const DEFAULT_PHASES = [
-      { name: 'Phase 1', triggerBalance: 235000, isolateAmount: 85000,  restartBalance: 150000, targetWalletCum: 85000  },
-      { name: 'Phase 2', triggerBalance: 250000, isolateAmount: 50000,  restartBalance: 200000, targetWalletCum: 135000 },
-      { name: 'Phase 3', triggerBalance: 350000, isolateAmount: 50000,  restartBalance: 300000, targetWalletCum: 185000 },
-      { name: 'Phase 4', triggerBalance: 500000, isolateAmount: 100000, restartBalance: 400000, targetWalletCum: 285000 },
-      { name: 'Phase 5', triggerBalance: 700000, isolateAmount: 100000, restartBalance: 600000, targetWalletCum: 385000 },
-      { name: 'Phase 6', triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000, targetWalletCum: 585000 }
+      {
+        name: 'Phase 1',
+        startBalance: 100000, triggerBalance: 200000, isolateAmount: 50000, restartBalance: 150000,
+        startWalletCum: 0, targetWalletCum: 50000,
+        lots: { PHANTOM: 0.05, RAVEN: 0.05, ORBIT: 0.05, STORM: 0.10, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 2',
+        startBalance: 150000, triggerBalance: 250000, isolateAmount: 50000, restartBalance: 200000,
+        startWalletCum: 50000, targetWalletCum: 100000,
+        lots: { PHANTOM: 0.06, RAVEN: 0.06, ORBIT: 0.06, STORM: 0.12, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 3',
+        startBalance: 200000, triggerBalance: 350000, isolateAmount: 50000, restartBalance: 300000,
+        startWalletCum: 100000, targetWalletCum: 150000,
+        lots: { PHANTOM: 0.08, RAVEN: 0.08, ORBIT: 0.08, STORM: 0.16, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 4',
+        startBalance: 300000, triggerBalance: 450000, isolateAmount: 50000, restartBalance: 400000,
+        startWalletCum: 150000, targetWalletCum: 200000,
+        lots: { PHANTOM: 0.12, RAVEN: 0.12, ORBIT: 0.12, STORM: 0.24, GHOST: 0.10 }
+      },
+      {
+        name: 'Phase 5',
+        startBalance: 400000, triggerBalance: 700000, isolateAmount: 100000, restartBalance: 600000,
+        startWalletCum: 200000, targetWalletCum: 300000,
+        lots: { PHANTOM: 0.15, RAVEN: 0.15, ORBIT: 0.15, STORM: 0.30, GHOST: 0.15 }
+      },
+      {
+        name: 'Phase 6',
+        startBalance: 600000, triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000,
+        startWalletCum: 300000, targetWalletCum: 500000,
+        lots: { PHANTOM: 0.20, RAVEN: 0.20, ORBIT: 0.20, STORM: 0.40, GHOST: 0.20 }
+      },
+      {
+        name: 'Phase 7',
+        startBalance: 800000, triggerBalance: 1000000, isolateAmount: 200000, restartBalance: 800000,
+        startWalletCum: 500000, targetWalletCum: 700000,
+        lots: { PHANTOM: 0.25, RAVEN: 0.25, ORBIT: 0.25, STORM: 0.50, GHOST: 0.25 }
+      }
     ];
 
     let cloudConfig = { gasUrl: '', secretKey: '' };
@@ -667,15 +659,16 @@
     let isSyncing = false;
 
     let uiState = {
-      tab: 'forecast',       // 'forecast' | 'lotopt' | 'stress'
-      dataMode: 'demo',      // 'real' | 'demo' | 'custom'
-      sizingMode: 'roadmap', // 'roadmap' | 'fixed' | 'compound'
-      startPhaseKey: 'live', // 'live' | 'phase_0'..'phase_5' | 'custom'
+      tab: 'forecast',         // 'forecast' | 'lotopt' | 'stress'
+      dataMode: 'demo',        // 'real' | 'demo' | 'custom'
+      sizingMode: 'roadmap',   // 'roadmap' | 'fixed' | 'compound'
+      startPhaseKey: 'live',   // 'live' | 'phase_0'..'phase_6' | 'custom'
+      activePhaseIdx: 1,       // 現在基準にしているフェーズ番号 (0〜6)
       overrideWalletCum: null, // フェーズ別スタート時にそのフェーズ時点の隔離累計を適用
       selectedEas: new Set(),
       allAvailableEas: [],
-      eaLotMults: {},        // { [eaName]: number (0.2〜2.5) }
-      eaStatsMap: {}         // { [eaName]: { n, wins, losses, wr, pf, pnl, avgLot } }
+      eaLotMults: {},          // { [eaName]: number (0.2〜2.5) 選択フェーズ基準ロットに対する調整倍率 }
+      eaStatsMap: {}           // { [eaName]: { n, wins, losses, wr, pf, pnl, avgLot } }
     };
 
     let debounceTimer = null;
@@ -683,7 +676,7 @@
     const charts = { fan: null, hist: null, lotopt: null };
 
     // =========================================================================
-    // 2. 汎用ユーティリティ
+    // 2. 汎用ユーティリティ ＆ Phase 1〜7 基準ロット解決ヘルパー
     // =========================================================================
     function formatYen(n, withSign = false) {
       const v = Math.round(Number(n) || 0);
@@ -730,11 +723,59 @@
       }, 2800);
     }
 
+    // EA名（Ghost / Orbit USDJPY 等）を5EA基準ロットキーへ対応付け
+    function matchEaCanonicalKey(eaName) {
+      const s = String(eaName || '').toUpperCase();
+      if (s.includes('PHANTOM')) return 'PHANTOM';
+      if (s.includes('RAVEN'))   return 'RAVEN';
+      if (s.includes('ORBIT'))   return 'ORBIT';
+      if (s.includes('STORM'))   return 'STORM';
+      if (s.includes('GHOST'))   return 'GHOST';
+      return 'OTHER';
+    }
+
+    function getPhaseTotalLot(phaseObj) {
+      const l = (phaseObj && phaseObj.lots) ? phaseObj.lots : {};
+      return (Number(l.PHANTOM || 0) + Number(l.RAVEN || 0) + Number(l.ORBIT || 0) + Number(l.STORM || 0) + Number(l.GHOST || 0));
+    }
+
+    // 指定フェーズにおけるEAの基準ロットを取得（未登録EAはPhase 1比のスケールで換算）
+    function getPhaseBaseLotForEa(phaseIdx, eaName) {
+      const pIdx = Math.max(0, Math.min(DEFAULT_PHASES.length - 1, Number(phaseIdx) || 0));
+      const p = DEFAULT_PHASES[pIdx];
+      const key = matchEaCanonicalKey(eaName);
+      if (p.lots && p.lots[key] !== undefined) {
+        return Number(p.lots[key]);
+      }
+      const st = uiState.eaStatsMap[eaName];
+      const baseRef = (st && st.avgLot > 0) ? st.avgLot : 0.05;
+      const ratio = getPhaseTotalLot(p) / Math.max(0.01, getPhaseTotalLot(DEFAULT_PHASES[0]));
+      return Math.max(0.01, Math.round(baseRef * ratio * 100) / 100);
+    }
+
+    // 残高・隔離累計から現在該当するフェーズ番号（0〜6）を自動判定
+    function detectPhaseIndexFromAccount(balance, walletCum) {
+      for (let i = DEFAULT_PHASES.length - 1; i >= 0; i--) {
+        if (walletCum >= DEFAULT_PHASES[i].startWalletCum - 500) {
+          return i;
+        }
+      }
+      for (let i = DEFAULT_PHASES.length - 1; i >= 0; i--) {
+        if (balance >= DEFAULT_PHASES[i].startBalance) {
+          return i;
+        }
+      }
+      return 0;
+    }
+
+    function getActivePhaseIdx() {
+      return Math.max(0, Math.min(DEFAULT_PHASES.length - 1, Number(uiState.activePhaseIdx) || 0));
+    }
+
     // =========================================================================
     // 3. デモデータ生成 ＆ ローカル/GASデータ読込
     // =========================================================================
     function buildDemoDataset() {
-      // リアルな5EA混在の45戦サンプル（利小勝率高め＋たまに大きめ損切りがある現実的分布）
       const lotMap = { 'Ghost': 0.10, 'Storm': 0.12, 'Raven': 0.06, 'Phantom': 0.06, 'Orbit USDJPY': 0.06 };
       const pattern = [
         { ea: 'Ghost', amt: 5800 }, { ea: 'Storm', amt: 7400 }, { ea: 'Orbit USDJPY', amt: 3100 },
@@ -761,7 +802,7 @@
       });
       return {
         trades,
-        transfers: [{ date: '2026-11-15', type: 'wallet', amount: 85000 }],
+        transfers: [{ date: '2026-11-15', type: 'wallet', amount: 50000 }],
         mt5Live: { balance: 156000 },
         settings: { initialCapital: 100000, phases: DEFAULT_PHASES }
       };
@@ -889,51 +930,50 @@
     }
 
     function syncStartBalanceFromDataset(dataset) {
-      const { balance } = computeCurrentBalanceAndWallet(dataset);
+      const { balance, walletCum } = computeCurrentBalanceAndWallet(dataset);
       uiState.startPhaseKey = 'live';
       uiState.overrideWalletCum = null;
+      uiState.activePhaseIdx = detectPhaseIndexFromAccount(balance, walletCum);
       const inp = document.getElementById('sim-start-bal');
       if (inp && balance > 0) inp.value = balance;
       renderPhaseStartButtons(dataset);
     }
 
     function getDatasetPhasesAndInitCap(dataset) {
-      const phases = (dataset && dataset.settings && Array.isArray(dataset.settings.phases) && dataset.settings.phases.length > 0)
-        ? dataset.settings.phases
-        : DEFAULT_PHASES;
       const initCap = Number((dataset && dataset.settings && dataset.settings.initialCapital) || 100000);
-      return { phases, initCap };
+      return { phases: DEFAULT_PHASES, initCap };
     }
 
-    // 各フェーズ（現在残高 / Phase 1〜Phase 6）のスタート切替ボタンを描画
+    // 各フェーズ（現在残高 / Phase 1〜Phase 7）のスタート切替ボタン＆基準ロット仕様バーを描画
     function renderPhaseStartButtons(datasetArg = null) {
       const wrap = document.getElementById('phase-start-buttons');
       const statusEl = document.getElementById('phase-start-status');
+      const specBar = document.getElementById('phase-lot-spec-bar');
       if (!wrap) return;
 
       const dataset = datasetArg || getActiveDataset().data;
       const { balance: liveBal, walletCum: liveWallet } = computeCurrentBalanceAndWallet(dataset);
-      const { phases, initCap } = getDatasetPhasesAndInitCap(dataset);
+      const { phases } = getDatasetPhasesAndInitCap(dataset);
+      const livePhaseIdx = detectPhaseIndexFromAccount(liveBal, liveWallet);
+      const livePhaseTotalLot = getPhaseTotalLot(phases[livePhaseIdx]);
 
       const items = [
         {
           key: 'live',
           label: `☁️ 現在残高`,
-          sub: formatMan(liveBal),
+          sub: `${formatMan(liveBal)} (${livePhaseTotalLot.toFixed(2)}Lot)`,
           bal: liveBal,
-          wallet: liveWallet
+          wallet: liveWallet,
+          pIdx: livePhaseIdx
         },
-        ...phases.map((p, idx) => {
-          const startBal = idx === 0 ? initCap : Number(phases[idx - 1].restartBalance || initCap);
-          const startWallet = idx === 0 ? 0 : Number(phases[idx - 1].targetWalletCum || 0);
-          return {
-            key: `phase_${idx}`,
-            label: p.name || `Phase ${idx + 1}`,
-            sub: formatMan(startBal),
-            bal: startBal,
-            wallet: startWallet
-          };
-        })
+        ...phases.map((p, idx) => ({
+          key: `phase_${idx}`,
+          label: p.name,
+          sub: `${formatMan(p.startBalance)} (${getPhaseTotalLot(p).toFixed(2)}Lot)`,
+          bal: p.startBalance,
+          wallet: p.startWalletCum,
+          pIdx: idx
+        }))
       ];
 
       wrap.innerHTML = items.map(it => {
@@ -949,42 +989,59 @@
         `;
       }).join('');
 
+      const curPIdx = getActivePhaseIdx();
+      const curPhase = phases[curPIdx];
+
       if (statusEl) {
         const curStartBal = Math.max(0, Number(document.getElementById('sim-start-bal')?.value || liveBal));
         const curWallet = uiState.overrideWalletCum !== null ? uiState.overrideWalletCum : (uiState.dataMode === 'custom' ? 0 : liveWallet);
         const picked = items.find(it => it.key === uiState.startPhaseKey);
-        const label = picked ? picked.label : '✏️ カスタム残高';
+        const label = picked ? picked.label : `✏️ カスタム (${curPhase.name}ロット基準)`;
         statusEl.textContent = `${label}：口座 ${formatYen(curStartBal)} ＋ 隔離済 ${formatYen(curWallet)}`;
+      }
+
+      if (specBar && curPhase) {
+        const l = curPhase.lots;
+        const tot = getPhaseTotalLot(curPhase).toFixed(2);
+        specBar.innerHTML = `
+          <span><strong class="text-amber-300">${escapeHtml(curPhase.name)} 基準ロット (計${tot}Lot)</strong>：PHANTOM ${l.PHANTOM} / RAVEN ${l.RAVEN} / ORBIT ${l.ORBIT} / STORM ${l.STORM} / GHOST ${l.GHOST}</span>
+          <span class="text-sky-300">隔離条件：${formatMan(curPhase.triggerBalance)}到達 → ${formatMan(curPhase.isolateAmount)}隔離</span>
+        `;
       }
     }
 
     function selectStartPhase(key) {
       const { data } = getActiveDataset();
       const { balance: liveBal, walletCum: liveWallet } = computeCurrentBalanceAndWallet(data);
-      const { phases, initCap } = getDatasetPhasesAndInitCap(data);
+      const { phases } = getDatasetPhasesAndInitCap(data);
 
       let targetBal = liveBal;
-      let targetWallet = liveWallet;
-      let toastTitle = `現在残高（${formatYen(liveBal)}）`;
+      let targetPhaseIdx = detectPhaseIndexFromAccount(liveBal, liveWallet);
+      let toastTitle = `現在残高（${formatYen(liveBal)} / ${phases[targetPhaseIdx].name}ロット基準）`;
 
       if (key === 'live') {
         uiState.startPhaseKey = 'live';
         uiState.overrideWalletCum = null;
+        uiState.activePhaseIdx = targetPhaseIdx;
       } else if (key.startsWith('phase_')) {
         const idx = parseInt(key.slice(6), 10);
         if (!isNaN(idx) && phases[idx]) {
+          const p = phases[idx];
           uiState.startPhaseKey = key;
-          targetBal = idx === 0 ? initCap : Number(phases[idx - 1].restartBalance || initCap);
-          targetWallet = idx === 0 ? 0 : Number(phases[idx - 1].targetWalletCum || 0);
-          uiState.overrideWalletCum = targetWallet;
-          toastTitle = `${phases[idx].name} スタート（口座 ${formatMan(targetBal)} ＋ 隔離済 ${formatMan(targetWallet)}）`;
+          uiState.activePhaseIdx = idx;
+          targetBal = p.startBalance;
+          uiState.overrideWalletCum = p.startWalletCum;
+          targetPhaseIdx = idx;
+          toastTitle = `${p.name}（残高 ${formatMan(targetBal)} / 基準計 ${getPhaseTotalLot(p).toFixed(2)}Lot）`;
         }
       }
+
+      // フェーズ移動時は各EAの調整倍率をそのフェーズの基準ロット（1.00x）へ自動リセット
+      uiState.allAvailableEas.forEach(ea => { uiState.eaLotMults[ea] = 1.0; });
 
       const startInp = document.getElementById('sim-start-bal');
       if (startInp) startInp.value = Math.round(targetBal);
 
-      // 撤退ラインが新しい開始残高以上になっていたら安全に調整（0円＝EA任せの場合は0円を維持）
       const ruinInp = document.getElementById('sim-ruin-bal');
       if (ruinInp) {
         const curRuin = Number(ruinInp.value || 0);
@@ -993,7 +1050,6 @@
         }
       }
 
-      // 目標ゴール金額が開始総資産以下になっていたら自動で次の目標へ引き上げ
       const goalInp = document.getElementById('sim-goal-bal');
       if (goalInp) {
         const curGoal = Number(goalInp.value || 1000000);
@@ -1005,13 +1061,21 @@
       }
 
       renderPhaseStartButtons(data);
+      renderEaSelectorChips();
       runAllSimulations(false);
-      showToast(`${toastTitle} に移動しました`, 'success');
+      showToast(`${toastTitle} を基準ロットごと反映しました！`, 'success');
     }
 
     function onManualStartBalInput() {
+      const val = Math.max(10000, Number(document.getElementById('sim-start-bal')?.value || 100000));
       uiState.startPhaseKey = 'custom';
+      let matchedIdx = 0;
+      for (let i = DEFAULT_PHASES.length - 1; i >= 0; i--) {
+        if (val >= DEFAULT_PHASES[i].startBalance) { matchedIdx = i; break; }
+      }
+      uiState.activePhaseIdx = matchedIdx;
       renderPhaseStartButtons();
+      renderEaSelectorChips();
       debouncedRun();
     }
 
@@ -1045,7 +1109,6 @@
       });
 
       uiState.eaStatsMap = statsMap;
-      // 勝率の高い順に並べて見やすく表示
       uiState.allAvailableEas = Object.keys(statsMap).sort((a, b) => statsMap[b].wr - statsMap[a].wr);
 
       if (resetSelection || uiState.selectedEas.size === 0) {
@@ -1077,45 +1140,41 @@
     function updateEaTotalLotBadge() {
       const badge = document.getElementById('ea-total-lot-badge');
       if (!badge) return;
+      const pIdx = getActivePhaseIdx();
+      const phaseName = DEFAULT_PHASES[pIdx].name;
       let baseSum = 0;
       let adjSum = 0;
       let activeCnt = 0;
       uiState.allAvailableEas.forEach(ea => {
-        const st = uiState.eaStatsMap[ea] || { avgLot: 0 };
-        const baseLot = st.avgLot > 0 ? st.avgLot : 0;
+        const baseLot = getPhaseBaseLotForEa(pIdx, ea);
         baseSum += baseLot;
         if (uiState.selectedEas.has(ea)) {
           activeCnt++;
           adjSum += baseLot * Number(uiState.eaLotMults[ea] ?? 1.0);
         }
       });
-      if (baseSum > 0) {
-        badge.textContent = `稼働 ${activeCnt}/${uiState.allAvailableEas.length}EA｜合計 ${baseSum.toFixed(2)} ➔ ${adjSum.toFixed(2)} Lot`;
-      } else {
-        const avgMult = activeCnt > 0
-          ? uiState.allAvailableEas.filter(ea => uiState.selectedEas.has(ea)).reduce((s, ea) => s + Number(uiState.eaLotMults[ea] ?? 1.0), 0) / activeCnt
-          : 0;
-        badge.textContent = `稼働 ${activeCnt}/${uiState.allAvailableEas.length}EA｜平均倍率 ${avgMult.toFixed(2)}x`;
-      }
+      badge.textContent = `${phaseName}基準 ${baseSum.toFixed(2)} ➔ 適用 ${adjSum.toFixed(2)} Lot (${activeCnt}/${uiState.allAvailableEas.length}EA)`;
     }
 
     function renderEaSelectorChips() {
       const wrap = document.getElementById('ea-chips-container');
       if (!wrap) return;
+      const pIdx = getActivePhaseIdx();
+      const phaseName = DEFAULT_PHASES[pIdx].name;
 
       wrap.innerHTML = uiState.allAvailableEas.map((ea, idx) => {
         const active = uiState.selectedEas.has(ea);
         const st = uiState.eaStatsMap[ea] || { n: 0, wins: 0, losses: 0, wr: 0, pf: 0, pnl: 0, avgLot: 0 };
+        const baseLot = getPhaseBaseLotForEa(pIdx, ea);
         const mult = Number(uiState.eaLotMults[ea] ?? 1.0);
+        const effLot = baseLot * mult;
         const wrCls = st.wr >= 70
           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'
           : st.wr >= 55
           ? 'bg-sky-500/20 text-sky-300 border-sky-400/45'
           : 'bg-rose-500/20 text-rose-300 border-rose-400/45';
         const multCls = mult > 1.01 ? 'text-emerald-300' : mult < 0.99 ? 'text-amber-300' : 'text-sky-300';
-        const lotHint = st.avgLot > 0
-          ? `実績 ${st.avgLot.toFixed(2)} ➔ ${(st.avgLot * mult).toFixed(2)}Lot`
-          : `実績比 ${mult.toFixed(2)}倍`;
+        const lotHint = `${phaseName}基準 ${baseLot.toFixed(2)} ➔ ${effLot.toFixed(2)}Lot`;
 
         return `
           <div class="p-2.5 rounded-xl border transition-all space-y-2 ${
@@ -1200,41 +1259,35 @@
       const mult = Math.max(0.2, Math.min(2.5, Number(rawVal) || 1.0));
       uiState.eaLotMults[ea] = mult;
 
-      // スライダー操作中はDOM全体を再描画せず数値ラベルのみ即時更新（操作感維持）
       const lbl = document.getElementById(`ea-mult-lbl-${idx}`);
       if (lbl) {
         lbl.textContent = `${mult.toFixed(2)}x`;
         lbl.className = `font-mono font-black shrink-0 ${mult > 1.01 ? 'text-emerald-300' : mult < 0.99 ? 'text-amber-300' : 'text-sky-300'}`;
       }
-      const st = uiState.eaStatsMap[ea] || { avgLot: 0 };
+      const pIdx = getActivePhaseIdx();
+      const baseLot = getPhaseBaseLotForEa(pIdx, ea);
       const est = document.getElementById(`ea-lot-est-${idx}`);
       if (est) {
-        est.textContent = st.avgLot > 0
-          ? `実績 ${st.avgLot.toFixed(2)} ➔ ${(st.avgLot * mult).toFixed(2)}Lot`
-          : `実績比 ${mult.toFixed(2)}倍`;
+        est.textContent = `${DEFAULT_PHASES[pIdx].name}基準 ${baseLot.toFixed(2)} ➔ ${(baseLot * mult).toFixed(2)}Lot`;
       }
       updateEaTotalLotBadge();
       debouncedRun();
     }
 
-    // 勝率ベース / 勝率×PF による各EAロット自動最適化
     function applyEaAutoLot(mode) {
       const eas = uiState.allAvailableEas;
       if (!eas || eas.length === 0) return;
 
-      // 全EAを一旦ONにしてから配分計算
       uiState.selectedEas = new Set(eas);
 
       const rawScores = eas.map(ea => {
         const st = uiState.eaStatsMap[ea] || { n: 0, wins: 0, wr: 50, pf: 1.0, pnl: 0 };
-        // ベイズ平滑化勝率（1戦1勝100%などの極端な偏りを防止）
         const smoothWr = (st.wins + 1.5) / (st.n + 3.0);
         if (mode === 'score') {
           if (st.n >= 3 && st.pnl <= 0) return 0.25;
           const cappedPf = Math.min(3.5, Math.max(0.45, st.pf || 0.8));
           return Math.pow(smoothWr, 1.4) * cappedPf;
         }
-        // 勝率ベース：勝率差をメリハリある倍率へ変換
         return Math.pow(smoothWr, 2.4);
       });
 
@@ -1244,15 +1297,9 @@
         const st = uiState.eaStatsMap[ea] || { n: 0, wr: 50, pnl: 0 };
         let mult = meanScore > 0 ? (rawScores[i] / meanScore) : 1.0;
 
-        // 低勝率または赤字EAの安全キャップ
-        if (mode === 'winrate' && st.n >= 3 && st.wr < 45) {
-          mult = Math.min(mult, 0.50);
-        }
-        if (mode === 'score' && st.n >= 3 && st.pnl <= 0) {
-          mult = 0.30;
-        }
+        if (mode === 'winrate' && st.n >= 3 && st.wr < 45) mult = Math.min(mult, 0.50);
+        if (mode === 'score' && st.n >= 3 && st.pnl <= 0) mult = 0.30;
 
-        // 0.30x〜1.80x の安全レンジで 0.05 刻みに丸め
         mult = Math.max(0.30, Math.min(1.80, Math.round(mult * 20) / 20));
         uiState.eaLotMults[ea] = mult;
       });
@@ -1262,7 +1309,7 @@
       showToast(
         mode === 'score'
           ? '勝率×PFバランスに基づき各EAのロット倍率を最適化しました！'
-          : '各EAの勝率に応じてロット倍率を自動調整しました！（高勝率EA増量・低勝率EA抑制）',
+          : '各EAの勝率に応じてロット倍率を自動調整しました！',
         'success'
       );
     }
@@ -1272,7 +1319,7 @@
       uiState.allAvailableEas.forEach(ea => { uiState.eaLotMults[ea] = 1.0; });
       renderEaSelectorChips();
       runAllSimulations(false);
-      showToast('全EAを稼働ON・均等倍率（1.00x）にリセットしました', 'info');
+      showToast(`全EAを ${DEFAULT_PHASES[getActivePhaseIdx()].name} の基準ロット（1.00x）に戻しました`, 'info');
     }
 
     // =========================================================================
@@ -1295,7 +1342,6 @@
             : 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-slate-500';
         }
       });
-      // タブ表示後にChart.jsを綺麗にリサイズ
       setTimeout(() => {
         Object.values(charts).forEach(ch => { if (ch) ch.resize(); });
       }, 40);
@@ -1332,7 +1378,7 @@
       if (sl) sl.value = mult;
       document.getElementById('lot-mult-val').textContent = `${Number(mult).toFixed(2)}x`;
       runAllSimulations(false);
-      showToast(`ロット倍率を ${Number(mult).toFixed(2)}x に適用しました`, 'success');
+      showToast(`全体ロット倍率を ${Number(mult).toFixed(2)}x に適用しました`, 'success');
     }
 
     function applyGoalPreset(yen) {
@@ -1340,7 +1386,6 @@
       runAllSimulations(false);
     }
 
-    // 撤退ラインのワンタッププリセット適用（EA任せ¥0 / 残高半減-50% / 警戒-25%）
     function applyRuinPreset(mode) {
       const startBal = Math.max(10000, Number(document.getElementById('sim-start-bal')?.value || 150000));
       let nextVal = 0;
@@ -1383,11 +1428,14 @@
 
     // =========================================================================
     // 5. 母集団抽出 ＆ 高速モンテカルロ・シミュレーション・エンジン
+    //    （各EAの1Lotあたり損益へ正規化し、Phase 1〜7の基準ロットを正確に適用）
     // =========================================================================
     function extractPopulation(options = {}) {
       const ignoreEaCustom = Boolean(options.ignoreEaCustom);
       const haircut = Number(document.getElementById('sim-haircut')?.value || 1.0);
       const lossPenalty = haircut === 1.0 ? 1.0 : (haircut === 0.85 ? 1.10 : 1.25);
+      const startPhaseIdx = getActivePhaseIdx();
+      const startPhase = DEFAULT_PHASES[startPhaseIdx];
 
       if (uiState.dataMode === 'custom') {
         const wr = Math.min(95, Math.max(10, Number(document.getElementById('cust-wr')?.value || 68))) / 100;
@@ -1395,19 +1443,32 @@
         const avgLoss = Math.max(100, Number(document.getElementById('cust-avg-loss')?.value || 7200)) * lossPenalty;
         const tpm = Math.max(2, Math.round(Number(document.getElementById('cust-tpm')?.value || 28)));
 
-        // 100戦分の合成母集団（ばらつき付き）を生成
         const outcomes = new Float64Array(100);
+        const unitPnls = new Float64Array(100);
+        const eaNames  = new Array(100);
+        const eaAdj    = new Float64Array(100);
+        const refTotalLot = Math.max(0.01, getPhaseTotalLot(startPhase));
         const winCnt = Math.round(wr * 100);
+
         for (let i = 0; i < 100; i++) {
-          const jitter = 0.72 + ((i * 37) % 57) / 100; // 0.72〜1.28の自然なバラつき
-          outcomes[i] = i < winCnt ? Math.round(avgWin * jitter) : -Math.round(avgLoss * jitter);
+          const jitter = 0.72 + ((i * 37) % 57) / 100;
+          const v = i < winCnt ? Math.round(avgWin * jitter) : -Math.round(avgLoss * jitter);
+          outcomes[i] = v;
+          unitPnls[i] = v / refTotalLot;
+          eaNames[i]  = '__CUSTOM__';
+          eaAdj[i]    = 1.0;
         }
         return {
           outcomes,
+          unitPnls,
+          eaNames,
+          eaAdj,
+          isCustom: true,
+          startPhaseIdx,
           tradesPerMonth: tpm,
           phases: DEFAULT_PHASES,
           initWalletCum: uiState.overrideWalletCum !== null ? Number(uiState.overrideWalletCum) : 0,
-          label: `仮想設定 (勝率${Math.round(wr * 100)}% / 月${tpm}戦)`
+          label: `仮想設定 (勝率${Math.round(wr * 100)}% / 月${tpm}戦 / ${startPhase.name}基準)`
         };
       }
 
@@ -1419,22 +1480,41 @@
         return tgs.some(tg => uiState.selectedEas.has(String(tg).trim()));
       });
 
-      const outcomes = new Float64Array(Math.max(1, rawTrades.length));
+      const nLen = Math.max(1, rawTrades.length);
+      const outcomes = new Float64Array(nLen);
+      const unitPnls = new Float64Array(nLen);
+      const eaNames  = new Array(nLen).fill('GHOST');
+      const eaAdj    = new Float64Array(nLen).fill(1.0);
       let minMs = Infinity, maxMs = -Infinity;
 
       rawTrades.forEach((t, i) => {
         const a = Number(t.amount || 0);
-        // 個別EAロット倍率を各トレードに反映
-        let eaMult = 1.0;
-        if (!ignoreEaCustom) {
-          const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
-          const activeTags = tgs.map(x => String(x || '').trim()).filter(tg => uiState.selectedEas.has(tg));
-          if (activeTags.length > 0) {
-            const sumM = activeTags.reduce((s, tg) => s + Number(uiState.eaLotMults[tg] ?? 1.0), 0);
-            eaMult = sumM / activeTags.length;
-          }
+        const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
+        const activeTags = ignoreEaCustom
+          ? tgs.map(x => String(x || '').trim()).filter(Boolean)
+          : tgs.map(x => String(x || '').trim()).filter(tg => uiState.selectedEas.has(tg));
+        const primaryEa = activeTags[0] || String(tgs[0] || 'GHOST').trim();
+
+        const st = uiState.eaStatsMap[primaryEa];
+        const rawLot = Number(t.lot ?? t.lots ?? 0) || 0;
+        const tradeLot = rawLot > 0
+          ? rawLot
+          : (st && st.avgLot > 0 ? st.avgLot : getPhaseBaseLotForEa(1, primaryEa));
+
+        let adjMult = 1.0;
+        if (!ignoreEaCustom && activeTags.length > 0) {
+          const sumM = activeTags.reduce((s, tg) => s + Number(uiState.eaLotMults[tg] ?? 1.0), 0);
+          adjMult = sumM / activeTags.length;
         }
-        outcomes[i] = (a >= 0 ? a * haircut : a * lossPenalty) * eaMult;
+        const startPhaseLot = getPhaseBaseLotForEa(startPhaseIdx, primaryEa);
+        const stressAdjusted = (a >= 0 ? a * haircut : a * lossPenalty);
+        const perLotPnl = stressAdjusted / Math.max(0.01, tradeLot);
+
+        unitPnls[i] = perLotPnl;
+        eaNames[i]  = primaryEa;
+        eaAdj[i]    = adjMult;
+        outcomes[i] = perLotPnl * startPhaseLot * adjMult;
+
         if (t.date) {
           const ms = Date.parse(t.date);
           if (!isNaN(ms)) {
@@ -1444,7 +1524,6 @@
         }
       });
 
-      // 月間平均トレード数を実績期間から自動推定（最低8戦/月、最大200戦/月で安全クランプ）
       let tradesPerMonth = 24;
       if (rawTrades.length >= 2 && Number.isFinite(minMs) && maxMs > minMs) {
         const spanDays = Math.max(7, (maxMs - minMs) / 86400000);
@@ -1453,38 +1532,51 @@
         tradesPerMonth = Math.max(10, rawTrades.length);
       }
 
-      const phases = (data.settings && Array.isArray(data.settings.phases) && data.settings.phases.length > 0)
-        ? data.settings.phases
-        : DEFAULT_PHASES;
       const { walletCum } = computeCurrentBalanceAndWallet(data);
       const effectiveWalletCum = (uiState.overrideWalletCum !== null) ? Number(uiState.overrideWalletCum) : walletCum;
-      const customNote = (!ignoreEaCustom && hasCustomEaAdjustments()) ? '・EA個別ロット調整適用中' : '';
+      const customNote = (!ignoreEaCustom && hasCustomEaAdjustments()) ? '・EA個別微調整中' : '';
 
       return {
         outcomes,
+        unitPnls,
+        eaNames,
+        eaAdj,
+        isCustom: false,
+        startPhaseIdx,
         tradesPerMonth,
-        phases,
+        phases: DEFAULT_PHASES,
         initWalletCum: effectiveWalletCum,
-        label: `${isReal ? 'リアル実績' : 'デモ実績'} ${rawTrades.length}戦（推定 月${tradesPerMonth}戦ペース${customNote}）`
+        label: `${isReal ? 'リアル実績' : 'デモ実績'} ${rawTrades.length}戦（月${tradesPerMonth}戦ペース / ${startPhase.name}基準ロット${customNote}）`
       };
     }
 
-    /**
-     * 高速モンテカルロ実行コア（ブートストラップ法）
-     */
     function executeMonteCarlo(pop, cfg) {
       const {
         startBal, goalBal, ruinBal, months, trials,
         lotMult, sizingMode, recordTrajectory
       } = cfg;
 
-      const outcomes = pop.outcomes;
-      const nPool = outcomes.length;
+      const unitPnls = pop.unitPnls;
+      const eaNames  = pop.eaNames;
+      const eaAdj    = pop.eaAdj;
+      const nPool    = unitPnls.length;
       const totalSteps = Math.max(5, Math.round(pop.tradesPerMonth * months));
       const phases = pop.phases || DEFAULT_PHASES;
+      const startPIdx = Math.max(0, Math.min(phases.length - 1, Number(pop.startPhaseIdx ?? 0)));
       const initWallet = (sizingMode === 'roadmap') ? Number(pop.initWalletCum || 0) : 0;
 
-      // グラフ描画用のチェックポイント（最大24点に間引きして高速化＆滑らか表示）
+      // 高速化のため「フェーズ番号 × 母集団インデックス」の1戦損益テーブルを事前計算
+      const phasePnlTables = phases.map((ph, pIdx) => {
+        const tbl = new Float64Array(nPool);
+        const phTotalLot = getPhaseTotalLot(ph);
+        for (let i = 0; i < nPool; i++) {
+          const baseLot = pop.isCustom ? phTotalLot : getPhaseBaseLotForEa(pIdx, eaNames[i]);
+          tbl[i] = unitPnls[i] * baseLot * eaAdj[i] * lotMult;
+        }
+        return tbl;
+      });
+      const startPhaseTable = phasePnlTables[startPIdx];
+
       const numCheckpoints = Math.min(24, totalSteps);
       const cpSteps = [];
       for (let c = 0; c <= numCheckpoints; c++) {
@@ -1495,7 +1587,6 @@
       const maxDDPcts   = new Float64Array(trials);
       const maxLossRuns = new Uint16Array(trials);
 
-      // 各チェックポイントの全試行結果（ファンチャート計算用）
       const cpBuckets = recordTrajectory
         ? Array.from({ length: numCheckpoints + 1 }, () => new Float64Array(trials))
         : null;
@@ -1516,32 +1607,26 @@
         let hitGoal = total >= goalBal;
         let curLossRun = 0;
         let maxLossRun = 0;
+        let pIdx = startPIdx;
 
-        // フェーズ隔離モードの現在フェーズ位置を初期判定
-        let pIdx = phases.findIndex(p => wallet < Number(p.targetWalletCum || 0) - 500);
-        if (pIdx === -1) pIdx = phases.length - 1;
-
-        let cpPtr = 0;
         let thisSample = (recordTrajectory && sampleIndices.has(t)) ? [total] : null;
         if (cpBuckets) cpBuckets[0][t] = total;
-        cpPtr = 1;
+        let cpPtr = 1;
 
         for (let step = 1; step <= totalSteps; step++) {
           if (!ruined) {
-            const rawPnl = outcomes[(Math.random() * nPool) | 0];
+            const pick = (Math.random() * nPool) | 0;
+            let pnl = 0;
 
-            // 資金管理ルールに応じた実効倍率を決定
-            let scale = lotMult;
-            if (sizingMode === 'compound') {
-              // 残高比複利（安全のため上限4.5倍、下限0.25倍にクランプ）
-              scale = lotMult * Math.min(4.5, Math.max(0.25, bal / Math.max(10000, startBal)));
-            } else if (sizingMode === 'roadmap') {
-              // フェーズアップに合わせて緩やかにロット増強（初期残高比の平方根〜0.85乗ベース）
-              const ratio = Math.max(0.35, bal / Math.max(10000, startBal));
-              scale = lotMult * Math.min(3.5, Math.pow(ratio, 0.78));
+            if (sizingMode === 'roadmap') {
+              pnl = phasePnlTables[pIdx][pick];
+            } else if (sizingMode === 'compound') {
+              const ratio = Math.min(4.5, Math.max(0.25, bal / Math.max(10000, startBal)));
+              pnl = startPhaseTable[pick] * ratio;
+            } else {
+              pnl = startPhaseTable[pick];
             }
 
-            const pnl = rawPnl * scale;
             bal += pnl;
 
             if (pnl < 0) {
@@ -1551,14 +1636,12 @@
               curLossRun = 0;
             }
 
-            // 破綻（撤退ライン割れ）判定
             if (bal <= ruinBal) {
               bal = Math.max(0, bal);
               ruined = true;
             } else if (sizingMode === 'roadmap') {
-              // 100万円ロードマップ隔離ルール：トリガー残高に到達したら利益をウォレットへ隔離
               const curP = phases[pIdx];
-              if (curP && bal >= Number(curP.triggerBalance || 250000)) {
+              if (curP && bal >= Number(curP.triggerBalance || 200000)) {
                 const iso = Number(curP.isolateAmount || 50000);
                 if (bal - iso >= 50000) {
                   bal -= iso;
@@ -1593,7 +1676,6 @@
         if (thisSample) samplePaths.push(thisSample);
       }
 
-      // パーセンタイル算出のため昇順ソート
       const sortedFinals = Float64Array.from(finalTotals).sort();
       const sortedDDs    = Float64Array.from(maxDDPcts).sort();
       const pctOf = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor((p / 100) * arr.length)))];
@@ -1617,7 +1699,6 @@
         fanSeries = { labels, p05, p25, p50, p75, p95, samplePaths };
       }
 
-      // 連敗発生確率（3 / 5 / 7 / 10 / 12連敗）
       const streakTargets = [3, 5, 7, 10, 12];
       const streakProbs = streakTargets.map(k => {
         let hit = 0;
@@ -1676,9 +1757,9 @@
       });
 
       const hints = {
-        roadmap: '目標残高へ到達するたびに利益をウォレット隔離し、安全にフェーズアップする運用を再現します。',
-        fixed: '口座残高の増減にかかわらず、常に一定のロット倍率で回し続けた場合を予測します。',
-        compound: '残高の増減に比例してロットを上下させるフル複利運用（高リターン・高変動）を予測します。'
+        roadmap: 'Phase 1〜7の規定テーブル通りに利益隔離＆5EA基準ロットを自動フェーズアップしながら予測します。',
+        fixed: '選択したスタートフェーズの5EA基準ロットを最後まで固定して回し続けた場合を予測します。',
+        compound: '選択したスタートフェーズの基準ロットをベースに、口座残高の増減に比例して複利スケーリングします。'
       };
       document.getElementById('sizing-mode-hint').textContent = hints[uiState.sizingMode] || '';
       document.getElementById('sample-summary-text').textContent = `抽出母集団：${pop.label}`;
@@ -1710,7 +1791,6 @@
       const mainRes = executeMonteCarlo(pop, baseCfg);
       lastSimResult = { pop, cfg: baseCfg, res: mainRes };
 
-      // 個別EAロット調整が行われている場合、基準(全EA 1.0x)との比較シミュレーションを並列計算
       let baselineRes = null;
       if (hasCustomEaAdjustments()) {
         const basePop = extractPopulation({ ignoreEaCustom: true });
@@ -1947,7 +2027,7 @@
         }
       });
 
-      // ② ヒストグラム描画（下位1%〜上位98%を14ビンに分割して極端な外れ値で見づらくなるのを防止）
+      // ② ヒストグラム描画
       if (charts.hist) { charts.hist.destroy(); charts.hist = null; }
       const sf = res.sortedFinals;
       const minV = sf[0];
@@ -2041,7 +2121,6 @@
         return { mult: m, ...r };
       });
 
-      // ケリー基準（ハーフケリー）による参考倍率算出
       let wins = 0, sumW = 0, losses = 0, sumL = 0;
       for (let i = 0; i < pop.outcomes.length; i++) {
         const v = pop.outcomes[i];
@@ -2059,7 +2138,6 @@
         : 0.5;
       document.getElementById('kelly-mult-val').textContent = `${halfKellyMult.toFixed(2)}x`;
 
-      // デュアル軸グラフ（左：最終中央値棒グラフ ／ 右：破綻確率折れ線）
       if (charts.lotopt) { charts.lotopt.destroy(); charts.lotopt = null; }
       charts.lotopt = new Chart(document.getElementById('lotopt-chart-canvas'), {
         data: {
@@ -2112,7 +2190,6 @@
         }
       });
 
-      // 倍率テーブル描画
       const bestSafe = sweepResults
         .filter(r => r.ruinProb <= 5.0)
         .sort((a, b) => b.p50 - a.p50)[0];
@@ -2137,10 +2214,9 @@
         `;
       }).join('');
 
-      // 3つの資金管理ルール（隔離フェーズ / 固定ロット / 残高複利）の直接比較
       const modes = [
-        { key: 'roadmap',  title: '🛡️ 隔離フェーズ運用', sub: '利益を随時ウォレット退避' },
-        { key: 'fixed',    title: '📏 固定ロット運用',   sub: '常に一定ロットで安定推移' },
+        { key: 'roadmap',  title: '🛡️ 隔離フェーズ運用', sub: 'Phase 1〜7規定通りに隔離＆増量' },
+        { key: 'fixed',    title: '📏 固定ロット運用',   sub: '選択フェーズの基準ロットを維持' },
         { key: 'compound', title: '🚀 フル残高複利',     sub: '全額再投資で高リターン狙い' }
       ];
       document.getElementById('isolation-compare-grid').innerHTML = modes.map(m => {
@@ -2201,7 +2277,7 @@
         { k: '平均勝ち / 平均負け', v: formatYen(avgW), sub: `負平均 -${formatYen(avgL)}`, c: 'text-white' },
         { k: '過去最大1戦利益', v: formatYen(maxW, true), sub: '母集団ピーク', c: 'text-emerald-400' },
         { k: '過去最大1戦損失', v: `-${formatYen(maxL)}`, sub: '最大テールリスク', c: 'text-rose-400' },
-        { k: '現在ロット倍率', v: `${cfg.lotMult.toFixed(2)}x`, sub: uiState.sizingMode.toUpperCase(), c: 'text-sky-300' },
+        { k: '現在ロット倍率', v: `${cfg.lotMult.toFixed(2)}x`, sub: `${DEFAULT_PHASES[getActivePhaseIdx()].name}基準`, c: 'text-sky-300' },
         { k: '予測総トレード数', v: `${res.totalSteps}戦`, sub: `${cfg.months}ヶ月換算`, c: 'text-purple-300' }
       ];
 
