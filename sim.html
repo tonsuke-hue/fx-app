@@ -252,13 +252,79 @@
         </div>
       </div>
 
-      <!-- EA個別 ON/OFF 選択（リアル実績 / デモ時のみ表示：What-If ポートフォリオ検証） -->
-      <div id="ea-selector-wrap" class="p-2.5 rounded-xl bg-slate-950/65 border border-slate-800 space-y-1.5">
-        <div class="flex items-center justify-between gap-2 text-[10px]">
-          <span class="font-extrabold text-slate-300">🤖 予測に含めるEA（タップでON/OFF切替 ➔ 組み合わせ比較が可能）</span>
-          <button type="button" onclick="selectAllEas()" class="font-bold text-sky-400 hover:underline">全EA選択</button>
+      <!-- EA別 勝率表示 ＆ 個別ロット調整パネル（リアル実績 / デモ時のみ表示） -->
+      <div id="ea-selector-wrap" class="p-3 rounded-xl bg-slate-950/65 border border-slate-800 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-black text-sky-200">🤖 5EA 個別ロット調整 ＆ 勝率パネル（MT5配分シミュレーション）</span>
+              <span id="ea-total-lot-badge" class="px-2 py-0.5 rounded-md bg-slate-900 border border-sky-400/40 text-[10px] font-mono font-black text-sky-300">合計ロット: -</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5">EAごとに稼働ON/OFF・ロット倍率（0.20x〜2.50x）を個別調整して、均等時(1.0x)との予測差を比較できます</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applyEaAutoLot('winrate')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-black text-emerald-200 hover:bg-emerald-500/30 active:scale-95 transition-all" title="各EAの勝率に応じて高勝率EAを増量・低勝率EAを抑制します">
+              🎯 勝率ベース自動調整
+            </button>
+            <button type="button" onclick="applyEaAutoLot('score')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-[10px] font-black text-amber-200 hover:bg-amber-500/30 active:scale-95 transition-all" title="勝率とプロフィットファクター(PF)の両面から配分を最適化します">
+              ⚡ 勝率×PF最適化
+            </button>
+            <button type="button" onclick="resetAllEaLots()" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white active:scale-95 transition-all">
+              🔄 全EA 1.0x
+            </button>
+          </div>
         </div>
-        <div id="ea-chips-container" class="flex flex-wrap gap-1.5"></div>
+        <div id="ea-chips-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- 仮想パラメータ入力欄（カスタムモード時のみ表示） -->
+      <div id="custom-params-wrap" class="hidden p-3 rounded-xl bg-slate-950/75 border border-purple-400/35 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-purple-300 mb-1">仮想勝率 (%)</label>
+          <input type="number" id="cust-wr" min="10" max="95" step="1" value="68" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-emerald-300 mb-1">平均勝ち額 (円)</label>
+          <input type="number" id="cust-avg-win" min="100" step="500" value="5500" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-rose-300 mb-1">平均負け額 (円)</label>
+          <input type="number" id="cust-avg-loss" min="100" step="500" value="7200" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-sky-300 mb-1">月間トレード数 (戦)</label>
+          <input type="number" id="cust-tpm" min="2" max="300" step="2" value="28" oninput="debouncedRun()" class="w-full q-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+        </div>
+      </div>
+
+      <!-- 🚀 スタート口座残高・フェーズ移動バー（Phase 1〜6 ＆ 現在残高） -->
+      <div class="p-3 rounded-xl bg-slate-950/65 border border-slate-800 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-[11px] font-black text-amber-200">🚀 スタート地点をフェーズ別に移動（開始口座残高 ＆ 初期隔離累計を自動セット）</span>
+          <span id="phase-start-status" class="text-[10px] font-mono font-bold text-sky-300">現在残高からスタート</span>
+        </div>
+        <div id="phase-start-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- 基本条件 4カラム -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 mb-1">開始口座残高 (円)</label>
+          <input type="number" id="sim-start-bal" step="10000" value="150000" oninput="onManualStartBalInput()" class="w-full q-input rounded-xl px-2.5 py-2 text-xs sm:text-sm font-black font-mono">
+        </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applyEaAutoLot('winrate')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-black text-emerald-200 hover:bg-emerald-500/30 active:scale-95 transition-all" title="各EAの勝率に応じて高勝率EAを増量・低勝率EAを抑制します">
+              🎯 勝率ベース自動調整
+            </button>
+            <button type="button" onclick="applyEaAutoLot('score')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-[10px] font-black text-amber-200 hover:bg-amber-500/30 active:scale-95 transition-all" title="勝率とプロフィットファクター(PF)の両面から配分を最適化します">
+              ⚡ 勝率×PF最適化
+            </button>
+            <button type="button" onclick="resetAllEaLots()" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white active:scale-95 transition-all">
+              🔄 全EA 1.0x
+            </button>
+          </div>
+        </div>
+        <div id="ea-chips-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
       </div>
 
       <!-- 仮想パラメータ入力欄（カスタムモード時のみ表示） -->
@@ -374,6 +440,20 @@
 
     <!-- ########## タブ1: 📈 未来予測（ファンチャート・確率分布ヒストグラム・KPI） ########## -->
     <section id="view-forecast" class="space-y-4">
+
+      <!-- 個別ロット調整時のみ表示：現状(全EA 1.0x) vs 調整後 ビフォーアフター比較カード -->
+      <div id="ea-compare-card" class="hidden q-card rounded-2xl p-3.5 sm:p-4 border-emerald-400/45 space-y-2.5 animate-slide-up">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-black text-emerald-300">📊 現状（全EA 1.0x） vs 個別ロット調整後 予測比較</h3>
+            <p id="ea-compare-summary" class="text-[10px] text-slate-300 mt-0.5">EA別のロット調整による期待リターンと破綻リスクの変化を同時計測中</p>
+          </div>
+          <button type="button" onclick="resetAllEaLots()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 hover:text-white shrink-0">
+            均等(1.0x)に戻す
+          </button>
+        </div>
+        <div id="ea-compare-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+      </div>
 
       <!-- 5大KPI結果カード -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
@@ -590,8 +670,12 @@
       tab: 'forecast',       // 'forecast' | 'lotopt' | 'stress'
       dataMode: 'demo',      // 'real' | 'demo' | 'custom'
       sizingMode: 'roadmap', // 'roadmap' | 'fixed' | 'compound'
+      startPhaseKey: 'live', // 'live' | 'phase_0'..'phase_5' | 'custom'
+      overrideWalletCum: null, // フェーズ別スタート時にそのフェーズ時点の隔離累計を適用
       selectedEas: new Set(),
-      allAvailableEas: []
+      allAvailableEas: [],
+      eaLotMults: {},        // { [eaName]: number (0.2〜2.5) }
+      eaStatsMap: {}         // { [eaName]: { n, wins, losses, wr, pf, pnl, avgLot } }
     };
 
     let debounceTimer = null;
@@ -651,6 +735,7 @@
     // =========================================================================
     function buildDemoDataset() {
       // リアルな5EA混在の45戦サンプル（利小勝率高め＋たまに大きめ損切りがある現実的分布）
+      const lotMap = { 'Ghost': 0.10, 'Storm': 0.12, 'Raven': 0.06, 'Phantom': 0.06, 'Orbit USDJPY': 0.06 };
       const pattern = [
         { ea: 'Ghost', amt: 5800 }, { ea: 'Storm', amt: 7400 }, { ea: 'Orbit USDJPY', amt: 3100 },
         { ea: 'Raven', amt: -6400 }, { ea: 'Phantom', amt: 4600 }, { ea: 'Ghost', amt: 6200 },
@@ -672,7 +757,7 @@
       const trades = pattern.map((p, idx) => {
         const dt = new Date(now - (45 - idx) * 1.15 * 86400000);
         const date = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-        return { date, amount: p.amt, tags: [p.ea] };
+        return { date, amount: p.amt, lot: lotMap[p.ea] || 0.08, tags: [p.ea] };
       });
       return {
         trades,
@@ -805,48 +890,286 @@
 
     function syncStartBalanceFromDataset(dataset) {
       const { balance } = computeCurrentBalanceAndWallet(dataset);
+      uiState.startPhaseKey = 'live';
+      uiState.overrideWalletCum = null;
       const inp = document.getElementById('sim-start-bal');
       if (inp && balance > 0) inp.value = balance;
+      renderPhaseStartButtons(dataset);
+    }
+
+    function getDatasetPhasesAndInitCap(dataset) {
+      const phases = (dataset && dataset.settings && Array.isArray(dataset.settings.phases) && dataset.settings.phases.length > 0)
+        ? dataset.settings.phases
+        : DEFAULT_PHASES;
+      const initCap = Number((dataset && dataset.settings && dataset.settings.initialCapital) || 100000);
+      return { phases, initCap };
+    }
+
+    // 各フェーズ（現在残高 / Phase 1〜Phase 6）のスタート切替ボタンを描画
+    function renderPhaseStartButtons(datasetArg = null) {
+      const wrap = document.getElementById('phase-start-buttons');
+      const statusEl = document.getElementById('phase-start-status');
+      if (!wrap) return;
+
+      const dataset = datasetArg || getActiveDataset().data;
+      const { balance: liveBal, walletCum: liveWallet } = computeCurrentBalanceAndWallet(dataset);
+      const { phases, initCap } = getDatasetPhasesAndInitCap(dataset);
+
+      const items = [
+        {
+          key: 'live',
+          label: `☁️ 現在残高`,
+          sub: formatMan(liveBal),
+          bal: liveBal,
+          wallet: liveWallet
+        },
+        ...phases.map((p, idx) => {
+          const startBal = idx === 0 ? initCap : Number(phases[idx - 1].restartBalance || initCap);
+          const startWallet = idx === 0 ? 0 : Number(phases[idx - 1].targetWalletCum || 0);
+          return {
+            key: `phase_${idx}`,
+            label: p.name || `Phase ${idx + 1}`,
+            sub: formatMan(startBal),
+            bal: startBal,
+            wallet: startWallet
+          };
+        })
+      ];
+
+      wrap.innerHTML = items.map(it => {
+        const active = uiState.startPhaseKey === it.key;
+        const cls = active
+          ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
+          : 'bg-slate-900/90 text-slate-200 border-slate-700 hover:border-amber-400/60';
+        return `
+          <button type="button" onclick="selectStartPhase('${it.key}')" class="px-2.5 py-1.5 rounded-xl border text-left shrink-0 transition-all active:scale-95 ${cls}">
+            <span class="block text-[10px] font-black leading-tight">${escapeHtml(it.label)}</span>
+            <span class="block text-[9px] font-mono font-bold ${active ? 'text-slate-900' : 'text-sky-300'}">${escapeHtml(it.sub)}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (statusEl) {
+        const curStartBal = Math.max(0, Number(document.getElementById('sim-start-bal')?.value || liveBal));
+        const curWallet = uiState.overrideWalletCum !== null ? uiState.overrideWalletCum : (uiState.dataMode === 'custom' ? 0 : liveWallet);
+        const picked = items.find(it => it.key === uiState.startPhaseKey);
+        const label = picked ? picked.label : '✏️ カスタム残高';
+        statusEl.textContent = `${label}：口座 ${formatYen(curStartBal)} ＋ 隔離済 ${formatYen(curWallet)}`;
+      }
+    }
+
+    function selectStartPhase(key) {
+      const { data } = getActiveDataset();
+      const { balance: liveBal, walletCum: liveWallet } = computeCurrentBalanceAndWallet(data);
+      const { phases, initCap } = getDatasetPhasesAndInitCap(data);
+
+      let targetBal = liveBal;
+      let targetWallet = liveWallet;
+      let toastTitle = `現在残高（${formatYen(liveBal)}）`;
+
+      if (key === 'live') {
+        uiState.startPhaseKey = 'live';
+        uiState.overrideWalletCum = null;
+      } else if (key.startsWith('phase_')) {
+        const idx = parseInt(key.slice(6), 10);
+        if (!isNaN(idx) && phases[idx]) {
+          uiState.startPhaseKey = key;
+          targetBal = idx === 0 ? initCap : Number(phases[idx - 1].restartBalance || initCap);
+          targetWallet = idx === 0 ? 0 : Number(phases[idx - 1].targetWalletCum || 0);
+          uiState.overrideWalletCum = targetWallet;
+          toastTitle = `${phases[idx].name} スタート（口座 ${formatMan(targetBal)} ＋ 隔離済 ${formatMan(targetWallet)}）`;
+        }
+      }
+
+      const startInp = document.getElementById('sim-start-bal');
+      if (startInp) startInp.value = Math.round(targetBal);
+
+      // 撤退ラインが新しい開始残高以上になっていたら安全に調整（0円＝EA任せの場合は0円を維持）
       const ruinInp = document.getElementById('sim-ruin-bal');
-      if (ruinInp && balance > 0) ruinInp.value = Math.max(10000, Math.round((balance * 0.2) / 5000) * 5000);
+      if (ruinInp) {
+        const curRuin = Number(ruinInp.value || 0);
+        if (curRuin >= targetBal) {
+          ruinInp.value = Math.max(0, Math.round((targetBal * 0.5) / 1000) * 1000);
+        }
+      }
+
+      // 目標ゴール金額が開始総資産以下になっていたら自動で次の目標へ引き上げ
+      const goalInp = document.getElementById('sim-goal-bal');
+      if (goalInp) {
+        const curGoal = Number(goalInp.value || 1000000);
+        const startTotal = targetBal + (uiState.overrideWalletCum !== null ? uiState.overrideWalletCum : liveWallet);
+        if (curGoal <= startTotal + 20000) {
+          const bumped = Math.max(1000000, Math.ceil((startTotal + 200000) / 100000) * 100000);
+          goalInp.value = bumped;
+        }
+      }
+
+      renderPhaseStartButtons(data);
+      runAllSimulations(false);
+      showToast(`${toastTitle} に移動しました`, 'success');
+    }
+
+    function onManualStartBalInput() {
+      uiState.startPhaseKey = 'custom';
+      renderPhaseStartButtons();
+      debouncedRun();
     }
 
     function refreshEaListFromDataset(dataset, resetSelection = false) {
-      const set = new Set();
+      const buckets = {};
       (dataset.trades || []).forEach(t => {
+        if (!t || !Number.isFinite(Number(t.amount))) return;
+        const a = Number(t.amount || 0);
+        const lotVal = Number(t.lot ?? t.lots ?? 0) || 0;
         const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
-        tgs.forEach(tg => { if (tg) set.add(String(tg).trim()); });
+        tgs.forEach(rawTg => {
+          const ea = String(rawTg || '').trim();
+          if (!ea) return;
+          if (!buckets[ea]) buckets[ea] = { n: 0, wins: 0, losses: 0, sumW: 0, sumL: 0, pnl: 0, lotSum: 0, lotCnt: 0 };
+          const b = buckets[ea];
+          b.n++;
+          b.pnl += a;
+          if (a > 0) { b.wins++; b.sumW += a; }
+          else if (a < 0) { b.losses++; b.sumL += Math.abs(a); }
+          if (lotVal > 0) { b.lotSum += lotVal; b.lotCnt++; }
+        });
       });
-      uiState.allAvailableEas = Array.from(set).sort((a, b) => a.localeCompare(b, 'ja'));
+
+      const statsMap = {};
+      Object.keys(buckets).forEach(ea => {
+        const b = buckets[ea];
+        const wr = b.n > 0 ? (b.wins / b.n) * 100 : 0;
+        const pf = b.sumL > 0 ? (b.sumW / b.sumL) : (b.sumW > 0 ? 9.9 : 0);
+        const avgLot = b.lotCnt > 0 ? (b.lotSum / b.lotCnt) : 0;
+        statsMap[ea] = { n: b.n, wins: b.wins, losses: b.losses, wr, pf, pnl: b.pnl, avgLot };
+      });
+
+      uiState.eaStatsMap = statsMap;
+      // 勝率の高い順に並べて見やすく表示
+      uiState.allAvailableEas = Object.keys(statsMap).sort((a, b) => statsMap[b].wr - statsMap[a].wr);
+
       if (resetSelection || uiState.selectedEas.size === 0) {
         uiState.selectedEas = new Set(uiState.allAvailableEas);
       } else {
-        // 存在しないEA名を掃除
         const next = new Set();
-        uiState.selectedEas.forEach(ea => { if (set.has(ea)) next.add(ea); });
+        uiState.selectedEas.forEach(ea => { if (statsMap[ea]) next.add(ea); });
         uiState.selectedEas = next.size > 0 ? next : new Set(uiState.allAvailableEas);
       }
+
+      if (resetSelection) {
+        uiState.eaLotMults = {};
+      }
+      uiState.allAvailableEas.forEach(ea => {
+        if (typeof uiState.eaLotMults[ea] !== 'number' || isNaN(uiState.eaLotMults[ea])) {
+          uiState.eaLotMults[ea] = 1.0;
+        }
+      });
+
       renderEaSelectorChips();
+    }
+
+    function hasCustomEaAdjustments() {
+      if (uiState.dataMode === 'custom') return false;
+      if (uiState.selectedEas.size < uiState.allAvailableEas.length) return true;
+      return uiState.allAvailableEas.some(ea => Math.abs((uiState.eaLotMults[ea] ?? 1.0) - 1.0) >= 0.01);
+    }
+
+    function updateEaTotalLotBadge() {
+      const badge = document.getElementById('ea-total-lot-badge');
+      if (!badge) return;
+      let baseSum = 0;
+      let adjSum = 0;
+      let activeCnt = 0;
+      uiState.allAvailableEas.forEach(ea => {
+        const st = uiState.eaStatsMap[ea] || { avgLot: 0 };
+        const baseLot = st.avgLot > 0 ? st.avgLot : 0;
+        baseSum += baseLot;
+        if (uiState.selectedEas.has(ea)) {
+          activeCnt++;
+          adjSum += baseLot * Number(uiState.eaLotMults[ea] ?? 1.0);
+        }
+      });
+      if (baseSum > 0) {
+        badge.textContent = `稼働 ${activeCnt}/${uiState.allAvailableEas.length}EA｜合計 ${baseSum.toFixed(2)} ➔ ${adjSum.toFixed(2)} Lot`;
+      } else {
+        const avgMult = activeCnt > 0
+          ? uiState.allAvailableEas.filter(ea => uiState.selectedEas.has(ea)).reduce((s, ea) => s + Number(uiState.eaLotMults[ea] ?? 1.0), 0) / activeCnt
+          : 0;
+        badge.textContent = `稼働 ${activeCnt}/${uiState.allAvailableEas.length}EA｜平均倍率 ${avgMult.toFixed(2)}x`;
+      }
     }
 
     function renderEaSelectorChips() {
       const wrap = document.getElementById('ea-chips-container');
       if (!wrap) return;
-      wrap.innerHTML = uiState.allAvailableEas.map(ea => {
+
+      wrap.innerHTML = uiState.allAvailableEas.map((ea, idx) => {
         const active = uiState.selectedEas.has(ea);
+        const st = uiState.eaStatsMap[ea] || { n: 0, wins: 0, losses: 0, wr: 0, pf: 0, pnl: 0, avgLot: 0 };
+        const mult = Number(uiState.eaLotMults[ea] ?? 1.0);
+        const wrCls = st.wr >= 70
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'
+          : st.wr >= 55
+          ? 'bg-sky-500/20 text-sky-300 border-sky-400/45'
+          : 'bg-rose-500/20 text-rose-300 border-rose-400/45';
+        const multCls = mult > 1.01 ? 'text-emerald-300' : mult < 0.99 ? 'text-amber-300' : 'text-sky-300';
+        const lotHint = st.avgLot > 0
+          ? `実績 ${st.avgLot.toFixed(2)} ➔ ${(st.avgLot * mult).toFixed(2)}Lot`
+          : `実績比 ${mult.toFixed(2)}倍`;
+
         return `
-          <button type="button" onclick="toggleEaFilter('${escapeHtml(ea)}')" class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold transition-all active:scale-95 ${
+          <div class="p-2.5 rounded-xl border transition-all space-y-2 ${
             active
-              ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-xs'
-              : 'bg-slate-900/70 border-slate-700 text-slate-500 hover:text-slate-300'
+              ? 'bg-slate-900/90 border-sky-500/35'
+              : 'bg-slate-950/60 border-slate-800/80 opacity-50'
           }">
-            ${active ? '✅' : '⬜'} ${escapeHtml(ea)}
-          </button>
+            <div class="flex items-center justify-between gap-1.5">
+              <button type="button" onclick="toggleEaFilterByIdx(${idx})" class="flex items-center gap-1.5 min-w-0 text-left group">
+                <span class="text-xs shrink-0">${active ? '✅' : '⬜'}</span>
+                <span class="text-xs font-black text-white truncate group-hover:text-sky-300">${escapeHtml(ea)}</span>
+              </button>
+              <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-black font-mono shrink-0 ${wrCls}">
+                勝率 ${st.wr.toFixed(0)}%
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+              <span>${st.n}戦 (${st.wins}勝${st.losses}敗) / PF ${st.pf >= 9.8 ? '∞' : st.pf.toFixed(2)}</span>
+              <span class="font-bold ${st.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatYen(st.pnl, true)}</span>
+            </div>
+
+            <div class="space-y-1.5 pt-1 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-[10px] gap-1">
+                <span id="ea-lot-est-${idx}" class="text-slate-300 font-bold truncate">${active ? lotHint : '稼働OFF（除外中）'}</span>
+                <span id="ea-mult-lbl-${idx}" class="font-mono font-black ${active ? multCls : 'text-slate-500'} shrink-0">${active ? mult.toFixed(2) + 'x' : '0.00x'}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="nudgeEaLotByIdx(${idx}, -0.10)" ${active ? '' : 'disabled'} class="w-6 h-6 rounded-lg bg-slate-950 border border-slate-700 text-xs font-black text-slate-300 hover:border-sky-400 active:scale-90 disabled:opacity-35 shrink-0">−</button>
+                <input
+                  type="range"
+                  id="ea-slider-${idx}"
+                  min="0.2"
+                  max="2.5"
+                  step="0.05"
+                  value="${mult.toFixed(2)}"
+                  ${active ? '' : 'disabled'}
+                  oninput="onEaLotSliderByIdx(${idx}, this.value)"
+                  onchange="runAllSimulations(false)"
+                  class="flex-1 h-1.5 rounded-lg cursor-pointer disabled:opacity-40"
+                >
+                <button type="button" onclick="nudgeEaLotByIdx(${idx}, 0.10)" ${active ? '' : 'disabled'} class="w-6 h-6 rounded-lg bg-slate-950 border border-slate-700 text-xs font-black text-slate-300 hover:border-sky-400 active:scale-90 disabled:opacity-35 shrink-0">＋</button>
+              </div>
+            </div>
+          </div>
         `;
       }).join('');
+
+      updateEaTotalLotBadge();
     }
 
-    function toggleEaFilter(ea) {
+    function toggleEaFilterByIdx(idx) {
+      const ea = uiState.allAvailableEas[idx];
+      if (!ea) return;
       if (uiState.selectedEas.has(ea)) {
         if (uiState.selectedEas.size <= 1) {
           showToast('最低1つのEAを選択してください', 'info');
@@ -860,10 +1183,96 @@
       runAllSimulations(false);
     }
 
-    function selectAllEas() {
-      uiState.selectedEas = new Set(uiState.allAvailableEas);
+    function nudgeEaLotByIdx(idx, delta) {
+      const ea = uiState.allAvailableEas[idx];
+      if (!ea || !uiState.selectedEas.has(ea)) return;
+      const cur = Number(uiState.eaLotMults[ea] ?? 1.0);
+      const next = Math.max(0.2, Math.min(2.5, Math.round((cur + delta) * 20) / 20));
+      const sl = document.getElementById(`ea-slider-${idx}`);
+      if (sl) sl.value = next.toFixed(2);
+      onEaLotSliderByIdx(idx, next);
+      runAllSimulations(false);
+    }
+
+    function onEaLotSliderByIdx(idx, rawVal) {
+      const ea = uiState.allAvailableEas[idx];
+      if (!ea) return;
+      const mult = Math.max(0.2, Math.min(2.5, Number(rawVal) || 1.0));
+      uiState.eaLotMults[ea] = mult;
+
+      // スライダー操作中はDOM全体を再描画せず数値ラベルのみ即時更新（操作感維持）
+      const lbl = document.getElementById(`ea-mult-lbl-${idx}`);
+      if (lbl) {
+        lbl.textContent = `${mult.toFixed(2)}x`;
+        lbl.className = `font-mono font-black shrink-0 ${mult > 1.01 ? 'text-emerald-300' : mult < 0.99 ? 'text-amber-300' : 'text-sky-300'}`;
+      }
+      const st = uiState.eaStatsMap[ea] || { avgLot: 0 };
+      const est = document.getElementById(`ea-lot-est-${idx}`);
+      if (est) {
+        est.textContent = st.avgLot > 0
+          ? `実績 ${st.avgLot.toFixed(2)} ➔ ${(st.avgLot * mult).toFixed(2)}Lot`
+          : `実績比 ${mult.toFixed(2)}倍`;
+      }
+      updateEaTotalLotBadge();
+      debouncedRun();
+    }
+
+    // 勝率ベース / 勝率×PF による各EAロット自動最適化
+    function applyEaAutoLot(mode) {
+      const eas = uiState.allAvailableEas;
+      if (!eas || eas.length === 0) return;
+
+      // 全EAを一旦ONにしてから配分計算
+      uiState.selectedEas = new Set(eas);
+
+      const rawScores = eas.map(ea => {
+        const st = uiState.eaStatsMap[ea] || { n: 0, wins: 0, wr: 50, pf: 1.0, pnl: 0 };
+        // ベイズ平滑化勝率（1戦1勝100%などの極端な偏りを防止）
+        const smoothWr = (st.wins + 1.5) / (st.n + 3.0);
+        if (mode === 'score') {
+          if (st.n >= 3 && st.pnl <= 0) return 0.25;
+          const cappedPf = Math.min(3.5, Math.max(0.45, st.pf || 0.8));
+          return Math.pow(smoothWr, 1.4) * cappedPf;
+        }
+        // 勝率ベース：勝率差をメリハリある倍率へ変換
+        return Math.pow(smoothWr, 2.4);
+      });
+
+      const meanScore = rawScores.reduce((s, v) => s + v, 0) / Math.max(1, rawScores.length);
+
+      eas.forEach((ea, i) => {
+        const st = uiState.eaStatsMap[ea] || { n: 0, wr: 50, pnl: 0 };
+        let mult = meanScore > 0 ? (rawScores[i] / meanScore) : 1.0;
+
+        // 低勝率または赤字EAの安全キャップ
+        if (mode === 'winrate' && st.n >= 3 && st.wr < 45) {
+          mult = Math.min(mult, 0.50);
+        }
+        if (mode === 'score' && st.n >= 3 && st.pnl <= 0) {
+          mult = 0.30;
+        }
+
+        // 0.30x〜1.80x の安全レンジで 0.05 刻みに丸め
+        mult = Math.max(0.30, Math.min(1.80, Math.round(mult * 20) / 20));
+        uiState.eaLotMults[ea] = mult;
+      });
+
       renderEaSelectorChips();
       runAllSimulations(false);
+      showToast(
+        mode === 'score'
+          ? '勝率×PFバランスに基づき各EAのロット倍率を最適化しました！'
+          : '各EAの勝率に応じてロット倍率を自動調整しました！（高勝率EA増量・低勝率EA抑制）',
+        'success'
+      );
+    }
+
+    function resetAllEaLots() {
+      uiState.selectedEas = new Set(uiState.allAvailableEas);
+      uiState.allAvailableEas.forEach(ea => { uiState.eaLotMults[ea] = 1.0; });
+      renderEaSelectorChips();
+      runAllSimulations(false);
+      showToast('全EAを稼働ON・均等倍率（1.00x）にリセットしました', 'info');
     }
 
     // =========================================================================
@@ -975,7 +1384,8 @@
     // =========================================================================
     // 5. 母集団抽出 ＆ 高速モンテカルロ・シミュレーション・エンジン
     // =========================================================================
-    function extractPopulation() {
+    function extractPopulation(options = {}) {
+      const ignoreEaCustom = Boolean(options.ignoreEaCustom);
       const haircut = Number(document.getElementById('sim-haircut')?.value || 1.0);
       const lossPenalty = haircut === 1.0 ? 1.0 : (haircut === 0.85 ? 1.10 : 1.25);
 
@@ -996,7 +1406,7 @@
           outcomes,
           tradesPerMonth: tpm,
           phases: DEFAULT_PHASES,
-          initWalletCum: 0,
+          initWalletCum: uiState.overrideWalletCum !== null ? Number(uiState.overrideWalletCum) : 0,
           label: `仮想設定 (勝率${Math.round(wr * 100)}% / 月${tpm}戦)`
         };
       }
@@ -1004,6 +1414,7 @@
       const { data, isReal } = getActiveDataset();
       const rawTrades = (data.trades || []).filter(t => {
         if (!t || !Number.isFinite(Number(t.amount))) return false;
+        if (ignoreEaCustom) return true;
         const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
         return tgs.some(tg => uiState.selectedEas.has(String(tg).trim()));
       });
@@ -1013,7 +1424,17 @@
 
       rawTrades.forEach((t, i) => {
         const a = Number(t.amount || 0);
-        outcomes[i] = a >= 0 ? a * haircut : a * lossPenalty;
+        // 個別EAロット倍率を各トレードに反映
+        let eaMult = 1.0;
+        if (!ignoreEaCustom) {
+          const tgs = Array.isArray(t.tags) && t.tags.length > 0 ? t.tags : ['タグなし'];
+          const activeTags = tgs.map(x => String(x || '').trim()).filter(tg => uiState.selectedEas.has(tg));
+          if (activeTags.length > 0) {
+            const sumM = activeTags.reduce((s, tg) => s + Number(uiState.eaLotMults[tg] ?? 1.0), 0);
+            eaMult = sumM / activeTags.length;
+          }
+        }
+        outcomes[i] = (a >= 0 ? a * haircut : a * lossPenalty) * eaMult;
         if (t.date) {
           const ms = Date.parse(t.date);
           if (!isNaN(ms)) {
@@ -1036,13 +1457,15 @@
         ? data.settings.phases
         : DEFAULT_PHASES;
       const { walletCum } = computeCurrentBalanceAndWallet(data);
+      const effectiveWalletCum = (uiState.overrideWalletCum !== null) ? Number(uiState.overrideWalletCum) : walletCum;
+      const customNote = (!ignoreEaCustom && hasCustomEaAdjustments()) ? '・EA個別ロット調整適用中' : '';
 
       return {
         outcomes,
         tradesPerMonth,
         phases,
-        initWalletCum: walletCum,
-        label: `${isReal ? 'リアル実績' : 'デモ実績'} ${rawTrades.length}戦（推定 月${tradesPerMonth}戦ペース）`
+        initWalletCum: effectiveWalletCum,
+        label: `${isReal ? 'リアル実績' : 'デモ実績'} ${rawTrades.length}戦（推定 月${tradesPerMonth}戦ペース${customNote}）`
       };
     }
 
@@ -1259,6 +1682,7 @@
       };
       document.getElementById('sizing-mode-hint').textContent = hints[uiState.sizingMode] || '';
       document.getElementById('sample-summary-text').textContent = `抽出母集団：${pop.label}`;
+      renderPhaseStartButtons();
       updateSyncStatus(cloudConfig.gasUrl ? 'synced' : 'idle');
     }
 
@@ -1286,7 +1710,18 @@
       const mainRes = executeMonteCarlo(pop, baseCfg);
       lastSimResult = { pop, cfg: baseCfg, res: mainRes };
 
-      renderForecastTab(pop, baseCfg, mainRes);
+      // 個別EAロット調整が行われている場合、基準(全EA 1.0x)との比較シミュレーションを並列計算
+      let baselineRes = null;
+      if (hasCustomEaAdjustments()) {
+        const basePop = extractPopulation({ ignoreEaCustom: true });
+        baselineRes = executeMonteCarlo(basePop, {
+          ...baseCfg,
+          trials: Math.min(2500, baseCfg.trials),
+          recordTrajectory: false
+        });
+      }
+
+      renderForecastTab(pop, baseCfg, mainRes, baselineRes);
       renderLotOptTab(pop, baseCfg);
       renderStressTab(pop, baseCfg, mainRes);
 
@@ -1297,9 +1732,80 @@
     }
 
     // =========================================================================
-    // 7. タブ1描画：KPI・ファンチャート・ヒストグラム・パーセンタイル診断
+    // 7. タブ1描画：KPI・ビフォーアフター比較・ファンチャート・ヒストグラム
     // =========================================================================
-    function renderForecastTab(pop, cfg, res) {
+    function renderEaComparisonCard(res, baselineRes) {
+      const card = document.getElementById('ea-compare-card');
+      const grid = document.getElementById('ea-compare-grid');
+      const sumEl = document.getElementById('ea-compare-summary');
+      if (!card || !grid) return;
+
+      if (!baselineRes) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+
+      const dGoal = res.goalProb - baselineRes.goalProb;
+      const dRuin = res.ruinProb - baselineRes.ruinProb;
+      const dMed  = res.p50 - baselineRes.p50;
+      const dDD   = res.ddP95 - baselineRes.ddP95;
+
+      const activeDesc = uiState.allAvailableEas.map(ea => {
+        if (!uiState.selectedEas.has(ea)) return `${ea}:OFF`;
+        const m = Number(uiState.eaLotMults[ea] ?? 1.0);
+        return `${ea}:${m.toFixed(2)}x`;
+      }).join(' / ');
+      if (sumEl) sumEl.textContent = `適用配分：${activeDesc}`;
+
+      const items = [
+        {
+          title: '🎯 目標達成確率',
+          before: `${baselineRes.goalProb.toFixed(1)}%`,
+          after: `${res.goalProb.toFixed(1)}%`,
+          diff: `${dGoal >= 0 ? '+' : ''}${dGoal.toFixed(1)}%`,
+          good: dGoal >= 0
+        },
+        {
+          title: '💀 破綻・撤退確率',
+          before: `${baselineRes.ruinProb.toFixed(1)}%`,
+          after: `${res.ruinProb.toFixed(1)}%`,
+          diff: `${dRuin >= 0 ? '+' : ''}${dRuin.toFixed(1)}%`,
+          good: dRuin <= 0
+        },
+        {
+          title: '📊 予測中央値 (50%)',
+          before: formatMan(baselineRes.p50),
+          after: formatMan(res.p50),
+          diff: formatYen(dMed, true),
+          good: dMed >= 0
+        },
+        {
+          title: '📉 最悪5% 最大DD',
+          before: `-${baselineRes.ddP95.toFixed(1)}%`,
+          after: `-${res.ddP95.toFixed(1)}%`,
+          diff: `${dDD >= 0 ? '+' : ''}${dDD.toFixed(1)}%`,
+          good: dDD <= 0
+        }
+      ];
+
+      grid.innerHTML = items.map(it => `
+        <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 space-y-1">
+          <span class="block text-[10px] font-bold text-slate-400">${it.title}</span>
+          <div class="flex items-baseline gap-1.5 flex-wrap font-mono">
+            <span class="text-[11px] text-slate-500 line-through">${it.before}</span>
+            <span class="text-xs font-black text-white">→ ${it.after}</span>
+          </div>
+          <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-black font-mono ${it.good ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+            ${it.diff}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderForecastTab(pop, cfg, res, baselineRes = null) {
+      renderEaComparisonCard(res, baselineRes);
+
       const gEl = document.getElementById('kpi-goal-prob');
       gEl.textContent = `${res.goalProb.toFixed(1)}%`;
       gEl.className = `text-2xl font-black font-mono mt-0.5 ${res.goalProb >= 50 ? 'text-emerald-400' : res.goalProb >= 20 ? 'text-sky-300' : 'text-amber-300'}`;
