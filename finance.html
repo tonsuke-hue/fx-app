@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX財務＆確定申告マネージャー v2.1｜出金仕分け・ETHガス代計算＆ログ・e-Tax・総資産</title>
+  <title>FX財務＆確定申告マネージャー v2.2｜出金仕分け・ETHガス代・e-Tax・総資産＆新旧NISA</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：ゴールド×ティール FX FIN）を即時生成 -->
   <script>
@@ -197,7 +197,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-black tracking-tight t-text truncate">FX財務＆確定申告</h1>
-            <span id="data-mode-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber); border-color: var(--amber-border);">v2.1</span>
+            <span id="data-mode-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber); border-color: var(--amber-border);">v2.2</span>
           </div>
           <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-text" class="truncate">● ローカル待機（タップでGAS接続）</span>
@@ -331,7 +331,7 @@
 
           <div class="md:col-span-7 p-3 rounded-xl t-sub border space-y-2">
             <div class="flex items-center justify-between text-[11px] font-extrabold">
-              <span class="t-emerald">🌱 税引後のSBI積立(NISA等)比率: <span id="split-sbi-ratio-lbl" class="font-mono">60%</span></span>
+              <span class="t-emerald">🌱 税引後のSBI積立(新NISA等)比率: <span id="split-sbi-ratio-lbl" class="font-mono">60%</span></span>
               <span class="t-profit">🎁 自由資金・ご褒美比率: <span id="split-free-ratio-lbl" class="font-mono">40%</span></span>
             </div>
             <input type="range" id="split-sbi-ratio" min="0" max="100" step="5" value="60" oninput="onSplitRatioChange(this.value)" class="w-full h-2 rounded-lg cursor-pointer">
@@ -362,7 +362,7 @@
 
           <div class="p-3.5 rounded-2xl border-2 space-y-1.5" style="background-color: var(--emerald-bg); border-color: var(--emerald-border);">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-black t-emerald">② 🌱 SBI積立・NISAへ</span>
+              <span class="font-black t-emerald">② 🌱 SBI積立・新NISAへ</span>
               <span id="res-sbi-pct" class="font-mono font-black t-emerald">0%</span>
             </div>
             <p id="res-sbi-yen" class="text-2xl sm:text-3xl font-black font-mono t-emerald">¥0</p>
@@ -490,7 +490,7 @@
     <!-- ===================================================================== -->
     <section id="view-eth_exp" class="hidden space-y-4">
 
-      <!-- 0. ⛽ ETH入出金 リアルタイムガス代 ＆ 実質コスト最適計算機（v2.1 NEW） -->
+      <!-- 0. ⛽ ETH入出金 リアルタイムガス代 ＆ 実質コスト最適計算機 -->
       <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--teal-border);">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -505,7 +505,6 @@
           </button>
         </div>
 
-        <!-- リアルタイムガス代「送金タイミング信号機」バー -->
         <div class="p-3 rounded-xl t-sub border grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
           <div class="sm:col-span-5 space-y-0.5">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -542,7 +541,6 @@
           </div>
         </div>
 
-        <!-- ルート切替 ＆ 希望金額入力（Phase 1〜7 隔離額プリセット連動） -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div class="md:col-span-5 space-y-1.5">
             <label class="block text-[10px] font-extrabold t-subtxt">① 今回のルートを選択</label>
@@ -566,7 +564,6 @@
           </div>
         </div>
 
-        <!-- 計算結果 3カード -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="p-3 rounded-xl border" style="background-color: var(--purple-bg); border-color: rgba(124, 58, 237, 0.30);">
             <div class="flex items-center justify-between gap-1">
@@ -590,7 +587,6 @@
           </div>
         </div>
 
-        <!-- 下のETH入出金ログへワンタップ転記バー -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t t-border">
           <span class="text-[10px] t-muted">💡 実際に送金が終わったら、下のボタンで確定申告用ETHログへそのまま登録できます</span>
           <div class="flex flex-wrap items-center gap-1.5 ml-auto">
@@ -689,7 +685,7 @@
         <div id="eth-log-list" class="p-3.5 space-y-2 max-h-[280px] overflow-y-auto"></div>
       </div>
 
-      <!-- 2. 📝 FX経費メモ帳（確定申告科目自動分類・VPS・Gemini按分・EA代） -->
+      <!-- 2. 📝 FX経費メモ帳 -->
       <div class="t-card rounded-2xl border overflow-hidden">
         <div class="p-4 border-b t-border space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -849,7 +845,7 @@
           <p class="font-black t-amber">💡 会社員（年末調整あり）がe-Taxで絶対に確認すべき3つのポイント</p>
           <p class="t-text"><strong>1. 住民税の徴収方法：</strong>申告書第二表で必ず <strong>『自分で納付（普通徴収）』</strong> を選択すると、FX分の住民税納付書が自宅へ届きます。</p>
           <p class="t-text"><strong>2. ふるさと納税（ワンストップ特例）：</strong>確定申告をすると無効になるため、<strong>寄附金控除も一緒にe-Taxへ入力</strong>してください。</p>
-          <p class="t-text"><strong>3. 雑所得20万円以下：</strong>所得税の確定申告は原則不要ですが、住民税の申告は1円でも利益があれば必要です。</p>
+          <p class="t-text"><strong>3. 雑所得20万円以下：</strong>所得税の確定申告は原則不要ですが、住民税の申告は1円でも利益があれば必要です（新旧NISAの運用益はすべて非課税・申告不要です）。</p>
         </div>
       </div>
 
@@ -896,7 +892,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- タブ4: 💰 総資産・SBI証券S&P500・その他資産・法人化ライン＆税率壁     -->
+    <!-- タブ4: 💰 総資産・SBI証券S&P500（iDeCo・新NISA・旧NISA）・その他資産 -->
     <!-- ===================================================================== -->
     <section id="view-assets" class="hidden space-y-4">
 
@@ -904,7 +900,7 @@
       <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--profit-border);">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p class="text-[11px] font-extrabold t-subtxt">💎 人生全体の総純資産（FX口座 ＋ ウォレット隔離 ＋ 外部出金 ＋ SBI証券 ＋ その他資産）</p>
+            <p class="text-[11px] font-extrabold t-subtxt">💎 人生全体の総純資産（FX口座 ＋ ウォレット隔離 ＋ 外部出金 ＋ SBI証券[iDeCo/新旧NISA] ＋ その他）</p>
             <p id="asset-grand-total" class="text-3xl sm:text-4xl font-black font-mono tracking-tight t-text mt-0.5">¥0</p>
           </div>
           <button type="button" onclick="recordAssetSnapshot()" class="px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
@@ -926,7 +922,7 @@
             <p id="asset-fx-withdraw" class="text-sm font-black font-mono t-profit mt-0.5">¥0</p>
           </div>
           <div class="t-sub border rounded-xl p-2.5">
-            <p class="text-[10px] font-bold t-emerald">SBI証券 S&amp;P500</p>
+            <p class="text-[10px] font-bold t-emerald">SBI証券 (iDeCo+新旧NISA)</p>
             <p id="asset-sbi-total" class="text-sm font-black font-mono t-emerald mt-0.5">¥0</p>
           </div>
           <div class="col-span-2 sm:col-span-1 t-sub border rounded-xl p-2.5">
@@ -947,7 +943,7 @@
         </div>
       </div>
 
-      <!-- 2. 🌱 SBI証券：eMAXIS Slim 米国株式(S&P500) 基準価額自動取得＆積立管理 -->
+      <!-- 2. 🌱 SBI証券：eMAXIS Slim 米国株式(S&P500) 3口座管理（iDeCo・新NISA・旧NISA） -->
       <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--emerald-border);">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -955,13 +951,13 @@
               <h3 class="text-sm sm:text-base font-black t-text">🌱 SBI証券：eMAXIS Slim 米国株式(S&amp;P500)</h3>
               <span id="sbi-monthly-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border" style="background-color: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-border);">毎月合計 ¥30,000 積立中</span>
             </div>
-            <p class="text-[11px] t-subtxt mt-0.5">保有口数を登録しておくと最新基準価額を自動取得して評価額と含み益を更新します</p>
+            <p class="text-[11px] t-subtxt mt-0.5">iDeCo・新NISA・旧NISAそれぞれの保有口数と取得元本を入れておくと、最新基準価額で評価額と含み益を一括自動計算します</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <button type="button" onclick="fetchSbiLatestNav(false)" id="btn-fetch-nav" class="px-2.5 py-1.5 rounded-xl t-sub border text-[11px] font-extrabold t-emerald t-hover active:scale-95">
               📡 最新基準価額を取得
             </button>
-            <button type="button" onclick="applyMonthlySbiContribution()" class="px-3 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shadow-sm active:scale-95">
+            <button type="button" onclick="applyMonthlySbiContribution()" class="px-3 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shadow-sm active:scale-95" title="iDeCoと新NISAに今月分の積立額と増加口数を自動加算します（旧NISAは積立停止枠のため加算されません）">
               ＋ 今月分を積立反映
             </button>
           </div>
@@ -991,67 +987,99 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 3口座グリッド：iDeCo / 新NISA（積立中） / 旧NISA（保有・運用中） -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- ① iDeCo -->
           <div class="p-3.5 rounded-2xl t-sub border space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-1.5">
               <div>
-                <span class="text-xs font-black t-text">🛡️ iDeCo（個人型確定拠出年金）</span>
+                <span class="text-xs font-black t-text">🛡️ iDeCo（確定拠出年金）</span>
                 <span class="block text-[10px] font-bold t-emerald">掛金全額 所得控除</span>
               </div>
-              <span id="sbi-ideco-gain-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0</span>
+              <span id="sbi-ideco-gain-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0</span>
             </div>
             <div class="px-3 py-2 rounded-xl t-card border flex items-baseline justify-between gap-2">
               <span class="text-[10px] font-bold t-subtxt">現在評価額</span>
               <span id="sbi-ideco-eval-display" class="text-base font-black font-mono t-emerald">¥0</span>
             </div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-1.5">
               <div>
                 <label class="block text-[9px] font-bold t-subtxt mb-0.5">毎月積立(円)</label>
-                <input type="number" id="sbi-ideco-monthly" step="1000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-ideco-monthly" step="1000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
               <div>
                 <label class="block text-[9px] font-bold t-subtxt mb-0.5">累計元本(円)</label>
-                <input type="number" id="sbi-ideco-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-ideco-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
               <div id="sbi-ideco-units-wrap">
                 <label class="block text-[9px] font-bold t-emerald mb-0.5">保有口数(口)</label>
-                <input type="number" id="sbi-ideco-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-ideco-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
               <div id="sbi-ideco-value-wrap" class="hidden">
                 <label class="block text-[9px] font-bold t-emerald mb-0.5">現在評価額(円)</label>
-                <input type="number" id="sbi-ideco-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-ideco-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
             </div>
           </div>
 
+          <!-- ② 新NISA（積立中） -->
           <div class="p-3.5 rounded-2xl t-sub border space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-1.5">
               <div>
-                <span class="text-xs font-black t-text">🌱 つみたてNISA（新NISA）</span>
-                <span class="block text-[10px] font-bold t-sky">運用益 非課税</span>
+                <span class="text-xs font-black t-text">🌱 新NISA（つみたて投資枠）</span>
+                <span class="block text-[10px] font-bold t-sky">運用益 非課税（積立中）</span>
               </div>
-              <span id="sbi-nisa-gain-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0</span>
+              <span id="sbi-nisa-gain-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0</span>
             </div>
             <div class="px-3 py-2 rounded-xl t-card border flex items-baseline justify-between gap-2">
               <span class="text-[10px] font-bold t-subtxt">現在評価額</span>
               <span id="sbi-nisa-eval-display" class="text-base font-black font-mono t-sky">¥0</span>
             </div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-1.5">
               <div>
                 <label class="block text-[9px] font-bold t-subtxt mb-0.5">毎月積立(円)</label>
-                <input type="number" id="sbi-nisa-monthly" step="1000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-nisa-monthly" step="1000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
               <div>
                 <label class="block text-[9px] font-bold t-subtxt mb-0.5">累計元本(円)</label>
-                <input type="number" id="sbi-nisa-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-nisa-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
               <div id="sbi-nisa-units-wrap">
                 <label class="block text-[9px] font-bold t-sky mb-0.5">保有口数(口)</label>
-                <input type="number" id="sbi-nisa-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-nisa-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
               </div>
               <div id="sbi-nisa-value-wrap" class="hidden">
                 <label class="block text-[9px] font-bold t-sky mb-0.5">現在評価額(円)</label>
-                <input type="number" id="sbi-nisa-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+                <input type="number" id="sbi-nisa-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- ③ 旧NISA（2023年以前・運用中） -->
+          <div class="p-3.5 rounded-2xl t-sub border space-y-2.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <div>
+                <span class="text-xs font-black t-text">📦 旧NISA（2023年以前）</span>
+                <span class="block text-[10px] font-bold t-teal">新規積立終了・保有運用のみ</span>
+              </div>
+              <span id="sbi-oldnisa-gain-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border t-profit">+¥0</span>
+            </div>
+            <div class="px-3 py-2 rounded-xl t-card border flex items-baseline justify-between gap-2">
+              <span class="text-[10px] font-bold t-subtxt">現在評価額</span>
+              <span id="sbi-oldnisa-eval-display" class="text-base font-black font-mono t-teal">¥0</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[9px] font-bold t-subtxt mb-0.5">取得元本(円)</label>
+                <input type="number" id="sbi-oldnisa-principal" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div id="sbi-oldnisa-units-wrap">
+                <label class="block text-[9px] font-bold t-teal mb-0.5">保有口数(口)</label>
+                <input type="number" id="sbi-oldnisa-units" step="100" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+              </div>
+              <div id="sbi-oldnisa-value-wrap" class="hidden">
+                <label class="block text-[9px] font-bold t-teal mb-0.5">現在評価額(円)</label>
+                <input type="number" id="sbi-oldnisa-value" step="10000" oninput="onSbiFieldChange()" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
               </div>
             </div>
           </div>
@@ -1059,7 +1087,7 @@
 
         <div class="p-3 rounded-xl t-sub border space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold t-text">🚀 S&amp;P500 積立 将来シミュレーション（5・10・20年後）</span>
+            <span class="text-xs font-extrabold t-text">🚀 S&amp;P500（iDeCo＋新旧NISA合算）将来シミュレーション</span>
             <div class="flex items-center gap-1 text-[11px] font-bold">
               <span class="t-subtxt">想定年利:</span>
               <select id="sbi-sim-rate" onchange="renderSbiSimulation()" class="t-input border rounded-lg px-2 py-1 text-xs font-extrabold outline-none">
@@ -1193,7 +1221,7 @@
       <!-- 6. 💾 全財務データ統合JSONバックアップ＆復元 -->
       <div class="t-card rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-2 no-print">
         <div>
-          <p class="text-xs font-black t-text">💾 全データ統合バックアップ（仕分け・ETH・経費・SBI・総資産・申告チェック）</p>
+          <p class="text-xs font-black t-text">💾 全データ統合バックアップ（仕分け・ETH・経費・SBI新旧NISA・総資産・申告チェック）</p>
           <p class="text-[10px] t-subtxt">機種変更や年末保管用に1つのJSONファイルでまるごと保存・復元できます</p>
         </div>
         <div class="flex items-center gap-2">
@@ -1302,7 +1330,7 @@
     let ethCalcRoute = 'deposit';
     let lastEthCalcSnapshot = { route: 'deposit', qty: 0, rate: 450000, feeYen: 0, amountYen: 100000 };
 
-    // 完全統合ステート
+    // 完全統合ステート（iDeCo・新NISA・旧NISAの3口座対応）
     let finState = {
       incomeInputMode: 'gensen',
       gensenAfterDed: 4200000,
@@ -1323,8 +1351,9 @@
         navPrice: 42219,
         navDate: '2026/11/27',
         navDiff: 90,
-        ideco: { monthly: 10000, principal: 120000, units: 30792, value: 130000 },
-        nisa:  { monthly: 20000, principal: 240000, units: 62768, value: 265000 }
+        ideco:   { monthly: 10000, principal: 120000, units: 30792, value: 130000 },
+        nisa:    { monthly: 20000, principal: 240000, units: 62768, value: 265000 },
+        oldNisa: { principal: 0, units: 0, value: 0 }
       },
       extraAssets: [
         { id: 'ex_eth_wallet',  category: '仮想通貨 (GMO/TW)',  name: 'GMOコイン / Trust Wallet 待機ETH', amount: 0 },
@@ -1612,8 +1641,9 @@
           if (p && typeof p === 'object') {
             const loadedNav = Math.max(1000, Number(p.sbi?.navPrice || 42219));
             const loadedOther = Number(p.otherIncome ?? 3000000);
-            const idecoVal = Number(p.sbi?.ideco?.value ?? 130000);
-            const nisaVal  = Number(p.sbi?.nisa?.value ?? 265000);
+            const idecoVal   = Number(p.sbi?.ideco?.value ?? 130000);
+            const nisaVal    = Number(p.sbi?.nisa?.value ?? 265000);
+            const oldNisaVal = Number(p.sbi?.oldNisa?.value ?? 0);
             finState = {
               ...finState,
               incomeInputMode: p.incomeInputMode === 'direct' ? 'direct' : 'gensen',
@@ -1646,6 +1676,11 @@
                   principal: Number(p.sbi?.nisa?.principal ?? 240000),
                   units:     Number(p.sbi?.nisa?.units ?? Math.round((nisaVal / loadedNav) * 10000)),
                   value:     nisaVal
+                },
+                oldNisa: {
+                  principal: Number(p.sbi?.oldNisa?.principal ?? 0),
+                  units:     Number(p.sbi?.oldNisa?.units ?? (oldNisaVal > 0 ? Math.round((oldNisaVal / loadedNav) * 10000) : 0)),
+                  value:     oldNisaVal
                 }
               },
               extraAssets: Array.isArray(p.extraAssets) ? p.extraAssets : finState.extraAssets,
@@ -1696,7 +1731,7 @@
     function updateSyncStatus(mode) {
       const el = document.getElementById('header-sync-text');
       const pill = document.getElementById('data-mode-pill');
-      if (pill) pill.textContent = useDemoMode ? 'DEMO' : (cloudData && cloudData.trades?.length > 0 ? 'LIVE v2.1' : 'v2.1');
+      if (pill) pill.textContent = useDemoMode ? 'DEMO' : (cloudData && cloudData.trades?.length > 0 ? 'LIVE v2.2' : 'v2.2');
       if (!el) return;
       if (useDemoMode) { el.textContent = '🧪 デモ試算モード中（いつでも解除可）'; return; }
       if (!cloudConfig.gasUrl) { el.textContent = '● GAS未連携（タップして接続）'; return; }
@@ -2131,7 +2166,6 @@
       });
       finState.allocations.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-      // その他資産の「納税用リザーブ口座」へ自動加算連動
       const taxAsset = (finState.extraAssets || []).find(x => x.id === 'ex_tax_reserve' || x.category === '納税用リザーブ口座');
       if (taxAsset && sp.taxYen > 0) {
         taxAsset.amount = Math.max(0, Math.round(Number(taxAsset.amount || 0)) + sp.taxYen);
@@ -2766,7 +2800,7 @@
     }
 
     // =========================================================================
-    // 10. タブ4：総資産・SBI証券S&P500基準価額自動取得・その他資産・法人化ライン
+    // 10. タブ4：総資産・SBI証券S&P500（iDeCo・新NISA・旧NISA）・その他資産
     // =========================================================================
     async function fetchJsonWithTimeout(url, ms = 6000) {
       const ctrl = new AbortController();
@@ -2819,16 +2853,18 @@
     function syncSbiValuesFromUnitsIfAuto() {
       if (finState.sbi.calcMode !== 'units') return;
       const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
-      finState.sbi.ideco.value = Math.round((Number(finState.sbi.ideco.units || 0) * nav) / 10000);
-      finState.sbi.nisa.value  = Math.round((Number(finState.sbi.nisa.units  || 0) * nav) / 10000);
+      finState.sbi.ideco.value   = Math.round((Number(finState.sbi.ideco.units   || 0) * nav) / 10000);
+      finState.sbi.nisa.value    = Math.round((Number(finState.sbi.nisa.units    || 0) * nav) / 10000);
+      finState.sbi.oldNisa.value = Math.round((Number(finState.sbi.oldNisa.units || 0) * nav) / 10000);
     }
 
     function setSbiCalcMode(mode) {
       const next = mode === 'manual' ? 'manual' : 'units';
       const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
       if (next === 'units' && finState.sbi.calcMode === 'manual') {
-        if (finState.sbi.ideco.value > 0 && !finState.sbi.ideco.units) finState.sbi.ideco.units = Math.round((finState.sbi.ideco.value / nav) * 10000);
-        if (finState.sbi.nisa.value > 0  && !finState.sbi.nisa.units)  finState.sbi.nisa.units  = Math.round((finState.sbi.nisa.value / nav) * 10000);
+        if (finState.sbi.ideco.value > 0   && !finState.sbi.ideco.units)   finState.sbi.ideco.units   = Math.round((finState.sbi.ideco.value / nav) * 10000);
+        if (finState.sbi.nisa.value > 0    && !finState.sbi.nisa.units)    finState.sbi.nisa.units    = Math.round((finState.sbi.nisa.value / nav) * 10000);
+        if (finState.sbi.oldNisa.value > 0 && !finState.sbi.oldNisa.units) finState.sbi.oldNisa.units = Math.round((finState.sbi.oldNisa.value / nav) * 10000);
       }
       finState.sbi.calcMode = next;
       syncSbiValuesFromUnitsIfAuto();
@@ -2849,20 +2885,24 @@
 
     function onSbiFieldChange() {
       const nav = Math.max(1, Number(finState.sbi.navPrice || 42219));
-      finState.sbi.ideco.monthly   = Math.max(0, Number(document.getElementById('sbi-ideco-monthly')?.value || 0));
-      finState.sbi.ideco.principal = Math.max(0, Number(document.getElementById('sbi-ideco-principal')?.value || 0));
-      finState.sbi.nisa.monthly    = Math.max(0, Number(document.getElementById('sbi-nisa-monthly')?.value || 0));
-      finState.sbi.nisa.principal  = Math.max(0, Number(document.getElementById('sbi-nisa-principal')?.value || 0));
+      finState.sbi.ideco.monthly     = Math.max(0, Number(document.getElementById('sbi-ideco-monthly')?.value || 0));
+      finState.sbi.ideco.principal   = Math.max(0, Number(document.getElementById('sbi-ideco-principal')?.value || 0));
+      finState.sbi.nisa.monthly      = Math.max(0, Number(document.getElementById('sbi-nisa-monthly')?.value || 0));
+      finState.sbi.nisa.principal    = Math.max(0, Number(document.getElementById('sbi-nisa-principal')?.value || 0));
+      finState.sbi.oldNisa.principal = Math.max(0, Number(document.getElementById('sbi-oldnisa-principal')?.value || 0));
 
       if (finState.sbi.calcMode === 'units') {
-        finState.sbi.ideco.units = Math.max(0, Math.round(Number(document.getElementById('sbi-ideco-units')?.value || 0)));
-        finState.sbi.nisa.units  = Math.max(0, Math.round(Number(document.getElementById('sbi-nisa-units')?.value || 0)));
+        finState.sbi.ideco.units   = Math.max(0, Math.round(Number(document.getElementById('sbi-ideco-units')?.value || 0)));
+        finState.sbi.nisa.units    = Math.max(0, Math.round(Number(document.getElementById('sbi-nisa-units')?.value || 0)));
+        finState.sbi.oldNisa.units = Math.max(0, Math.round(Number(document.getElementById('sbi-oldnisa-units')?.value || 0)));
         syncSbiValuesFromUnitsIfAuto();
       } else {
-        finState.sbi.ideco.value = Math.max(0, Math.round(Number(document.getElementById('sbi-ideco-value')?.value || 0)));
-        finState.sbi.nisa.value  = Math.max(0, Math.round(Number(document.getElementById('sbi-nisa-value')?.value || 0)));
-        finState.sbi.ideco.units = Math.round((finState.sbi.ideco.value / nav) * 10000);
-        finState.sbi.nisa.units  = Math.round((finState.sbi.nisa.value / nav) * 10000);
+        finState.sbi.ideco.value   = Math.max(0, Math.round(Number(document.getElementById('sbi-ideco-value')?.value || 0)));
+        finState.sbi.nisa.value    = Math.max(0, Math.round(Number(document.getElementById('sbi-nisa-value')?.value || 0)));
+        finState.sbi.oldNisa.value = Math.max(0, Math.round(Number(document.getElementById('sbi-oldnisa-value')?.value || 0)));
+        finState.sbi.ideco.units   = Math.round((finState.sbi.ideco.value / nav) * 10000);
+        finState.sbi.nisa.units    = Math.round((finState.sbi.nisa.value / nav) * 10000);
+        finState.sbi.oldNisa.units = Math.round((finState.sbi.oldNisa.value / nav) * 10000);
       }
       finState.idecoAnnual = finState.sbi.ideco.monthly * 12;
       saveFinState();
@@ -2886,7 +2926,7 @@
 
       saveFinState();
       renderAssetsTab(false);
-      showToast(`今月分の積立を反映！（iDeCo +${addIdecoUnits.toLocaleString()}口 ／ NISA +${addNisaUnits.toLocaleString()}口）`, 'success');
+      showToast(`今月分の積立を反映！（iDeCo +${addIdecoUnits.toLocaleString()}口 ／ 新NISA +${addNisaUnits.toLocaleString()}口）`, 'success');
     }
 
     function calcFutureCompound(presentVal, monthlyAdd, annualRatePct, years) {
@@ -2900,8 +2940,8 @@
       const wrap = document.getElementById('sbi-sim-cards');
       if (!wrap) return;
       const rate = Number(document.getElementById('sbi-sim-rate')?.value || 7);
-      const curSbi = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0);
-      const curPrin = Number(finState.sbi.ideco.principal || 0) + Number(finState.sbi.nisa.principal || 0);
+      const curSbi = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0);
+      const curPrin = Number(finState.sbi.ideco.principal || 0) + Number(finState.sbi.nisa.principal || 0) + Number(finState.sbi.oldNisa.principal || 0);
       const monthlyTotal = Number(finState.sbi.ideco.monthly || 0) + Number(finState.sbi.nisa.monthly || 0);
       wrap.innerHTML = [5, 10, 20].map(yr => {
         const fv = calcFutureCompound(curSbi, monthlyTotal, rate, yr);
@@ -2945,7 +2985,7 @@
 
     function recordAssetSnapshot() {
       const fx = getFxAccountFromCloud();
-      const sbiTotal = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0);
+      const sbiTotal = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0);
       const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
       const fxTotal = fx.balance + fx.walletCum + fx.withdrawCum;
       const total = fxTotal + sbiTotal + extraTotal;
@@ -3080,8 +3120,9 @@
       const fx = getFxAccountFromCloud();
       const ideco = finState.sbi.ideco;
       const nisa = finState.sbi.nisa;
+      const oldNisa = finState.sbi.oldNisa;
       const isUnitsMode = finState.sbi.calcMode !== 'manual';
-      const sbiTotal = Number(ideco.value || 0) + Number(nisa.value || 0);
+      const sbiTotal = Number(ideco.value || 0) + Number(nisa.value || 0) + Number(oldNisa.value || 0);
       const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
       const grandTotal = fx.balance + fx.walletCum + fx.withdrawCum + sbiTotal + extraTotal;
 
@@ -3111,6 +3152,8 @@
       document.getElementById('sbi-ideco-value-wrap')?.classList.toggle('hidden', isUnitsMode);
       document.getElementById('sbi-nisa-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
       document.getElementById('sbi-nisa-value-wrap')?.classList.toggle('hidden', isUnitsMode);
+      document.getElementById('sbi-oldnisa-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
+      document.getElementById('sbi-oldnisa-value-wrap')?.classList.toggle('hidden', isUnitsMode);
 
       document.getElementById('sbi-nav-date-badge').textContent = `基準日: ${finState.sbi.navDate || '-'}`;
       const df = Number(finState.sbi.navDiff || 0);
@@ -3128,22 +3171,32 @@
         document.getElementById('sbi-nisa-principal').value = nisa.principal;
         document.getElementById('sbi-nisa-units').value = nisa.units || 0;
         document.getElementById('sbi-nisa-value').value = nisa.value;
+        document.getElementById('sbi-oldnisa-principal').value = oldNisa.principal;
+        document.getElementById('sbi-oldnisa-units').value = oldNisa.units || 0;
+        document.getElementById('sbi-oldnisa-value').value = oldNisa.value;
       }
 
       document.getElementById('sbi-ideco-eval-display').textContent = formatYen(ideco.value);
       document.getElementById('sbi-nisa-eval-display').textContent = formatYen(nisa.value);
+      document.getElementById('sbi-oldnisa-eval-display').textContent = formatYen(oldNisa.value);
 
       const idecoGain = ideco.value - ideco.principal;
       const idecoPct = ideco.principal > 0 ? (idecoGain / ideco.principal) * 100 : 0;
       const igBadge = document.getElementById('sbi-ideco-gain-badge');
       igBadge.textContent = `${formatYen(idecoGain, true)} (${idecoPct >= 0 ? '+' : ''}${idecoPct.toFixed(1)}%)`;
-      igBadge.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${idecoGain >= 0 ? 't-profit' : 't-loss'}`;
+      igBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${idecoGain >= 0 ? 't-profit' : 't-loss'}`;
 
       const nisaGain = nisa.value - nisa.principal;
       const nisaPct = nisa.principal > 0 ? (nisaGain / nisa.principal) * 100 : 0;
       const ngBadge = document.getElementById('sbi-nisa-gain-badge');
       ngBadge.textContent = `${formatYen(nisaGain, true)} (${nisaPct >= 0 ? '+' : ''}${nisaPct.toFixed(1)}%)`;
-      ngBadge.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${nisaGain >= 0 ? 't-profit' : 't-loss'}`;
+      ngBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${nisaGain >= 0 ? 't-profit' : 't-loss'}`;
+
+      const oldNisaGain = oldNisa.value - oldNisa.principal;
+      const oldNisaPct = oldNisa.principal > 0 ? (oldNisaGain / oldNisa.principal) * 100 : 0;
+      const ogBadge = document.getElementById('sbi-oldnisa-gain-badge');
+      ogBadge.textContent = `${formatYen(oldNisaGain, true)} (${oldNisaPct >= 0 ? '+' : ''}${oldNisaPct.toFixed(1)}%)`;
+      ogBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${oldNisaGain >= 0 ? 't-profit' : 't-loss'}`;
 
       renderSbiSimulation();
 
@@ -3176,15 +3229,15 @@
         const gridCol = style.getPropertyValue('--card-border').trim();
 
         if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
-        const donutVals = [fx.balance, fx.walletCum, fx.withdrawCum, ideco.value, nisa.value, extraTotal];
+        const donutVals = [fx.balance, fx.walletCum, fx.withdrawCum, ideco.value, nisa.value, oldNisa.value, extraTotal];
         const hasAny = donutVals.some(v => v > 0);
         charts.donut = new Chart(document.getElementById('asset-donut-canvas'), {
           type: 'doughnut',
           data: {
-            labels: hasAny ? ['FX口座残高', 'ウォレット隔離', 'FX外部出金', 'SBI iDeCo', 'SBI NISA', '銀行・ETH等'] : ['資産未登録'],
+            labels: hasAny ? ['FX口座残高', 'ウォレット隔離', 'FX外部出金', 'SBI iDeCo', 'SBI 新NISA', 'SBI 旧NISA', '銀行・ETH等'] : ['資産未登録'],
             datasets: [{
               data: hasAny ? donutVals : [1],
-              backgroundColor: hasAny ? ['#0284c7', '#d97706', '#2563eb', '#059669', '#10b981', '#7c3aed'] : ['#94a3b8'],
+              backgroundColor: hasAny ? ['#0284c7', '#d97706', '#2563eb', '#059669', '#10b981', '#0d9488', '#7c3aed'] : ['#94a3b8'],
               borderWidth: 0
             }]
           },
@@ -3254,6 +3307,7 @@
           const p = JSON.parse(reader.result);
           if (p && typeof p === 'object') {
             finState = Object.assign(finState, p);
+            if (!finState.sbi.oldNisa) finState.sbi.oldNisa = { principal: 0, units: 0, value: 0 };
             if (Number(p.liveEthJpy) > 0) liveEthJpy = Number(p.liveEthJpy);
             saveFinState();
             populateYearSelect();
