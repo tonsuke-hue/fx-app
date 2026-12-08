@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX財務＆確定申告マネージャー v2.4｜出金仕分け・ETHガス代・e-Tax・総資産＆新旧NISA・商品別スポット管理</title>
+  <title>FX財務＆確定申告マネージャー v2.5｜出金仕分け・ETHガス代・e-Tax・総資産＆新旧NISA・商品別スポット管理</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：ゴールド×ティール FX FIN）を即時生成 -->
   <script>
@@ -197,7 +197,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-black tracking-tight t-text truncate">FX財務＆確定申告</h1>
-            <span id="data-mode-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber); border-color: var(--amber-border);">v2.4</span>
+            <span id="data-mode-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber); border-color: var(--amber-border);">v2.5</span>
           </div>
           <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-text" class="truncate">● ローカル待機（タップでGAS接続）</span>
@@ -821,7 +821,7 @@
                 <span id="etax-total-inc" class="font-mono font-extrabold t-text">¥0</span>
               </div>
               <div class="flex justify-between items-center">
-                <span class="t-subtxt">所得税（超過累進・FX増分）</span>
+                <span id="etax-inc-lbl" class="t-subtxt">所得税（超過累進・FX増分）</span>
                 <span id="etax-inc-tax" class="font-mono font-bold t-text">¥0</span>
               </div>
               <div class="flex justify-between items-center">
@@ -833,7 +833,7 @@
                 <span id="etax-national-due" class="font-mono text-sm font-black t-loss">¥0</span>
               </div>
               <div class="flex justify-between items-center p-2 rounded-lg border" style="background-color: var(--amber-bg); border-color: var(--amber-border);">
-                <span class="font-black t-amber">📅 翌年6月〜 納付（住民税10%）</span>
+                <span id="etax-resident-lbl" class="font-black t-amber">📅 翌年6月〜 納付（住民税10%）</span>
                 <span id="etax-resident-due" class="font-mono text-sm font-black t-amber">¥0</span>
               </div>
             </div>
@@ -900,7 +900,7 @@
       <div class="t-card rounded-2xl border-2 p-4 space-y-3.5" style="border-color: var(--profit-border);">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p class="text-[11px] font-extrabold t-subtxt">💎 人生全体の総純資産（FX口座 ＋ ウォレット隔離 ＋ 外部出金 ＋ SBI証券[iDeCo/新旧NISA] ＋ その他）</p>
+            <p class="text-[11px] font-extrabold t-subtxt">💎 人生全体の総純資産（FX口座 ＋ ウォレット隔離 ＋ SBI証券[iDeCo/新旧NISA] ＋ その他）</p>
             <p id="asset-grand-total" class="text-3xl sm:text-4xl font-black font-mono tracking-tight t-text mt-0.5">¥0</p>
           </div>
           <button type="button" onclick="recordAssetSnapshot()" class="px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
@@ -917,8 +917,8 @@
             <p class="text-[10px] font-bold t-amber">ウォレット隔離 (自動)</p>
             <p id="asset-fx-wallet" class="text-sm font-black font-mono t-amber mt-0.5">¥0</p>
           </div>
-          <div class="t-sub border rounded-xl p-2.5">
-            <p class="text-[10px] font-bold t-profit">FX外部出金計 (自動)</p>
+          <div class="t-sub border border-dashed rounded-xl p-2.5 opacity-85" title="外部出金後の資金はSBI証券・納税口座・銀行預金等に移動するため、二重計上を防ぐ目的で総純資産には合算せず元本回収率にのみ反映します">
+            <p class="text-[10px] font-bold t-profit">FX外部出金計 (合算外)</p>
             <p id="asset-fx-withdraw" class="text-sm font-black font-mono t-profit mt-0.5">¥0</p>
           </div>
           <div class="t-sub border rounded-xl p-2.5">
@@ -1238,7 +1238,7 @@
               </button>
             </div>
           </div>
-          <input type="range" id="corp-sim-slider" min="500000" max="20000000" step="500000" value="3000000" oninput="renderCorpSection()" class="w-full h-2 rounded-lg cursor-pointer">
+          <input type="range" id="corp-sim-slider" min="500000" max="20000000" step="500000" value="3000000" oninput="renderCorpSection(null, false)" class="w-full h-2 rounded-lg cursor-pointer">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1316,7 +1316,7 @@
   </nav>
 
   <!-- ==================== GAS連携設定モーダル ==================== -->
-  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)closeCloudModal()">
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)closeCloudModal()">
     <div class="t-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 animate-slide-up">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black t-text">☁️ FX Calendar（GAS）連携設定</h3>
@@ -1429,6 +1429,7 @@
     };
 
     const charts = { donut: null, history: null, corp: null };
+    let assetChartsTimer = null;
 
     // =========================================================================
     // 2. 汎用ユーティリティ・テーマ同期
@@ -1484,10 +1485,17 @@
       }, 2800);
     }
 
-    function copyTextSafe(text) {
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
+        ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.left = '-9999px';
         document.body.appendChild(ta);
@@ -1617,16 +1625,20 @@
     function computeTaxSummary(fxNet, ethNet, totalExpenses, salaryTaxable, effectiveIdecoDed) {
       const grossRev = fxNet + ethNet;
       const miscIncome = Math.max(0, grossRev - totalExpenses);
-      const baseTaxable = Math.max(0, Math.round(salaryTaxable - effectiveIdecoDed));
-      const combinedTaxable = baseTaxable + miscIncome;
+      const sal = Math.max(0, Math.round(salaryTaxable || 0));
+      const idecoDed = Math.max(0, Math.round(effectiveIdecoDed || 0));
+      const baseTaxable = Math.max(0, sal - idecoDed);
+      const combinedTaxable = Math.max(0, sal + miscIncome - idecoDed);
 
-      const tBase = calcJapanIncomeTaxParts(baseTaxable);
+      // 会社で源泉徴収済みのベース税額（年末調整未申告のiDeCoは未反映）と比較し、確定申告時の実質追加納付額を算出
+      const tWithheld = calcJapanIncomeTaxParts(sal);
       const tComb = calcJapanIncomeTaxParts(combinedTaxable);
 
-      const fxIncTax = Math.max(0, Math.round(tComb.baseTax - tBase.baseTax));
-      const fxReconTax = Math.max(0, Math.round(tComb.reconTax - tBase.reconTax));
+      const fxIncTax = Math.max(0, Math.round(tComb.baseTax - tWithheld.baseTax));
+      const fxReconTax = Math.max(0, Math.round(tComb.reconTax - tWithheld.reconTax));
       const nationalTaxDue = fxIncTax + fxReconTax;
-      const residentTaxDue = Math.max(0, Math.round(miscIncome * 0.10));
+      // e-TaxでiDeCoを追加申告する場合、翌年6月からの住民税も掛金×10%分軽減されるため純増分で算出
+      const residentTaxDue = Math.max(0, Math.round((miscIncome - idecoDed) * 0.10));
       const totalTaxDue = nationalTaxDue + residentTaxDue;
 
       const marginalPct = tComb.bracket.incRate * 102.1 + 10.0;
@@ -1681,6 +1693,159 @@
       return out;
     }
 
+    function createDefaultExtraAssets() {
+      return [
+        { id: 'ex_eth_wallet',  category: '仮想通貨 (GMO/TW)',  name: 'GMOコイン / Trust Wallet 待機ETH', amount: 0 },
+        { id: 'ex_tax_reserve', category: '納税用リザーブ口座', name: '確定申告 納税用プール',             amount: 0 }
+      ];
+    }
+
+    function safeNum(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function sanitizeId(rawId, prefix = 'item') {
+      const s = String(rawId || '').trim();
+      return s || genId(prefix);
+    }
+
+    function normalizeFinState(raw) {
+      const p = (raw && typeof raw === 'object') ? raw : {};
+      const sbiRaw = (p.sbi && typeof p.sbi === 'object') ? p.sbi : {};
+      const loadedNav = Math.max(1000, Math.round(safeNum(sbiRaw.navPrice, 42219)));
+      const loadedOther = Math.max(0, Math.round(safeNum(p.otherIncome, 3000000)));
+      const idecoVal   = Math.max(0, Math.round(safeNum(sbiRaw.ideco?.value, 130000)));
+      const nisaVal    = Math.max(0, Math.round(safeNum(sbiRaw.nisa?.value, 265000)));
+      const oldNisaVal = Math.max(0, Math.round(safeNum(sbiRaw.oldNisa?.value, 0)));
+      const idecoMonthly = Math.max(0, Math.round(safeNum(sbiRaw.ideco?.monthly, 10000)));
+      const idecoAnnual = p.idecoAnnual !== undefined && Number.isFinite(Number(p.idecoAnnual))
+        ? Math.max(0, Math.round(Number(p.idecoAnnual)))
+        : idecoMonthly * 12;
+
+      const normAllocations = Array.isArray(p.allocations)
+        ? p.allocations.filter(a => a && typeof a === 'object').map(a => ({
+            id: sanitizeId(a.id, 'al'),
+            date: String(a.date || todayStr),
+            total: Math.max(0, Math.round(safeNum(a.total, 0))),
+            taxYen: Math.max(0, Math.round(safeNum(a.taxYen, 0))),
+            sbiYen: Math.max(0, Math.round(safeNum(a.sbiYen, 0))),
+            freeYen: Math.max(0, Math.round(safeNum(a.freeYen, 0))),
+            memo: String(a.memo || '')
+          }))
+        : [];
+
+      const normEthLogs = Array.isArray(p.ethLogs)
+        ? p.ethLogs.filter(x => x && typeof x === 'object').map(x => ({
+            id: sanitizeId(x.id, 'eth'),
+            date: String(x.date || todayStr),
+            route: ['deposit', 'withdraw', 'sell'].includes(x.route) ? x.route : 'deposit',
+            qty: Math.max(0, safeNum(x.qty, 0)),
+            buyRate: Math.max(0, Math.round(safeNum(x.buyRate, 0))),
+            sellRate: Math.max(0, Math.round(safeNum(x.sellRate, 0))),
+            diffPnl: Math.round(safeNum(x.diffPnl, 0)),
+            feeYen: Math.abs(Math.round(safeNum(x.feeYen, 0))),
+            memo: String(x.memo || '')
+          }))
+        : [];
+
+      const normExpenses = Array.isArray(p.expenses)
+        ? p.expenses.filter(x => x && typeof x === 'object').map(x => ({
+            id: sanitizeId(x.id, 'exp'),
+            date: String(x.date || todayStr),
+            category: String(x.category || 'その他経費'),
+            amount: Math.abs(Math.round(safeNum(x.amount, 0))),
+            memo: String(x.memo || '')
+          }))
+        : [];
+
+      const normSpots = Array.isArray(sbiRaw.spots)
+        ? sbiRaw.spots.filter(x => x && typeof x === 'object').map(x => ({
+            id: sanitizeId(x.id, 'spot'),
+            date: String(x.date || todayStr),
+            account: String(x.account || '新NISA 成長枠'),
+            name: String(x.name || '名称未設定'),
+            principal: Math.max(0, Math.round(safeNum(x.principal, 0))),
+            value: Math.max(0, Math.round(safeNum(x.value, safeNum(x.principal, 0))))
+          }))
+        : [];
+
+      const normExtraAssets = Array.isArray(p.extraAssets)
+        ? p.extraAssets.filter(x => x && typeof x === 'object').map(x => ({
+            id: sanitizeId(x.id, 'ex'),
+            category: String(x.category || 'その他資産'),
+            name: String(x.name || '資産'),
+            amount: Math.max(0, Math.round(safeNum(x.amount, 0)))
+          }))
+        : createDefaultExtraAssets();
+
+      const normSnapshots = Array.isArray(p.assetSnapshots)
+        ? p.assetSnapshots.filter(s => s && typeof s === 'object' && s.date).map(s => ({
+            date: String(s.date),
+            total: Math.max(0, Math.round(safeNum(s.total, 0))),
+            fxTotal: Math.max(0, Math.round(safeNum(s.fxTotal, 0))),
+            sbiTotal: Math.max(0, Math.round(safeNum(s.sbiTotal, 0))),
+            extraTotal: Math.max(0, Math.round(safeNum(s.extraTotal, 0)))
+          }))
+        : [];
+
+      const fxOv = (p.fxOverrideYen === '' || p.fxOverrideYen === null || p.fxOverrideYen === undefined)
+        ? ''
+        : (Number.isFinite(Number(p.fxOverrideYen)) ? Math.round(Number(p.fxOverrideYen)) : '');
+
+      return {
+        incomeInputMode: p.incomeInputMode === 'direct' ? 'direct' : 'gensen',
+        gensenAfterDed: Math.max(0, Math.round(safeNum(p.gensenAfterDed, loadedOther + 1200000))),
+        gensenTotalDed: Math.max(0, Math.round(safeNum(p.gensenTotalDed, 1200000))),
+        otherIncome: loadedOther,
+        idecoAdjustedAtWork: p.idecoAdjustedAtWork !== undefined ? Boolean(p.idecoAdjustedAtWork) : true,
+        idecoAnnual,
+        baseTaxPool: Math.max(0, Math.round(safeNum(p.baseTaxPool, 0))),
+        fxOverrideYen: fxOv,
+        sbiRatioPct: Math.min(100, Math.max(0, Math.round(safeNum(p.sbiRatioPct, 60)))),
+        taxBufferPct: Math.min(20, Math.max(0, safeNum(p.taxBufferPct, 3))),
+        allocations: normAllocations,
+        checklist: (p.checklist && typeof p.checklist === 'object' && !Array.isArray(p.checklist)) ? { ...p.checklist } : {},
+        ethLogs: normEthLogs,
+        expenses: normExpenses,
+        sbi: {
+          calcMode: sbiRaw.calcMode === 'manual' ? 'manual' : 'units',
+          spotViewMode: sbiRaw.spotViewMode === 'history' ? 'history' : 'grouped',
+          navPrice: loadedNav,
+          navDate: String(sbiRaw.navDate || '2026/11/27'),
+          navDiff: Math.round(safeNum(sbiRaw.navDiff, 0)),
+          ideco: {
+            monthly:   idecoMonthly,
+            principal: Math.max(0, Math.round(safeNum(sbiRaw.ideco?.principal, 120000))),
+            units:     Math.max(0, Math.round(safeNum(sbiRaw.ideco?.units, Math.round((idecoVal / loadedNav) * 10000)))),
+            value:     idecoVal
+          },
+          nisa: {
+            monthly:   Math.max(0, Math.round(safeNum(sbiRaw.nisa?.monthly, 20000))),
+            principal: Math.max(0, Math.round(safeNum(sbiRaw.nisa?.principal, 240000))),
+            units:     Math.max(0, Math.round(safeNum(sbiRaw.nisa?.units, Math.round((nisaVal / loadedNav) * 10000)))),
+            value:     nisaVal
+          },
+          oldNisa: {
+            principal: Math.max(0, Math.round(safeNum(sbiRaw.oldNisa?.principal, 0))),
+            units:     Math.max(0, Math.round(safeNum(sbiRaw.oldNisa?.units, oldNisaVal > 0 ? Math.round((oldNisaVal / loadedNav) * 10000) : 0))),
+            value:     oldNisaVal
+          },
+          spots: normSpots
+        },
+        extraAssets: normExtraAssets,
+        assetSnapshots: normSnapshots,
+        mergedLegacyTax: Boolean(p.mergedLegacyTax)
+      };
+    }
+
+    function syncTaxReserveExtraAsset(snapArg = null) {
+      const taxAsset = (finState.extraAssets || []).find(x => x.id === 'ex_tax_reserve');
+      if (!taxAsset) return;
+      const snap = snapArg || computeYearSnapshot();
+      taxAsset.amount = snap.currentTaxPool;
+    }
+
     function loadAllLocalData() {
       try {
         const cRaw = localStorage.getItem(SHARED_CLOUD_KEY);
@@ -1704,57 +1869,8 @@
         if (fRaw) {
           const p = JSON.parse(fRaw);
           if (p && typeof p === 'object') {
-            const loadedNav = Math.max(1000, Number(p.sbi?.navPrice || 42219));
-            const loadedOther = Number(p.otherIncome ?? 3000000);
-            const idecoVal   = Number(p.sbi?.ideco?.value ?? 130000);
-            const nisaVal    = Number(p.sbi?.nisa?.value ?? 265000);
-            const oldNisaVal = Number(p.sbi?.oldNisa?.value ?? 0);
-            finState = {
-              ...finState,
-              incomeInputMode: p.incomeInputMode === 'direct' ? 'direct' : 'gensen',
-              gensenAfterDed: Number(p.gensenAfterDed ?? (loadedOther + 1200000)),
-              gensenTotalDed: Number(p.gensenTotalDed ?? 1200000),
-              otherIncome: loadedOther,
-              idecoAdjustedAtWork: p.idecoAdjustedAtWork !== undefined ? Boolean(p.idecoAdjustedAtWork) : true,
-              idecoAnnual: Number(p.idecoAnnual ?? 120000),
-              baseTaxPool: Number(p.baseTaxPool ?? 0),
-              fxOverrideYen: p.fxOverrideYen ?? '',
-              sbiRatioPct: Number(p.sbiRatioPct ?? 60),
-              taxBufferPct: Number(p.taxBufferPct ?? 3),
-              allocations: Array.isArray(p.allocations) ? p.allocations : [],
-              checklist: (p.checklist && typeof p.checklist === 'object') ? p.checklist : {},
-              ethLogs: Array.isArray(p.ethLogs) ? p.ethLogs : [],
-              expenses: Array.isArray(p.expenses) ? p.expenses : [],
-              sbi: {
-                calcMode: p.sbi?.calcMode === 'manual' ? 'manual' : 'units',
-                spotViewMode: p.sbi?.spotViewMode === 'history' ? 'history' : 'grouped',
-                navPrice: loadedNav,
-                navDate: String(p.sbi?.navDate || '2026/11/27'),
-                navDiff: Number(p.sbi?.navDiff ?? 0),
-                ideco: {
-                  monthly:   Number(p.sbi?.ideco?.monthly ?? 10000),
-                  principal: Number(p.sbi?.ideco?.principal ?? 120000),
-                  units:     Number(p.sbi?.ideco?.units ?? Math.round((idecoVal / loadedNav) * 10000)),
-                  value:     idecoVal
-                },
-                nisa: {
-                  monthly:   Number(p.sbi?.nisa?.monthly ?? 20000),
-                  principal: Number(p.sbi?.nisa?.principal ?? 240000),
-                  units:     Number(p.sbi?.nisa?.units ?? Math.round((nisaVal / loadedNav) * 10000)),
-                  value:     nisaVal
-                },
-                oldNisa: {
-                  principal: Number(p.sbi?.oldNisa?.principal ?? 0),
-                  units:     Number(p.sbi?.oldNisa?.units ?? (oldNisaVal > 0 ? Math.round((oldNisaVal / loadedNav) * 10000) : 0)),
-                  value:     oldNisaVal
-                },
-                spots: Array.isArray(p.sbi?.spots) ? p.sbi.spots : []
-              },
-              extraAssets: Array.isArray(p.extraAssets) ? p.extraAssets : finState.extraAssets,
-              assetSnapshots: Array.isArray(p.assetSnapshots) ? p.assetSnapshots : [],
-              mergedLegacyTax: Boolean(p.mergedLegacyTax)
-            };
-            if (Number(p.liveEthJpy) > 0) liveEthJpy = Number(p.liveEthJpy);
+            finState = normalizeFinState(p);
+            if (Number(p.liveEthJpy) > 0) liveEthJpy = Math.round(Number(p.liveEthJpy));
           }
         }
       } catch (e) {}
@@ -1765,28 +1881,31 @@
           if (tRaw) {
             const t = JSON.parse(tRaw);
             if (t && typeof t === 'object') {
-              if (t.incomeInputMode) finState.incomeInputMode = t.incomeInputMode;
+              if (t.incomeInputMode) finState.incomeInputMode = t.incomeInputMode === 'direct' ? 'direct' : 'gensen';
               if (Number(t.gensenAfterDed) > 0) finState.gensenAfterDed = Number(t.gensenAfterDed);
               if (Number(t.gensenTotalDed) >= 0) finState.gensenTotalDed = Number(t.gensenTotalDed);
               if (t.idecoAdjustedAtWork !== undefined) finState.idecoAdjustedAtWork = Boolean(t.idecoAdjustedAtWork);
               if (Number(t.baseTaxPool) > 0) finState.baseTaxPool = Number(t.baseTaxPool);
               if (Array.isArray(t.allocations) && t.allocations.length > 0) {
                 const exIds = new Set(finState.allocations.map(a => a.id));
-                t.allocations.forEach(a => { if (!exIds.has(a.id)) finState.allocations.push(a); });
+                t.allocations.forEach(a => { if (a && !exIds.has(a.id)) finState.allocations.push(a); });
               }
               if (Array.isArray(t.localExpenses) && t.localExpenses.length > 0) {
                 const exIds = new Set(finState.expenses.map(e => e.id));
-                t.localExpenses.forEach(e => { if (!exIds.has(e.id)) finState.expenses.push(e); });
+                t.localExpenses.forEach(e => { if (e && !exIds.has(e.id)) finState.expenses.push(e); });
               }
               if (t.checklist && typeof t.checklist === 'object') {
                 finState.checklist = { ...t.checklist, ...finState.checklist };
               }
               finState.mergedLegacyTax = true;
+              finState = normalizeFinState(finState);
               saveFinState();
             }
           }
         }
       } catch (e) {}
+
+      syncTaxReserveExtraAsset();
     }
 
     function saveFinState() {
@@ -1798,7 +1917,7 @@
     function updateSyncStatus(mode) {
       const el = document.getElementById('header-sync-text');
       const pill = document.getElementById('data-mode-pill');
-      if (pill) pill.textContent = useDemoMode ? 'DEMO' : (cloudData && cloudData.trades?.length > 0 ? 'LIVE v2.4' : 'v2.4');
+      if (pill) pill.textContent = useDemoMode ? 'DEMO' : (cloudData && cloudData.trades?.length > 0 ? 'LIVE v2.5' : 'v2.5');
       if (!el) return;
       if (useDemoMode) { el.textContent = '🧪 デモ試算モード中（いつでも解除可）'; return; }
       if (!cloudConfig.gasUrl) { el.textContent = '● GAS未連携（タップして接続）'; return; }
@@ -2035,6 +2154,7 @@
 
     function onYearChange(yr) {
       selectedYear = String(yr);
+      syncTaxReserveExtraAsset();
       renderAll();
     }
 
@@ -2200,6 +2320,7 @@
       finState.gensenTotalDed = Math.max(0, Number(document.getElementById('cfg-gensen-ded')?.value || 0));
       finState.otherIncome = Math.max(0, Number(document.getElementById('cfg-other-income')?.value || 0));
       finState.idecoAnnual = Math.max(0, Number(document.getElementById('cfg-ideco-annual')?.value || 0));
+      finState.sbi.ideco.monthly = Math.round(finState.idecoAnnual / 12);
       finState.baseTaxPool = Math.max(0, Number(document.getElementById('cfg-base-tax-pool')?.value || 0));
       const ov = document.getElementById('cfg-fx-override')?.value;
       finState.fxOverrideYen = (ov === undefined || ov === '') ? '' : Number(ov);
@@ -2208,6 +2329,7 @@
         finState.otherIncome = Math.max(0, Math.round(finState.gensenAfterDed - finState.gensenTotalDed));
       }
 
+      syncTaxReserveExtraAsset();
       saveFinState();
       renderAll(true);
     }
@@ -2233,10 +2355,7 @@
       });
       finState.allocations.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-      const taxAsset = (finState.extraAssets || []).find(x => x.id === 'ex_tax_reserve' || x.category === '納税用リザーブ口座');
-      if (taxAsset && sp.taxYen > 0) {
-        taxAsset.amount = Math.max(0, Math.round(Number(taxAsset.amount || 0)) + sp.taxYen);
-      }
+      syncTaxReserveExtraAsset();
 
       document.getElementById('split-memo-input').value = '';
       saveFinState();
@@ -2245,14 +2364,8 @@
     }
 
     function deleteAllocation(id) {
-      const target = (finState.allocations || []).find(a => a.id === id);
       finState.allocations = (finState.allocations || []).filter(a => a.id !== id);
-      if (target && target.taxYen > 0) {
-        const taxAsset = (finState.extraAssets || []).find(x => x.id === 'ex_tax_reserve' || x.category === '納税用リザーブ口座');
-        if (taxAsset) {
-          taxAsset.amount = Math.max(0, Math.round(Number(taxAsset.amount || 0)) - Math.round(Number(target.taxYen || 0)));
-        }
-      }
+      syncTaxReserveExtraAsset();
       saveFinState();
       renderAll();
       showToast('仕分け履歴を削除しました');
@@ -2326,7 +2439,7 @@
                 <span class="t-profit">🎁 自由 ${formatYen(a.freeYen)}</span>
               </div>
             </div>
-            <button type="button" onclick="deleteAllocation('${escapeHtml(a.id)}')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-muted hover:text-rose-600 shrink-0">削除</button>
+            <button type="button" data-action="delete-alloc" data-id="${escapeHtml(a.id)}" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-muted hover:text-rose-600 shrink-0">削除</button>
           </div>
         `).join('');
       }
@@ -2508,9 +2621,9 @@
       };
     }
 
-    function copyEthCalcQty() {
+    async function copyEthCalcQty() {
       const q = String(lastEthCalcSnapshot.qty.toFixed(4));
-      if (copyTextSafe(q)) showToast(`ETH数量「${q}」をコピーしました！`, 'success');
+      if (await copyTextSafe(q)) showToast(`ETH数量「${q}」をコピーしました！`, 'success');
       else showToast('コピーに失敗しました', 'error');
     }
 
@@ -2702,7 +2815,7 @@
                 <span class="block font-extrabold ${x.diffPnl > 0 ? 't-profit' : x.diffPnl < 0 ? 't-loss' : 't-text'}">差益 ${formatYen(x.diffPnl, true)}</span>
                 <span class="block text-[10px] font-bold t-amber">ガス代 ${formatYen(x.feeYen)}</span>
               </div>
-              <button type="button" onclick="removeEthLogItem('${escapeHtml(x.id)}')" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
+              <button type="button" data-action="remove-eth" data-id="${escapeHtml(x.id)}" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
             </div>
           </div>
         `).join('');
@@ -2723,7 +2836,7 @@
             </div>
             <div class="flex items-center gap-2.5 shrink-0">
               <span class="text-sm font-black font-mono t-amber">${formatYen(x.amount)}</span>
-              <button type="button" onclick="removeExpenseItem('${escapeHtml(x.id)}')" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
+              <button type="button" data-action="remove-exp" data-id="${escapeHtml(x.id)}" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
             </div>
           </div>
         `).join('');
@@ -2747,7 +2860,7 @@
         const checked = Boolean(finState.checklist[it.id]);
         return `
           <label class="p-2.5 rounded-xl t-sub border flex items-start gap-2.5 cursor-pointer transition-opacity ${checked ? 'opacity-60' : ''}">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklistItem('${it.id}')" class="w-4 h-4 mt-0.5 accent-teal-700 shrink-0">
+            <input type="checkbox" ${checked ? 'checked' : ''} data-action="toggle-check" data-id="${escapeHtml(it.id)}" class="w-4 h-4 mt-0.5 accent-teal-700 shrink-0">
             <div class="min-w-0">
               <p class="font-extrabold t-text ${checked ? 'line-through' : ''}">${escapeHtml(it.title)}</p>
               <p class="text-[10px] t-muted mt-0.5 leading-snug">${escapeHtml(it.sub)}</p>
@@ -2781,6 +2894,11 @@
       document.getElementById('etax-base-inc-lbl').textContent = finState.idecoAdjustedAtWork
         ? 'ベース課税所得（源泉徴収票・iDeCo控除済）'
         : `ベース課税所得（iDeCo -${formatMan(snap.effectiveIdecoDed)}反映）`;
+      const hasExtraIdeco = snap.effectiveIdecoDed > 0;
+      const incLbl = document.getElementById('etax-inc-lbl');
+      if (incLbl) incLbl.textContent = hasExtraIdeco ? '所得税（超過累進・FX増分−iDeCo控除）' : '所得税（超過累進・FX増分）';
+      const resLbl = document.getElementById('etax-resident-lbl');
+      if (resLbl) resLbl.textContent = hasExtraIdeco ? '📅 翌年6月〜 納付（住民税10%・iDeCo控除反映）' : '📅 翌年6月〜 納付（住民税10%）';
       document.getElementById('etax-base-inc').textContent = formatYen(snap.tax.baseTaxable);
       document.getElementById('etax-total-inc').textContent = formatYen(snap.tax.combinedTaxable);
       document.getElementById('etax-inc-tax').textContent = formatYen(snap.tax.fxIncTax);
@@ -2810,7 +2928,7 @@
       renderChecklist();
     }
 
-    function copyETaxSummary() {
+    async function copyETaxSummary() {
       const snap = computeYearSnapshot();
       const idecoNote = finState.idecoAdjustedAtWork ? '年末調整で申告済（二重控除防止ON）' : `e-Taxで追加控除 ${formatYen(snap.effectiveIdecoDed)}`;
       const lines = [
@@ -2831,7 +2949,7 @@
         `・合計推定税額：${formatYen(snap.tax.totalTaxDue)}（確保済プール：${formatYen(snap.currentTaxPool)}）`,
         `※住民税は「自分で納付（普通徴収）」を選択`
       ];
-      if (copyTextSafe(lines.join('\n'))) showToast('e-Tax転記用メモをコピーしました！', 'success');
+      if (await copyTextSafe(lines.join('\n'))) showToast('e-Tax転記用メモをコピーしました！', 'success');
       else showToast('コピーに失敗しました', 'error');
     }
 
@@ -2972,8 +3090,13 @@
         finState.sbi.oldNisa.units = Math.round((finState.sbi.oldNisa.value / nav) * 10000);
       }
       finState.idecoAnnual = finState.sbi.ideco.monthly * 12;
+      const idecoInp = document.getElementById('cfg-ideco-annual');
+      if (idecoInp) idecoInp.value = finState.idecoAnnual;
       saveFinState();
-      renderGuardHero(computeYearSnapshot());
+      const snap = computeYearSnapshot();
+      renderGuardHero(snap);
+      renderSplitTab(snap, true);
+      renderFilingTab(snap);
       renderAssetsTab(true);
     }
 
@@ -3190,6 +3313,19 @@
       const item = finState.extraAssets.find(x => x.id === id);
       if (!item) return;
       item.amount = Math.max(0, Math.round(Number(rawVal || 0)));
+      if (id === 'ex_tax_reserve') {
+        const yrPrefix = `${selectedYear}-`;
+        const allocTaxSum = (finState.allocations || [])
+          .filter(a => a && String(a.date || '').startsWith(yrPrefix))
+          .reduce((s, a) => s + Math.round(Number(a.taxYen || 0)), 0);
+        finState.baseTaxPool = Math.max(0, item.amount - allocTaxSum);
+        const baseInp = document.getElementById('cfg-base-tax-pool');
+        if (baseInp) baseInp.value = finState.baseTaxPool;
+        const snap = computeYearSnapshot();
+        renderGuardHero(snap);
+        renderSplitTab(snap, true);
+        renderFilingTab(snap);
+      }
       saveFinState();
       renderAssetsTab(true);
     }
@@ -3204,8 +3340,8 @@
       const fx = getFxAccountFromCloud();
       const spotTot = getSbiSpotTotals();
       const sbiTotal = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0) + spotTot.valueSum;
-      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
-      const fxTotal = fx.balance + fx.walletCum + fx.withdrawCum;
+      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Math.max(0, Math.round(Number(x.amount || 0))), 0);
+      const fxTotal = fx.balance + fx.walletCum;
       const total = fxTotal + sbiTotal + extraTotal;
 
       const idx = finState.assetSnapshots.findIndex(s => s.date === todayStr);
@@ -3229,11 +3365,11 @@
       }
       const clamped = Math.min(20000000, Math.max(500000, Math.round(annualEst / 500000) * 500000));
       document.getElementById('corp-sim-slider').value = clamped;
-      renderCorpSection(snap);
+      renderCorpSection(snap, false);
       showToast(`年間着地ペース目安 ${formatMan(clamped)} を反映しました`, 'info');
     }
 
-    function renderCorpSection(snapArg = null) {
+    function renderCorpSection(snapArg = null, redrawChart = true) {
       const snap = snapArg || computeYearSnapshot();
       const { salaryTaxable, effectiveIdecoDed } = getEffectiveSalaryAndIdeco();
       const simProfit = Number(document.getElementById('corp-sim-slider')?.value || 3000000);
@@ -3272,7 +3408,7 @@
       }
 
       const canvas = document.getElementById('corp-compare-canvas');
-      if (canvas && !document.getElementById('view-assets').classList.contains('hidden')) {
+      if (redrawChart && canvas && !document.getElementById('view-assets').classList.contains('hidden')) {
         const pts = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 2000];
         const style = getComputedStyle(document.documentElement);
         const txtCol = style.getPropertyValue('--text-sub').trim();
@@ -3317,7 +3453,7 @@
 
       const curComb = snap.tax.combinedTaxable;
       document.getElementById('tax-walls-tbody').innerHTML = TAX_BRACKETS.map(b => {
-        const isHere = curComb >= b.min && curComb <= b.max;
+        const isHere = b.min === 0 ? (curComb >= 0 && curComb <= b.max) : (curComb > b.min && curComb <= b.max);
         const rangeLbl = b.max === Infinity ? `${formatMan(b.min)} 超` : `${formatMan(b.min)} 〜 ${formatMan(b.max)}`;
         const totRate = (b.incRate * 102.1 + 10).toFixed(1);
         const remainTxt = isHere && b.max !== Infinity ? `👉 現在地（次の壁まで ${formatYen(b.max - curComb)}）` : b.note;
@@ -3344,7 +3480,7 @@
 
       const sbiTotal = Number(ideco.value || 0) + Number(nisa.value || 0) + Number(oldNisa.value || 0) + spotTot.valueSum;
       const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Math.max(0, Math.round(Number(x.amount || 0))), 0);
-      const grandTotal = fx.balance + fx.walletCum + fx.withdrawCum + sbiTotal + extraTotal;
+      const grandTotal = fx.balance + fx.walletCum + sbiTotal + extraTotal;
 
       // 1. 総純資産ヒーロー更新
       document.getElementById('asset-grand-total').textContent = formatYen(grandTotal);
@@ -3455,7 +3591,7 @@
                         <div class="flex items-center gap-2 shrink-0 font-mono">
                           <span class="t-subtxt">購入 ${formatYen(sp.principal)}</span>
                           <span class="text-[10px] font-bold ${ig >= 0 ? 't-profit' : 't-loss'}">(${formatYen(ig, true)})</span>
-                          <button type="button" onclick="removeSbiSpotItem('${escapeHtml(sp.id)}')" class="t-muted hover:text-rose-500 font-bold px-1" title="この購入回を削除">✕</button>
+                          <button type="button" data-action="remove-spot" data-id="${escapeHtml(sp.id)}" class="t-muted hover:text-rose-500 font-bold px-1" title="この購入回を削除">✕</button>
                         </div>
                       </div>
                     `;
@@ -3482,16 +3618,16 @@
                       </div>
                       <div class="w-28">
                         <span class="block text-[9px] font-bold t-emerald">現在評価額計(円)</span>
-                        <input type="number" step="10000" value="${g.valueSum}" oninput="updateSbiSpotGroupValue(${gIdx}, this.value)" class="w-full t-input border rounded-lg px-2 py-1 text-xs font-mono font-black text-right outline-none">
+                        <input type="number" step="10000" value="${g.valueSum}" data-action="spot-group-val" data-gidx="${gIdx}" class="w-full t-input border rounded-lg px-2 py-1 text-xs font-mono font-black text-right outline-none">
                       </div>
                     </div>
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t t-border text-[10px]">
-                    <button type="button" onclick="toggleSpotGroupDetail(${gIdx})" class="font-extrabold t-sky hover:underline">
+                    <button type="button" data-action="toggle-spot-group" data-gidx="${gIdx}" class="font-extrabold t-sky hover:underline">
                       ${isOpen ? '▴ 購入履歴明細を閉じる' : `▾ 購入月・履歴明細（${g.items.length}件）を見る`}
                     </button>
-                    <button type="button" onclick="prefillBuyMoreFromGroup(${gIdx})" class="px-2 py-0.5 rounded-md t-sub border font-extrabold t-teal t-hover active:scale-95">
+                    <button type="button" data-action="buy-more-group" data-gidx="${gIdx}" class="px-2 py-0.5 rounded-md t-sub border font-extrabold t-teal t-hover active:scale-95">
                       ＋ この商品を買い増し
                     </button>
                   </div>
@@ -3500,7 +3636,7 @@
               `;
             }).join('');
           } else {
-            spotListWrap.innerHTML = spots.map(sp => {
+            spotListWrap.innerHTML = spots.map((sp, spIdx) => {
               const g = Math.round(Number(sp.value || 0)) - Math.round(Number(sp.principal || 0));
               const pct = sp.principal > 0 ? (g / sp.principal) * 100 : 0;
               return `
@@ -3509,20 +3645,20 @@
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-mono text-[10px] font-bold t-subtxt">${escapeHtml(sp.date || '')}</span>
                       <span class="px-1.5 py-0.5 rounded t-sub border text-[10px] font-extrabold t-teal">${escapeHtml(sp.account || '新NISA 成長枠')}</span>
-                      <span id="spot-gain-${escapeHtml(sp.id)}" class="text-[10px] font-mono font-extrabold ${g >= 0 ? 't-profit' : 't-loss'}">${formatYen(g, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
+                      <span data-spot-gain-idx="${spIdx}" class="text-[10px] font-mono font-extrabold ${g >= 0 ? 't-profit' : 't-loss'}">${formatYen(g, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
                     </div>
                     <p class="font-black t-text truncate">${escapeHtml(sp.name)}</p>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <div class="w-24">
                       <span class="block text-[9px] font-bold t-muted">元本(円)</span>
-                      <input type="number" step="10000" value="${sp.principal}" oninput="updateSbiSpotField('${escapeHtml(sp.id)}', 'principal', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-mono font-bold text-right outline-none">
+                      <input type="number" step="10000" value="${sp.principal}" data-action="spot-field" data-id="${escapeHtml(sp.id)}" data-field="principal" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-mono font-bold text-right outline-none">
                     </div>
                     <div class="w-24">
                       <span class="block text-[9px] font-bold t-emerald">現在評価額(円)</span>
-                      <input type="number" step="10000" value="${sp.value}" oninput="updateSbiSpotField('${escapeHtml(sp.id)}', 'value', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-mono font-extrabold text-right outline-none">
+                      <input type="number" step="10000" value="${sp.value}" data-action="spot-field" data-id="${escapeHtml(sp.id)}" data-field="value" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-mono font-extrabold text-right outline-none">
                     </div>
-                    <button type="button" onclick="removeSbiSpotItem('${escapeHtml(sp.id)}')" class="t-muted hover:text-rose-500 font-bold px-1 self-end pb-1">✕</button>
+                    <button type="button" data-action="remove-spot" data-id="${escapeHtml(sp.id)}" class="t-muted hover:text-rose-500 font-bold px-1 self-end pb-1">✕</button>
                   </div>
                 </div>
               `;
@@ -3540,8 +3676,9 @@
             el.className = `text-[10px] font-mono font-extrabold ${gain >= 0 ? 't-profit' : 't-loss'}`;
           });
         } else {
-          spots.forEach(sp => {
-            const el = document.getElementById(`spot-gain-${sp.id}`);
+          const spotListWrap = document.getElementById('sbi-spot-list');
+          spots.forEach((sp, spIdx) => {
+            const el = spotListWrap?.querySelector(`[data-spot-gain-idx="${spIdx}"]`);
             if (!el) return;
             const g = Math.round(Number(sp.value || 0)) - Math.round(Number(sp.principal || 0));
             const pct = sp.principal > 0 ? (g / sp.principal) * 100 : 0;
@@ -3561,15 +3698,18 @@
           listWrap.innerHTML = finState.extraAssets.map(x => `
             <div class="p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs">
               <div class="min-w-0 flex-1">
-                <span class="px-2 py-0.5 rounded t-card border text-[10px] font-extrabold t-purple">${escapeHtml(x.category)}</span>
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="px-2 py-0.5 rounded t-card border text-[10px] font-extrabold t-purple">${escapeHtml(x.category)}</span>
+                  ${x.id === 'ex_tax_reserve' ? '<span class="px-1.5 py-0.5 rounded t-card border text-[9px] font-extrabold t-teal">仕分けタブ連動</span>' : ''}
+                </div>
                 <p class="font-extrabold t-text truncate mt-1">${escapeHtml(x.name)}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="relative w-28 sm:w-32">
                   <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold t-muted">¥</span>
-                  <input type="number" step="10000" value="${x.amount}" oninput="updateExtraAssetAmount('${escapeHtml(x.id)}', this.value)" class="w-full t-input border rounded-lg pl-5 pr-2 py-1.5 text-xs font-extrabold text-right outline-none">
+                  <input type="number" step="10000" value="${x.amount}" data-action="extra-amount" data-id="${escapeHtml(x.id)}" class="w-full t-input border rounded-lg pl-5 pr-2 py-1.5 text-xs font-extrabold text-right outline-none">
                 </div>
-                <button type="button" onclick="removeExtraAssetItem('${escapeHtml(x.id)}')" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
+                <button type="button" data-action="remove-extra" data-id="${escapeHtml(x.id)}" class="t-muted hover:text-rose-500 font-bold px-1">✕</button>
               </div>
             </div>
           `).join('');
@@ -3577,65 +3717,93 @@
       }
 
       if (!document.getElementById('view-assets').classList.contains('hidden')) {
-        const style = getComputedStyle(document.documentElement);
-        const txtCol = style.getPropertyValue('--text-sub').trim();
-        const gridCol = style.getPropertyValue('--card-border').trim();
+        if (skipInputs) {
+          renderCorpSection(null, false);
+          scheduleAssetChartsRender();
+        } else {
+          clearTimeout(assetChartsTimer);
+          renderAssetCharts();
+        }
+      }
+    }
 
-        if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
-        const donutVals = [fx.balance, fx.walletCum, fx.withdrawCum, ideco.value, nisa.value, oldNisa.value, spotTot.valueSum, extraTotal];
-        const hasAny = donutVals.some(v => v > 0);
-        charts.donut = new Chart(document.getElementById('asset-donut-canvas'), {
-          type: 'doughnut',
+    function scheduleAssetChartsRender() {
+      clearTimeout(assetChartsTimer);
+      assetChartsTimer = setTimeout(() => {
+        if (!document.getElementById('view-assets')?.classList.contains('hidden')) {
+          renderAssetCharts();
+        }
+      }, 220);
+    }
+
+    function renderAssetCharts() {
+      if (document.getElementById('view-assets')?.classList.contains('hidden')) return;
+
+      const fx = getFxAccountFromCloud();
+      const ideco = finState.sbi.ideco;
+      const nisa = finState.sbi.nisa;
+      const oldNisa = finState.sbi.oldNisa;
+      const spotTot = getSbiSpotTotals();
+      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Math.max(0, Math.round(Number(x.amount || 0))), 0);
+
+      const style = getComputedStyle(document.documentElement);
+      const txtCol = style.getPropertyValue('--text-sub').trim();
+      const gridCol = style.getPropertyValue('--card-border').trim();
+
+      if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
+      const donutVals = [fx.balance, fx.walletCum, ideco.value, nisa.value, oldNisa.value, spotTot.valueSum, extraTotal];
+      const hasAny = donutVals.some(v => v > 0);
+      charts.donut = new Chart(document.getElementById('asset-donut-canvas'), {
+        type: 'doughnut',
+        data: {
+          labels: hasAny ? ['FX口座残高', 'ウォレット隔離', 'SBI iDeCo', 'SBI 新NISA', 'SBI 旧NISA', 'SBI スポット', '銀行・ETH等'] : ['資産未登録'],
+          datasets: [{
+            data: hasAny ? donutVals : [1],
+            backgroundColor: hasAny ? ['#0284c7', '#d97706', '#059669', '#10b981', '#0d9488', '#6366f1', '#7c3aed'] : ['#94a3b8'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: { legend: { position: 'bottom', labels: { color: txtCol, boxWidth: 10, font: { size: 10, weight: 'bold' } } } }
+        }
+      });
+
+      const snaps = finState.assetSnapshots || [];
+      document.getElementById('asset-snap-count').textContent = `${snaps.length}件`;
+      document.getElementById('asset-history-empty')?.classList.toggle('hidden', snaps.length > 0);
+      if (charts.history) { charts.history.destroy(); charts.history = null; }
+      if (snaps.length > 0) {
+        charts.history = new Chart(document.getElementById('asset-history-canvas'), {
+          type: 'line',
           data: {
-            labels: hasAny ? ['FX口座残高', 'ウォレット隔離', 'FX外部出金', 'SBI iDeCo', 'SBI 新NISA', 'SBI 旧NISA', 'SBI スポット', '銀行・ETH等'] : ['資産未登録'],
+            labels: snaps.map(s => s.date.slice(5)),
             datasets: [{
-              data: hasAny ? donutVals : [1],
-              backgroundColor: hasAny ? ['#0284c7', '#d97706', '#2563eb', '#059669', '#10b981', '#0d9488', '#6366f1', '#7c3aed'] : ['#94a3b8'],
-              borderWidth: 0
+              label: '総純資産',
+              data: snaps.map(s => s.total),
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.22,
+              pointRadius: 3
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '58%',
-            plugins: { legend: { position: 'bottom', labels: { color: txtCol, boxWidth: 10, font: { size: 10, weight: 'bold' } } } }
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: txtCol, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: txtCol, font: { size: 10 }, callback: v => Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(0)}万` : v }, grid: { color: gridCol } }
+            }
           }
         });
-
-        const snaps = finState.assetSnapshots || [];
-        document.getElementById('asset-snap-count').textContent = `${snaps.length}件`;
-        document.getElementById('asset-history-empty')?.classList.toggle('hidden', snaps.length > 0);
-        if (charts.history) { charts.history.destroy(); charts.history = null; }
-        if (snaps.length > 0) {
-          charts.history = new Chart(document.getElementById('asset-history-canvas'), {
-            type: 'line',
-            data: {
-              labels: snaps.map(s => s.date.slice(5)),
-              datasets: [{
-                label: '総純資産',
-                data: snaps.map(s => s.total),
-                borderColor: '#059669',
-                backgroundColor: 'rgba(5, 150, 105, 0.14)',
-                borderWidth: 2.5,
-                fill: true,
-                tension: 0.22,
-                pointRadius: 3
-              }]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { display: false } },
-              scales: {
-                x: { ticks: { color: txtCol, font: { size: 10 } }, grid: { display: false } },
-                y: { ticks: { color: txtCol, font: { size: 10 }, callback: v => Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(0)}万` : v }, grid: { color: gridCol } }
-              }
-            }
-          });
-        }
-
-        renderCorpSection();
       }
+
+      renderCorpSection(null, true);
     }
 
     // =========================================================================
@@ -3658,22 +3826,72 @@
       reader.onload = () => {
         try {
           const p = JSON.parse(reader.result);
-          if (p && typeof p === 'object') {
-            finState = Object.assign(finState, p);
-            if (!finState.sbi.oldNisa) finState.sbi.oldNisa = { principal: 0, units: 0, value: 0 };
-            if (!Array.isArray(finState.sbi.spots)) finState.sbi.spots = [];
-            if (Number(p.liveEthJpy) > 0) liveEthJpy = Number(p.liveEthJpy);
-            saveFinState();
-            populateYearSelect();
-            renderAll();
-            showToast('バックアップから全財務データを復元しました', 'success');
+          if (!p || typeof p !== 'object' || Array.isArray(p)) {
+            throw new Error('JSON形式が不正です');
           }
+          finState = normalizeFinState(p);
+          if (Number(p.liveEthJpy) > 0) liveEthJpy = Math.round(Number(p.liveEthJpy));
+          syncTaxReserveExtraAsset();
+          saveFinState();
+          populateYearSelect();
+          renderAll();
+          showToast('バックアップから全財務データを安全に復元しました', 'success');
         } catch (err) {
           showToast('JSONファイルの形式が不正です', 'error');
         }
       };
       reader.readAsText(file);
       e.target.value = '';
+    }
+
+    function setupDelegatedListeners() {
+      document.getElementById('alloc-history-list')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete-alloc"]');
+        if (btn && btn.dataset.id) deleteAllocation(btn.dataset.id);
+      });
+
+      document.getElementById('eth-log-list')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="remove-eth"]');
+        if (btn && btn.dataset.id) removeEthLogItem(btn.dataset.id);
+      });
+
+      document.getElementById('exp-list')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="remove-exp"]');
+        if (btn && btn.dataset.id) removeExpenseItem(btn.dataset.id);
+      });
+
+      document.getElementById('filing-checklist')?.addEventListener('change', (e) => {
+        const inp = e.target.closest('input[data-action="toggle-check"]');
+        if (inp && inp.dataset.id) toggleChecklistItem(inp.dataset.id);
+      });
+
+      const spotWrap = document.getElementById('sbi-spot-list');
+      spotWrap?.addEventListener('click', (e) => {
+        const rem = e.target.closest('[data-action="remove-spot"]');
+        if (rem && rem.dataset.id) { removeSbiSpotItem(rem.dataset.id); return; }
+        const tog = e.target.closest('[data-action="toggle-spot-group"]');
+        if (tog) { toggleSpotGroupDetail(Number(tog.dataset.gidx)); return; }
+        const buy = e.target.closest('[data-action="buy-more-group"]');
+        if (buy) { prefillBuyMoreFromGroup(Number(buy.dataset.gidx)); return; }
+      });
+      spotWrap?.addEventListener('input', (e) => {
+        const grp = e.target.closest('input[data-action="spot-group-val"]');
+        if (grp) { updateSbiSpotGroupValue(Number(grp.dataset.gidx), grp.value); return; }
+        const fld = e.target.closest('input[data-action="spot-field"]');
+        if (fld && fld.dataset.id && fld.dataset.field) {
+          updateSbiSpotField(fld.dataset.id, fld.dataset.field, fld.value);
+        }
+      });
+
+      const extraWrap = document.getElementById('extra-assets-list');
+      extraWrap?.addEventListener('click', (e) => {
+        const rem = e.target.closest('[data-action="remove-extra"]');
+        if (rem && rem.dataset.id) removeExtraAssetItem(rem.dataset.id);
+      });
+      extraWrap?.addEventListener('input', (e) => {
+        const inp = e.target.closest('input[data-action="extra-amount"]');
+        if (inp && inp.dataset.id) updateExtraAssetAmount(inp.dataset.id, inp.value);
+      });
     }
 
     function renderAll(skipSettingInputs = false) {
@@ -3688,6 +3906,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadAllLocalData();
+      setupDelegatedListeners();
       populateYearSelect();
 
       const setDefDate = (id) => { const el = document.getElementById(id); if (el) el.value = todayStr; };
