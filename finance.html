@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX財務＆確定申告マネージャー v2.2｜出金仕分け・ETHガス代・e-Tax・総資産＆新旧NISA</title>
+  <title>FX財務＆確定申告マネージャー v2.4｜出金仕分け・ETHガス代・e-Tax・総資産＆新旧NISA・商品別スポット管理</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：ゴールド×ティール FX FIN）を即時生成 -->
   <script>
@@ -197,7 +197,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-black tracking-tight t-text truncate">FX財務＆確定申告</h1>
-            <span id="data-mode-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber); border-color: var(--amber-border);">v2.2</span>
+            <span id="data-mode-pill" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--amber-bg); color: var(--amber); border-color: var(--amber-border);">v2.4</span>
           </div>
           <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-text" class="truncate">● ローカル待機（タップでGAS接続）</span>
@@ -922,7 +922,7 @@
             <p id="asset-fx-withdraw" class="text-sm font-black font-mono t-profit mt-0.5">¥0</p>
           </div>
           <div class="t-sub border rounded-xl p-2.5">
-            <p class="text-[10px] font-bold t-emerald">SBI証券 (iDeCo+新旧NISA)</p>
+            <p class="text-[10px] font-bold t-emerald">SBI証券 (積立+スポット)</p>
             <p id="asset-sbi-total" class="text-sm font-black font-mono t-emerald mt-0.5">¥0</p>
           </div>
           <div class="col-span-2 sm:col-span-1 t-sub border rounded-xl p-2.5">
@@ -1085,9 +1085,70 @@
           </div>
         </div>
 
+        <!-- ④ 🛒 スポット購入・成長投資枠（毎月の積立とは別に購入した分） -->
+        <div class="p-3.5 rounded-2xl t-sub border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-black t-text">🛒 スポット購入・成長投資枠（積立とは別の購入分）</span>
+              <span class="block text-[10px] font-bold t-subtxt">別の月に買い増した分も商品ごとに合算表示。評価額は商品合計でそのまま更新できます</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex t-card border p-0.5 rounded-lg text-[10px] font-extrabold">
+                <button type="button" onclick="setSbiSpotViewMode('grouped')" id="sbi-spot-mode-grouped" class="px-2 py-1 rounded-md transition-all">📦 商品別まとめ</button>
+                <button type="button" onclick="setSbiSpotViewMode('history')" id="sbi-spot-mode-history" class="px-2 py-1 rounded-md transition-all">📅 購入履歴別</button>
+              </div>
+              <span id="sbi-spot-summary-badge" class="text-[11px] font-black font-mono px-2.5 py-1 rounded-xl t-card border t-profit">合計 ¥0（含み ±¥0）</span>
+            </div>
+          </div>
+
+          <!-- スポット購入 追加フォーム -->
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end p-2.5 rounded-xl t-card border">
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[9px] font-bold t-subtxt mb-0.5">購入日</label>
+              <input type="date" id="sbi-spot-date" class="block w-full min-w-0 t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-bold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[9px] font-bold t-subtxt mb-0.5">口座枠</label>
+              <select id="sbi-spot-account" class="w-full t-input border rounded-lg px-1.5 py-1.5 text-[11px] font-bold outline-none">
+                <option value="新NISA 成長枠">🌱 新NISA 成長枠</option>
+                <option value="新NISA つみたて枠">🌱 つみたて枠(臨時)</option>
+                <option value="特定口座">📈 特定口座</option>
+                <option value="その他SBI">💼 その他SBI</option>
+              </select>
+            </div>
+            <div class="col-span-2 sm:col-span-3 min-w-0">
+              <label class="block text-[9px] font-bold t-subtxt mb-0.5">銘柄名</label>
+              <input type="text" id="sbi-spot-name" placeholder="例: オルカン / S&P500 / SCHD" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-bold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[9px] font-bold t-subtxt mb-0.5">購入額・元本(円)</label>
+              <input type="number" id="sbi-spot-principal" step="10000" inputmode="numeric" placeholder="50000" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2 min-w-0">
+              <label class="block text-[9px] font-bold t-emerald mb-0.5">現在評価額(空欄=同額)</label>
+              <input type="number" id="sbi-spot-value" step="10000" inputmode="numeric" placeholder="未入力で元本と同額" class="w-full t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none">
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <button type="button" onclick="addSbiSpotItem()" class="w-full py-1.5 px-2 rounded-lg t-accent text-xs font-extrabold active:scale-95">＋追加</button>
+            </div>
+          </div>
+
+          <!-- よく買う銘柄クイック入力チップ -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillSbiSpotPreset('eMAXIS Slim 米国株式(S&P500)', '新NISA 成長枠')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-text t-hover">🇺🇸 S&amp;P500 (スポット)</button>
+            <button type="button" onclick="fillSbiSpotPreset('eMAXIS Slim 全世界株式(オルカン)', '新NISA 成長枠')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-teal t-hover">🌍 オルカン</button>
+            <button type="button" onclick="fillSbiSpotPreset('SBI・S・米国高配当株式(SCHD)', '新NISA 成長枠')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-profit t-hover">💎 米国高配当(SCHD)</button>
+            <button type="button" onclick="fillSbiSpotPreset('SBI・iシェアーズ・ゴールド', '新NISA 成長枠')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-amber t-hover">🥇 ゴールド投信</button>
+            <button type="button" onclick="fillSbiSpotPreset('日本高配当株式ファンド', '新NISA 成長枠')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-bold t-text t-hover">🇯🇵 日本高配当</button>
+          </div>
+
+          <!-- 登録済みスポット購入リスト -->
+          <div id="sbi-spot-list" class="space-y-2"></div>
+        </div>
+
         <div class="p-3 rounded-xl t-sub border space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold t-text">🚀 S&amp;P500（iDeCo＋新旧NISA合算）将来シミュレーション</span>
+            <span class="text-xs font-extrabold t-text">🚀 SBI証券（iDeCo＋新旧NISA＋スポット合算）将来シミュレーション</span>
             <div class="flex items-center gap-1 text-[11px] font-bold">
               <span class="t-subtxt">想定年利:</span>
               <select id="sbi-sim-rate" onchange="renderSbiSimulation()" class="t-input border rounded-lg px-2 py-1 text-xs font-extrabold outline-none">
@@ -1329,8 +1390,10 @@
     let ethGasSourceLabel = '標準目安';
     let ethCalcRoute = 'deposit';
     let lastEthCalcSnapshot = { route: 'deposit', qty: 0, rate: 450000, feeYen: 0, amountYen: 100000 };
+    let lastSpotGroups = [];
+    const expandedSpotGroupKeys = new Set();
 
-    // 完全統合ステート（iDeCo・新NISA・旧NISAの3口座対応）
+    // 完全統合ステート（iDeCo・新NISA・旧NISAの3口座＋スポット商品別まとめ対応）
     let finState = {
       incomeInputMode: 'gensen',
       gensenAfterDed: 4200000,
@@ -1348,12 +1411,14 @@
       expenses: [],
       sbi: {
         calcMode: 'units',
+        spotViewMode: 'grouped',
         navPrice: 42219,
         navDate: '2026/11/27',
         navDiff: 90,
         ideco:   { monthly: 10000, principal: 120000, units: 30792, value: 130000 },
         nisa:    { monthly: 20000, principal: 240000, units: 62768, value: 265000 },
-        oldNisa: { principal: 0, units: 0, value: 0 }
+        oldNisa: { principal: 0, units: 0, value: 0 },
+        spots:   [] // [{ id, date, account, name, principal, value }]
       },
       extraAssets: [
         { id: 'ex_eth_wallet',  category: '仮想通貨 (GMO/TW)',  name: 'GMOコイン / Trust Wallet 待機ETH', amount: 0 },
@@ -1662,6 +1727,7 @@
               expenses: Array.isArray(p.expenses) ? p.expenses : [],
               sbi: {
                 calcMode: p.sbi?.calcMode === 'manual' ? 'manual' : 'units',
+                spotViewMode: p.sbi?.spotViewMode === 'history' ? 'history' : 'grouped',
                 navPrice: loadedNav,
                 navDate: String(p.sbi?.navDate || '2026/11/27'),
                 navDiff: Number(p.sbi?.navDiff ?? 0),
@@ -1681,7 +1747,8 @@
                   principal: Number(p.sbi?.oldNisa?.principal ?? 0),
                   units:     Number(p.sbi?.oldNisa?.units ?? (oldNisaVal > 0 ? Math.round((oldNisaVal / loadedNav) * 10000) : 0)),
                   value:     oldNisaVal
-                }
+                },
+                spots: Array.isArray(p.sbi?.spots) ? p.sbi.spots : []
               },
               extraAssets: Array.isArray(p.extraAssets) ? p.extraAssets : finState.extraAssets,
               assetSnapshots: Array.isArray(p.assetSnapshots) ? p.assetSnapshots : [],
@@ -1731,7 +1798,7 @@
     function updateSyncStatus(mode) {
       const el = document.getElementById('header-sync-text');
       const pill = document.getElementById('data-mode-pill');
-      if (pill) pill.textContent = useDemoMode ? 'DEMO' : (cloudData && cloudData.trades?.length > 0 ? 'LIVE v2.2' : 'v2.2');
+      if (pill) pill.textContent = useDemoMode ? 'DEMO' : (cloudData && cloudData.trades?.length > 0 ? 'LIVE v2.4' : 'v2.4');
       if (!el) return;
       if (useDemoMode) { el.textContent = '🧪 デモ試算モード中（いつでも解除可）'; return; }
       if (!cloudConfig.gasUrl) { el.textContent = '● GAS未連携（タップして接続）'; return; }
@@ -2800,7 +2867,7 @@
     }
 
     // =========================================================================
-    // 10. タブ4：総資産・SBI証券S&P500（iDeCo・新NISA・旧NISA）・その他資産
+    // 10. タブ4：総資産・SBI証券S&P500（iDeCo・新NISA・旧NISA・商品別スポット）・その他資産
     // =========================================================================
     async function fetchJsonWithTimeout(url, ms = 6000) {
       const ctrl = new AbortController();
@@ -2929,6 +2996,155 @@
       showToast(`今月分の積立を反映！（iDeCo +${addIdecoUnits.toLocaleString()}口 ／ 新NISA +${addNisaUnits.toLocaleString()}口）`, 'success');
     }
 
+    function getSbiSpotTotals() {
+      const list = Array.isArray(finState.sbi.spots) ? finState.sbi.spots : [];
+      const principalSum = list.reduce((s, x) => s + Math.max(0, Math.round(Number(x.principal || 0))), 0);
+      const valueSum = list.reduce((s, x) => s + Math.max(0, Math.round(Number(x.value || 0))), 0);
+      return { count: list.length, principalSum, valueSum, gainSum: valueSum - principalSum };
+    }
+
+    // 同じ銘柄名（前後スペースや全角/半角スペースの揺れを吸収）ごとにグループ化
+    function buildSbiSpotGroups() {
+      const list = Array.isArray(finState.sbi.spots) ? finState.sbi.spots : [];
+      const map = new Map();
+
+      list.forEach(sp => {
+        const cleanName = String(sp.name || '名称未設定').trim();
+        const key = cleanName.replace(/\s+/g, ' ').toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            name: cleanName,
+            accounts: new Set(),
+            principalSum: 0,
+            valueSum: 0,
+            latestDate: sp.date || '',
+            items: []
+          });
+        }
+        const g = map.get(key);
+        g.accounts.add(sp.account || '新NISA 成長枠');
+        g.principalSum += Math.max(0, Math.round(Number(sp.principal || 0)));
+        g.valueSum += Math.max(0, Math.round(Number(sp.value || 0)));
+        if ((sp.date || '') > g.latestDate) g.latestDate = sp.date || '';
+        g.items.push(sp);
+      });
+
+      const groups = Array.from(map.values());
+      groups.forEach(g => {
+        g.items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        g.accountList = Array.from(g.accounts);
+      });
+      groups.sort((a, b) => (b.valueSum - a.valueSum) || String(b.latestDate).localeCompare(String(a.latestDate)));
+      return groups;
+    }
+
+    function setSbiSpotViewMode(mode) {
+      finState.sbi.spotViewMode = mode === 'history' ? 'history' : 'grouped';
+      saveFinState();
+      renderAssetsTab(false);
+    }
+
+    function toggleSpotGroupDetail(gIdx) {
+      const g = lastSpotGroups[gIdx];
+      if (!g) return;
+      if (expandedSpotGroupKeys.has(g.key)) expandedSpotGroupKeys.delete(g.key);
+      else expandedSpotGroupKeys.add(g.key);
+      renderAssetsTab(false);
+    }
+
+    function prefillBuyMoreFromGroup(gIdx) {
+      const g = lastSpotGroups[gIdx];
+      if (!g) return;
+      fillSbiSpotPreset(g.name, g.accountList[0] || '新NISA 成長枠');
+      const dateEl = document.getElementById('sbi-spot-date');
+      if (dateEl) dateEl.value = todayStr;
+      showToast(`「${g.name}」の買い増し入力欄へセットしました`, 'info');
+    }
+
+    function updateSbiSpotGroupValue(gIdx, rawTotalVal) {
+      const g = lastSpotGroups[gIdx];
+      if (!g || !Array.isArray(g.items) || g.items.length === 0) return;
+
+      const targetTotal = Math.max(0, Math.round(Number(rawTotalVal || 0)));
+      const items = g.items;
+      const prinSum = items.reduce((s, it) => s + Math.max(0, Math.round(Number(it.principal || 0))), 0);
+
+      let distributed = 0;
+      items.forEach((it, idx) => {
+        if (idx === items.length - 1) {
+          it.value = Math.max(0, targetTotal - distributed);
+        } else {
+          const share = prinSum > 0
+            ? Math.round(targetTotal * (Math.max(0, Math.round(Number(it.principal || 0))) / prinSum))
+            : Math.round(targetTotal / items.length);
+          it.value = Math.max(0, share);
+          distributed += it.value;
+        }
+      });
+
+      g.valueSum = targetTotal;
+      saveFinState();
+      renderAssetsTab(true);
+    }
+
+    function fillSbiSpotPreset(name, account) {
+      const nameEl = document.getElementById('sbi-spot-name');
+      const accEl = document.getElementById('sbi-spot-account');
+      if (nameEl) nameEl.value = name;
+      if (accEl && account) accEl.value = account;
+      document.getElementById('sbi-spot-principal')?.focus();
+    }
+
+    function addSbiSpotItem() {
+      const date = document.getElementById('sbi-spot-date')?.value || todayStr;
+      const account = document.getElementById('sbi-spot-account')?.value || '新NISA 成長枠';
+      const name = (document.getElementById('sbi-spot-name')?.value || '').trim();
+      const principal = Math.max(0, Math.round(Number(document.getElementById('sbi-spot-principal')?.value || 0)));
+      const rawVal = document.getElementById('sbi-spot-value')?.value;
+      const value = (rawVal === undefined || rawVal === '' || isNaN(Number(rawVal)))
+        ? principal
+        : Math.max(0, Math.round(Number(rawVal)));
+
+      if (!name) { showToast('購入した銘柄名を入力してください', 'error'); return; }
+      if (principal <= 0 && value <= 0) { showToast('購入額（元本）または現在評価額を入力してください', 'error'); return; }
+
+      if (!Array.isArray(finState.sbi.spots)) finState.sbi.spots = [];
+      finState.sbi.spots.unshift({
+        id: genId('spot'),
+        date,
+        account,
+        name,
+        principal,
+        value
+      });
+      finState.sbi.spots.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+      document.getElementById('sbi-spot-name').value = '';
+      document.getElementById('sbi-spot-principal').value = '';
+      document.getElementById('sbi-spot-value').value = '';
+      saveFinState();
+      renderAssetsTab(false);
+      showToast(`スポット購入「${name} (${formatYen(principal)})」を追加しました`, 'success');
+    }
+
+    function updateSbiSpotField(id, field, rawVal) {
+      const list = Array.isArray(finState.sbi.spots) ? finState.sbi.spots : [];
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      item[field] = Math.max(0, Math.round(Number(rawVal || 0)));
+      saveFinState();
+      renderAssetsTab(true);
+    }
+
+    function removeSbiSpotItem(id) {
+      if (!Array.isArray(finState.sbi.spots)) return;
+      finState.sbi.spots = finState.sbi.spots.filter(x => x.id !== id);
+      saveFinState();
+      renderAssetsTab(false);
+      showToast('スポット購入の記録を削除しました');
+    }
+
     function calcFutureCompound(presentVal, monthlyAdd, annualRatePct, years) {
       const r = (annualRatePct / 100) / 12;
       const n = years * 12;
@@ -2940,8 +3156,9 @@
       const wrap = document.getElementById('sbi-sim-cards');
       if (!wrap) return;
       const rate = Number(document.getElementById('sbi-sim-rate')?.value || 7);
-      const curSbi = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0);
-      const curPrin = Number(finState.sbi.ideco.principal || 0) + Number(finState.sbi.nisa.principal || 0) + Number(finState.sbi.oldNisa.principal || 0);
+      const spotTot = getSbiSpotTotals();
+      const curSbi = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0) + spotTot.valueSum;
+      const curPrin = Number(finState.sbi.ideco.principal || 0) + Number(finState.sbi.nisa.principal || 0) + Number(finState.sbi.oldNisa.principal || 0) + spotTot.principalSum;
       const monthlyTotal = Number(finState.sbi.ideco.monthly || 0) + Number(finState.sbi.nisa.monthly || 0);
       wrap.innerHTML = [5, 10, 20].map(yr => {
         const fv = calcFutureCompound(curSbi, monthlyTotal, rate, yr);
@@ -2985,7 +3202,8 @@
 
     function recordAssetSnapshot() {
       const fx = getFxAccountFromCloud();
-      const sbiTotal = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0);
+      const spotTot = getSbiSpotTotals();
+      const sbiTotal = Number(finState.sbi.ideco.value || 0) + Number(finState.sbi.nisa.value || 0) + Number(finState.sbi.oldNisa.value || 0) + spotTot.valueSum;
       const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
       const fxTotal = fx.balance + fx.walletCum + fx.withdrawCum;
       const total = fxTotal + sbiTotal + extraTotal;
@@ -3117,15 +3335,18 @@
 
     function renderAssetsTab(skipInputs = false) {
       syncSbiValuesFromUnitsIfAuto();
+
       const fx = getFxAccountFromCloud();
       const ideco = finState.sbi.ideco;
       const nisa = finState.sbi.nisa;
       const oldNisa = finState.sbi.oldNisa;
-      const isUnitsMode = finState.sbi.calcMode !== 'manual';
-      const sbiTotal = Number(ideco.value || 0) + Number(nisa.value || 0) + Number(oldNisa.value || 0);
-      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const spotTot = getSbiSpotTotals();
+
+      const sbiTotal = Number(ideco.value || 0) + Number(nisa.value || 0) + Number(oldNisa.value || 0) + spotTot.valueSum;
+      const extraTotal = (finState.extraAssets || []).reduce((s, x) => s + Math.max(0, Math.round(Number(x.amount || 0))), 0);
       const grandTotal = fx.balance + fx.walletCum + fx.withdrawCum + sbiTotal + extraTotal;
 
+      // 1. 総純資産ヒーロー更新
       document.getElementById('asset-grand-total').textContent = formatYen(grandTotal);
       document.getElementById('asset-fx-balance').textContent = formatYen(fx.balance);
       document.getElementById('asset-fx-wallet').textContent = formatYen(fx.walletCum);
@@ -3133,70 +3354,202 @@
       document.getElementById('asset-sbi-total').textContent = formatYen(sbiTotal);
       document.getElementById('asset-extra-total').textContent = formatYen(extraTotal);
 
-      const recovered = fx.walletCum + fx.withdrawCum;
-      const recPct = fx.initCap > 0 ? (recovered / fx.initCap) * 100 : 0;
+      const safeSecured = fx.walletCum + fx.withdrawCum;
+      const recPct = fx.initCap > 0 ? (safeSecured / fx.initCap) * 100 : 0;
       document.getElementById('asset-recovery-pct').textContent = `${recPct.toFixed(1)}%`;
-      document.getElementById('asset-recovery-bar').style.width = `${Math.min(100, recPct).toFixed(1)}%`;
-      document.getElementById('asset-recovery-sub').textContent =
-        `安全確保済み ${formatYen(recovered)} ／ FX初期元本 ${formatYen(fx.initCap)}` + (recPct >= 100 ? ' 🎉 元本完全回収達成！' : '');
+      document.getElementById('asset-recovery-bar').style.width = `${Math.min(100, Math.max(0, recPct)).toFixed(1)}%`;
+      document.getElementById('asset-recovery-sub').textContent = `安全確保済み ${formatYen(safeSecured)} ／ FX初期元本 ${formatYen(fx.initCap)}`;
 
-      const mTotal = Number(ideco.monthly || 0) + Number(nisa.monthly || 0);
-      document.getElementById('sbi-monthly-badge').textContent = `毎月合計 ${formatYen(mTotal)} 積立中`;
-
-      const bUnits = document.getElementById('sbi-mode-units');
-      const bManual = document.getElementById('sbi-mode-manual');
-      if (bUnits)  bUnits.style.cssText  = isUnitsMode  ? 'background-color: var(--emerald); color: #ffffff;' : 'background-color: transparent; color: var(--text-sub);';
-      if (bManual) bManual.style.cssText = !isUnitsMode ? 'background-color: var(--emerald); color: #ffffff;' : 'background-color: transparent; color: var(--text-sub);';
-
-      document.getElementById('sbi-ideco-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
-      document.getElementById('sbi-ideco-value-wrap')?.classList.toggle('hidden', isUnitsMode);
-      document.getElementById('sbi-nisa-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
-      document.getElementById('sbi-nisa-value-wrap')?.classList.toggle('hidden', isUnitsMode);
-      document.getElementById('sbi-oldnisa-units-wrap')?.classList.toggle('hidden', !isUnitsMode);
-      document.getElementById('sbi-oldnisa-value-wrap')?.classList.toggle('hidden', isUnitsMode);
-
+      // 2. SBI証券（基準価額・3口座）更新
+      const monthlyTotal = Number(ideco.monthly || 0) + Number(nisa.monthly || 0);
+      document.getElementById('sbi-monthly-badge').textContent = `毎月合計 ${formatYen(monthlyTotal)} 積立中`;
       document.getElementById('sbi-nav-date-badge').textContent = `基準日: ${finState.sbi.navDate || '-'}`;
-      const df = Number(finState.sbi.navDiff || 0);
-      const navDiffEl = document.getElementById('sbi-nav-diff-badge');
-      navDiffEl.textContent = df !== 0 ? `前日比 ${df > 0 ? '+' : ''}${df.toLocaleString()}円` : '前日比 ±0円';
-      navDiffEl.className = `text-[10px] font-extrabold ${df > 0 ? 't-profit' : df < 0 ? 't-loss' : 't-muted'}`;
+      const diff = Number(finState.sbi.navDiff || 0);
+      const diffEl = document.getElementById('sbi-nav-diff-badge');
+      diffEl.textContent = `前日比 ${formatYen(diff, true)}`;
+      diffEl.className = `text-[10px] font-extrabold ${diff >= 0 ? 't-profit' : 't-loss'}`;
+
+      const isUnits = finState.sbi.calcMode !== 'manual';
+      document.getElementById('sbi-mode-units').style.cssText = isUnits ? 'background-color: var(--teal); color: #ffffff;' : 'background-color: transparent; color: var(--text-sub);';
+      document.getElementById('sbi-mode-manual').style.cssText = !isUnits ? 'background-color: var(--teal); color: #ffffff;' : 'background-color: transparent; color: var(--text-sub);';
+
+      ['ideco', 'nisa', 'oldnisa'].forEach(k => {
+        document.getElementById(`sbi-${k}-units-wrap`)?.classList.toggle('hidden', !isUnits);
+        document.getElementById(`sbi-${k}-value-wrap`)?.classList.toggle('hidden', isUnits);
+      });
+
+      const updateAccCard = (prefix, obj) => {
+        const gain = Number(obj.value || 0) - Number(obj.principal || 0);
+        const pct = Number(obj.principal || 0) > 0 ? (gain / Number(obj.principal)) * 100 : 0;
+        const gBadge = document.getElementById(`sbi-${prefix}-gain-badge`);
+        if (gBadge) {
+          gBadge.textContent = `${formatYen(gain, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+          gBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${gain >= 0 ? 't-profit' : 't-loss'}`;
+        }
+        const evalDisp = document.getElementById(`sbi-${prefix}-eval-display`);
+        if (evalDisp) evalDisp.textContent = formatYen(obj.value || 0);
+      };
+      updateAccCard('ideco', ideco);
+      updateAccCard('nisa', nisa);
+      updateAccCard('oldnisa', oldNisa);
 
       if (!skipInputs) {
-        document.getElementById('sbi-nav-price').value = finState.sbi.navPrice || 42219;
+        document.getElementById('sbi-nav-price').value = finState.sbi.navPrice;
         document.getElementById('sbi-ideco-monthly').value = ideco.monthly;
         document.getElementById('sbi-ideco-principal').value = ideco.principal;
-        document.getElementById('sbi-ideco-units').value = ideco.units || 0;
+        document.getElementById('sbi-ideco-units').value = ideco.units;
         document.getElementById('sbi-ideco-value').value = ideco.value;
+
         document.getElementById('sbi-nisa-monthly').value = nisa.monthly;
         document.getElementById('sbi-nisa-principal').value = nisa.principal;
-        document.getElementById('sbi-nisa-units').value = nisa.units || 0;
+        document.getElementById('sbi-nisa-units').value = nisa.units;
         document.getElementById('sbi-nisa-value').value = nisa.value;
+
         document.getElementById('sbi-oldnisa-principal').value = oldNisa.principal;
-        document.getElementById('sbi-oldnisa-units').value = oldNisa.units || 0;
+        document.getElementById('sbi-oldnisa-units').value = oldNisa.units;
         document.getElementById('sbi-oldnisa-value').value = oldNisa.value;
       }
 
-      document.getElementById('sbi-ideco-eval-display').textContent = formatYen(ideco.value);
-      document.getElementById('sbi-nisa-eval-display').textContent = formatYen(nisa.value);
-      document.getElementById('sbi-oldnisa-eval-display').textContent = formatYen(oldNisa.value);
+      // 3. スポット購入・成長投資枠の合計バッジ＆一覧描画（商品別まとめ / 購入履歴別 切替対応）
+      const spotMode = finState.sbi.spotViewMode === 'history' ? 'history' : 'grouped';
+      const btnSpotGrp = document.getElementById('sbi-spot-mode-grouped');
+      const btnSpotHis = document.getElementById('sbi-spot-mode-history');
+      if (btnSpotGrp) btnSpotGrp.style.cssText = spotMode === 'grouped' ? 'background-color: var(--teal); color: #ffffff;' : 'background-color: transparent; color: var(--text-sub);';
+      if (btnSpotHis) btnSpotHis.style.cssText = spotMode === 'history' ? 'background-color: var(--teal); color: #ffffff;' : 'background-color: transparent; color: var(--text-sub);';
 
-      const idecoGain = ideco.value - ideco.principal;
-      const idecoPct = ideco.principal > 0 ? (idecoGain / ideco.principal) * 100 : 0;
-      const igBadge = document.getElementById('sbi-ideco-gain-badge');
-      igBadge.textContent = `${formatYen(idecoGain, true)} (${idecoPct >= 0 ? '+' : ''}${idecoPct.toFixed(1)}%)`;
-      igBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${idecoGain >= 0 ? 't-profit' : 't-loss'}`;
+      const spotBadge = document.getElementById('sbi-spot-summary-badge');
+      if (spotBadge) {
+        const spPct = spotTot.principalSum > 0 ? (spotTot.gainSum / spotTot.principalSum) * 100 : 0;
+        spotBadge.textContent = `評価計 ${formatYen(spotTot.valueSum)}（含み ${formatYen(spotTot.gainSum, true)} / ${spPct >= 0 ? '+' : ''}${spPct.toFixed(1)}%）`;
+        spotBadge.className = `text-[11px] font-black font-mono px-2.5 py-1 rounded-xl t-card border ${spotTot.gainSum >= 0 ? 't-profit' : 't-loss'}`;
+      }
 
-      const nisaGain = nisa.value - nisa.principal;
-      const nisaPct = nisa.principal > 0 ? (nisaGain / nisa.principal) * 100 : 0;
-      const ngBadge = document.getElementById('sbi-nisa-gain-badge');
-      ngBadge.textContent = `${formatYen(nisaGain, true)} (${nisaPct >= 0 ? '+' : ''}${nisaPct.toFixed(1)}%)`;
-      ngBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${nisaGain >= 0 ? 't-profit' : 't-loss'}`;
+      const spots = Array.isArray(finState.sbi.spots) ? finState.sbi.spots : [];
+      const spotGroups = buildSbiSpotGroups();
+      lastSpotGroups = spotGroups;
 
-      const oldNisaGain = oldNisa.value - oldNisa.principal;
-      const oldNisaPct = oldNisa.principal > 0 ? (oldNisaGain / oldNisa.principal) * 100 : 0;
-      const ogBadge = document.getElementById('sbi-oldnisa-gain-badge');
-      ogBadge.textContent = `${formatYen(oldNisaGain, true)} (${oldNisaPct >= 0 ? '+' : ''}${oldNisaPct.toFixed(1)}%)`;
-      ogBadge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-lg t-card border ${oldNisaGain >= 0 ? 't-profit' : 't-loss'}`;
+      if (!skipInputs) {
+        const spotListWrap = document.getElementById('sbi-spot-list');
+        if (spotListWrap) {
+          if (spots.length === 0) {
+            spotListWrap.innerHTML = `<p class="text-[11px] t-muted text-center py-2.5">スポット購入・成長投資枠の記録はまだありません（FXの隔離利益を投資したときなどに追加できます）</p>`;
+          } else if (spotMode === 'grouped') {
+            spotListWrap.innerHTML = spotGroups.map((g, gIdx) => {
+              const gain = g.valueSum - g.principalSum;
+              const pct = g.principalSum > 0 ? (gain / g.principalSum) * 100 : 0;
+              const isOpen = expandedSpotGroupKeys.has(g.key);
+              const accBadges = g.accountList.map(acc =>
+                `<span class="px-1.5 py-0.5 rounded t-sub border text-[10px] font-extrabold t-teal">${escapeHtml(acc)}</span>`
+              ).join('');
+
+              const detailRowsHtml = isOpen ? `
+                <div class="mt-2 pt-2 border-t t-border space-y-1.5">
+                  ${g.items.map(sp => {
+                    const ig = Math.round(Number(sp.value || 0)) - Math.round(Number(sp.principal || 0));
+                    return `
+                      <div class="px-2.5 py-1.5 rounded-lg t-sub border flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="font-mono font-bold t-subtxt">${escapeHtml(sp.date || '-')}</span>
+                          <span class="text-[10px] font-bold t-teal">${escapeHtml(sp.account || '')}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 font-mono">
+                          <span class="t-subtxt">購入 ${formatYen(sp.principal)}</span>
+                          <span class="text-[10px] font-bold ${ig >= 0 ? 't-profit' : 't-loss'}">(${formatYen(ig, true)})</span>
+                          <button type="button" onclick="removeSbiSpotItem('${escapeHtml(sp.id)}')" class="t-muted hover:text-rose-500 font-bold px-1" title="この購入回を削除">✕</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : '';
+
+              return `
+                <div class="p-3 rounded-xl t-card border space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${accBadges}
+                        <span class="px-1.5 py-0.5 rounded t-sub border text-[10px] font-mono font-extrabold t-subtxt">${g.items.length}回購入</span>
+                        <span id="spot-group-gain-${gIdx}" class="text-[10px] font-mono font-extrabold ${gain >= 0 ? 't-profit' : 't-loss'}">${formatYen(gain, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
+                      </div>
+                      <p class="text-sm font-black t-text truncate">${escapeHtml(g.name)}</p>
+                    </div>
+
+                    <div class="flex items-end gap-2 shrink-0">
+                      <div class="text-right">
+                        <span class="block text-[9px] font-bold t-muted">累計元本</span>
+                        <span class="text-xs font-mono font-extrabold t-subtxt">${formatYen(g.principalSum)}</span>
+                      </div>
+                      <div class="w-28">
+                        <span class="block text-[9px] font-bold t-emerald">現在評価額計(円)</span>
+                        <input type="number" step="10000" value="${g.valueSum}" oninput="updateSbiSpotGroupValue(${gIdx}, this.value)" class="w-full t-input border rounded-lg px-2 py-1 text-xs font-mono font-black text-right outline-none">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t t-border text-[10px]">
+                    <button type="button" onclick="toggleSpotGroupDetail(${gIdx})" class="font-extrabold t-sky hover:underline">
+                      ${isOpen ? '▴ 購入履歴明細を閉じる' : `▾ 購入月・履歴明細（${g.items.length}件）を見る`}
+                    </button>
+                    <button type="button" onclick="prefillBuyMoreFromGroup(${gIdx})" class="px-2 py-0.5 rounded-md t-sub border font-extrabold t-teal t-hover active:scale-95">
+                      ＋ この商品を買い増し
+                    </button>
+                  </div>
+                  ${detailRowsHtml}
+                </div>
+              `;
+            }).join('');
+          } else {
+            spotListWrap.innerHTML = spots.map(sp => {
+              const g = Math.round(Number(sp.value || 0)) - Math.round(Number(sp.principal || 0));
+              const pct = sp.principal > 0 ? (g / sp.principal) * 100 : 0;
+              return `
+                <div class="p-2.5 rounded-xl t-card border flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-mono text-[10px] font-bold t-subtxt">${escapeHtml(sp.date || '')}</span>
+                      <span class="px-1.5 py-0.5 rounded t-sub border text-[10px] font-extrabold t-teal">${escapeHtml(sp.account || '新NISA 成長枠')}</span>
+                      <span id="spot-gain-${escapeHtml(sp.id)}" class="text-[10px] font-mono font-extrabold ${g >= 0 ? 't-profit' : 't-loss'}">${formatYen(g, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
+                    </div>
+                    <p class="font-black t-text truncate">${escapeHtml(sp.name)}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="w-24">
+                      <span class="block text-[9px] font-bold t-muted">元本(円)</span>
+                      <input type="number" step="10000" value="${sp.principal}" oninput="updateSbiSpotField('${escapeHtml(sp.id)}', 'principal', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-mono font-bold text-right outline-none">
+                    </div>
+                    <div class="w-24">
+                      <span class="block text-[9px] font-bold t-emerald">現在評価額(円)</span>
+                      <input type="number" step="10000" value="${sp.value}" oninput="updateSbiSpotField('${escapeHtml(sp.id)}', 'value', this.value)" class="w-full t-input border rounded-lg px-1.5 py-1 text-[11px] font-mono font-extrabold text-right outline-none">
+                    </div>
+                    <button type="button" onclick="removeSbiSpotItem('${escapeHtml(sp.id)}')" class="t-muted hover:text-rose-500 font-bold px-1 self-end pb-1">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+      } else {
+        if (spotMode === 'grouped') {
+          spotGroups.forEach((g, gIdx) => {
+            const el = document.getElementById(`spot-group-gain-${gIdx}`);
+            if (!el) return;
+            const gain = g.valueSum - g.principalSum;
+            const pct = g.principalSum > 0 ? (gain / g.principalSum) * 100 : 0;
+            el.textContent = `${formatYen(gain, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+            el.className = `text-[10px] font-mono font-extrabold ${gain >= 0 ? 't-profit' : 't-loss'}`;
+          });
+        } else {
+          spots.forEach(sp => {
+            const el = document.getElementById(`spot-gain-${sp.id}`);
+            if (!el) return;
+            const g = Math.round(Number(sp.value || 0)) - Math.round(Number(sp.principal || 0));
+            const pct = sp.principal > 0 ? (g / sp.principal) * 100 : 0;
+            el.textContent = `${formatYen(g, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+            el.className = `text-[10px] font-mono font-extrabold ${g >= 0 ? 't-profit' : 't-loss'}`;
+          });
+        }
+      }
 
       renderSbiSimulation();
 
@@ -3229,15 +3582,15 @@
         const gridCol = style.getPropertyValue('--card-border').trim();
 
         if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
-        const donutVals = [fx.balance, fx.walletCum, fx.withdrawCum, ideco.value, nisa.value, oldNisa.value, extraTotal];
+        const donutVals = [fx.balance, fx.walletCum, fx.withdrawCum, ideco.value, nisa.value, oldNisa.value, spotTot.valueSum, extraTotal];
         const hasAny = donutVals.some(v => v > 0);
         charts.donut = new Chart(document.getElementById('asset-donut-canvas'), {
           type: 'doughnut',
           data: {
-            labels: hasAny ? ['FX口座残高', 'ウォレット隔離', 'FX外部出金', 'SBI iDeCo', 'SBI 新NISA', 'SBI 旧NISA', '銀行・ETH等'] : ['資産未登録'],
+            labels: hasAny ? ['FX口座残高', 'ウォレット隔離', 'FX外部出金', 'SBI iDeCo', 'SBI 新NISA', 'SBI 旧NISA', 'SBI スポット', '銀行・ETH等'] : ['資産未登録'],
             datasets: [{
               data: hasAny ? donutVals : [1],
-              backgroundColor: hasAny ? ['#0284c7', '#d97706', '#2563eb', '#059669', '#10b981', '#0d9488', '#7c3aed'] : ['#94a3b8'],
+              backgroundColor: hasAny ? ['#0284c7', '#d97706', '#2563eb', '#059669', '#10b981', '#0d9488', '#6366f1', '#7c3aed'] : ['#94a3b8'],
               borderWidth: 0
             }]
           },
@@ -3308,6 +3661,7 @@
           if (p && typeof p === 'object') {
             finState = Object.assign(finState, p);
             if (!finState.sbi.oldNisa) finState.sbi.oldNisa = { principal: 0, units: 0, value: 0 };
+            if (!Array.isArray(finState.sbi.spots)) finState.sbi.spots = [];
             if (Number(p.liveEthJpy) > 0) liveEthJpy = Number(p.liveEthJpy);
             saveFinState();
             populateYearSelect();
@@ -3340,7 +3694,7 @@
       setDefDate('split-date-input');
       setDefDate('eth-date');
       setDefDate('exp-date');
-
+      setDefDate('sbi-spot-date');
       if ((!cloudData || !Array.isArray(cloudData.trades) || cloudData.trades.length === 0) && !cloudConfig.gasUrl) {
         useDemoMode = true;
       }
