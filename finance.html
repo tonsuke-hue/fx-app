@@ -1839,11 +1839,26 @@
       };
     }
 
-    function syncTaxReserveExtraAsset(snapArg = null) {
+   // 現在年（今年）の納税プール合計を算出（過去年を閲覧しても総純資産が変動しないようにする）
+    function getCurrentYearTaxReserveSummary() {
+      const curYear = String(todayObj.getFullYear());
+      const curYrPrefix = `${curYear}-`;
+      const allocTaxSum = (finState.allocations || [])
+        .filter(a => a && String(a.date || '').startsWith(curYrPrefix))
+        .reduce((s, a) => s + Math.round(Number(a.taxYen || 0)), 0);
+      const baseTaxPool = Math.max(0, Math.round(Number(finState.baseTaxPool || 0)));
+      return {
+        year: curYear,
+        allocTaxSum,
+        baseTaxPool,
+        totalPool: baseTaxPool + allocTaxSum
+      };
+    }
+
+    function syncTaxReserveExtraAsset() {
       const taxAsset = (finState.extraAssets || []).find(x => x.id === 'ex_tax_reserve');
       if (!taxAsset) return;
-      const snap = snapArg || computeYearSnapshot();
-      taxAsset.amount = snap.currentTaxPool;
+      taxAsset.amount = getCurrentYearTaxReserveSummary().totalPool;
     }
 
     function loadAllLocalData() {
@@ -2138,6 +2153,9 @@
 
     function populateYearSelect() {
       const years = new Set([todayObj.getFullYear(), todayObj.getFullYear() - 1]);
+      if (/^\d{4}$/.test(String(selectedYear))) {
+        years.add(parseInt(selectedYear, 10));
+      }
       if (cloudData && Array.isArray(cloudData.trades)) {
         cloudData.trades.forEach(t => { if (t && t.date) years.add(parseInt(t.date.slice(0, 4), 10)); });
       }
@@ -2152,11 +2170,23 @@
       }
     }
 
+    // 登録した日付の年が表示年と異なる場合は自動切替し、年プルダウンも最新化する
+    function ensureYearForEntryDate(dateStr) {
+      const yr = String(dateStr || '').slice(0, 4);
+      let switched = false;
+      if (/^\d{4}$/.test(yr) && yr !== String(selectedYear)) {
+        selectedYear = yr;
+        switched = true;
+      }
+      populateYearSelect();
+      return { year: /^\d{4}$/.test(yr) ? yr : String(selectedYear), switched };
+    }
+
     function onYearChange(yr) {
       selectedYear = String(yr);
-      syncTaxReserveExtraAsset();
       renderAll();
     }
+
 
     function renderGuardHero(snap) {
       const hero = document.getElementById('tax-guard-hero');
@@ -2334,7 +2364,7 @@
       renderAll(true);
     }
 
-    function commitSplitAllocation() {
+     function commitSplitAllocation() {
       const snap = computeYearSnapshot();
       const sp = computeCurrentSplit(snap);
       if (sp.amount <= 0) {
@@ -2355,12 +2385,18 @@
       });
       finState.allocations.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
+      const { year: entryYear, switched } = ensureYearForEntryDate(date);
       syncTaxReserveExtraAsset();
 
       document.getElementById('split-memo-input').value = '';
       saveFinState();
       renderAll();
-      showToast(`仕分けを記録しました！（納税プール +${formatYen(sp.taxYen)}）`, 'success');
+      showToast(
+        switched
+          ? `仕分けを記録し、表示年を${entryYear}年へ切り替えました（納税プール +${formatYen(sp.taxYen)}）`
+          : `仕分けを記録しました！（納税プール +${formatYen(sp.taxYen)}）`,
+        'success'
+      );
     }
 
     function deleteAllocation(id) {
@@ -2701,7 +2737,7 @@
       if (pv) pv.textContent = `自動試算：価格差損益 ${formatYen(diff, true)} ／ ガス代経費 ${formatYen(fee)}`;
     }
 
-    function addEthLogItem() {
+   function addEthLogItem() {
       const date = document.getElementById('eth-date')?.value || todayStr;
       const route = document.getElementById('eth-route')?.value || 'deposit';
       const qty = Number(document.getElementById('eth-qty')?.value || 0);
@@ -2714,13 +2750,19 @@
 
       finState.ethLogs.unshift({ id: genId('eth'), date, route, qty, buyRate, sellRate, diffPnl, feeYen, memo });
       finState.ethLogs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const { year: entryYear, switched } = ensureYearForEntryDate(date);
       document.getElementById('eth-qty').value = '';
       document.getElementById('eth-fee').value = '';
       document.getElementById('eth-memo').value = '';
       previewEthDiff();
       saveFinState();
       renderAll();
-      showToast('ETH入出金＆ガス代を記録しました', 'success');
+      showToast(
+        switched
+          ? `ETH入出金＆ガス代を記録し、表示年を${entryYear}年へ切り替えました`
+          : 'ETH入出金＆ガス代を記録しました',
+        'success'
+      );
     }
 
     function removeEthLogItem(id) {
@@ -2759,11 +2801,17 @@
 
       finState.expenses.unshift({ id: genId('exp'), date, category, amount, memo });
       finState.expenses.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const { year: entryYear, switched } = ensureYearForEntryDate(date);
       document.getElementById('exp-amount').value = '';
       document.getElementById('exp-memo').value = '';
       saveFinState();
       renderAll();
-      showToast(`経費 ${formatYen(amount)} を追加しました`, 'success');
+      showToast(
+        switched
+          ? `経費 ${formatYen(amount)} を追加し、表示年を${entryYear}年へ切り替えました`
+          : `経費 ${formatYen(amount)} を追加しました`,
+        'success'
+      );
     }
 
     function removeExpenseItem(id) {
@@ -3168,16 +3216,23 @@
       renderAssetsTab(false);
     }
 
-    function toggleSpotGroupDetail(gIdx) {
-      const g = lastSpotGroups[gIdx];
+    // 配列番号ではなく商品固有キー（g.key）で対象グループを検索（ソート順変化による別銘柄上書きを防止）
+    function findSpotGroupByKey(gKey) {
+      if (gKey === undefined || gKey === null) return null;
+      const targetKey = String(gKey);
+      return lastSpotGroups.find(g => g.key === targetKey) || null;
+    }
+
+    function toggleSpotGroupDetail(gKey) {
+      const g = findSpotGroupByKey(gKey);
       if (!g) return;
       if (expandedSpotGroupKeys.has(g.key)) expandedSpotGroupKeys.delete(g.key);
       else expandedSpotGroupKeys.add(g.key);
       renderAssetsTab(false);
     }
 
-    function prefillBuyMoreFromGroup(gIdx) {
-      const g = lastSpotGroups[gIdx];
+    function prefillBuyMoreFromGroup(gKey) {
+      const g = findSpotGroupByKey(gKey);
       if (!g) return;
       fillSbiSpotPreset(g.name, g.accountList[0] || '新NISA 成長枠');
       const dateEl = document.getElementById('sbi-spot-date');
@@ -3185,8 +3240,8 @@
       showToast(`「${g.name}」の買い増し入力欄へセットしました`, 'info');
     }
 
-    function updateSbiSpotGroupValue(gIdx, rawTotalVal) {
-      const g = lastSpotGroups[gIdx];
+    function updateSbiSpotGroupValue(gKey, rawTotalVal) {
+      const g = findSpotGroupByKey(gKey);
       if (!g || !Array.isArray(g.items) || g.items.length === 0) return;
 
       const targetTotal = Math.max(0, Math.round(Number(rawTotalVal || 0)));
@@ -3312,22 +3367,40 @@
     function updateExtraAssetAmount(id, rawVal) {
       const item = finState.extraAssets.find(x => x.id === id);
       if (!item) return;
-      item.amount = Math.max(0, Math.round(Number(rawVal || 0)));
+      const rawAmount = Math.max(0, Math.round(Number(rawVal || 0)));
+
       if (id === 'ex_tax_reserve') {
-        const yrPrefix = `${selectedYear}-`;
-        const allocTaxSum = (finState.allocations || [])
-          .filter(a => a && String(a.date || '').startsWith(yrPrefix))
-          .reduce((s, a) => s + Math.round(Number(a.taxYen || 0)), 0);
-        finState.baseTaxPool = Math.max(0, item.amount - allocTaxSum);
+        // 現在年（今年）の仕分け納税累計を下限とし、上部ヒーローと総純資産の金額ズレを防止
+        const { allocTaxSum } = getCurrentYearTaxReserveSummary();
+        finState.baseTaxPool = Math.max(0, rawAmount - allocTaxSum);
+        item.amount = finState.baseTaxPool + allocTaxSum;
+
         const baseInp = document.getElementById('cfg-base-tax-pool');
         if (baseInp) baseInp.value = finState.baseTaxPool;
         const snap = computeYearSnapshot();
         renderGuardHero(snap);
         renderSplitTab(snap, true);
         renderFilingTab(snap);
+      } else {
+        item.amount = rawAmount;
       }
+
       saveFinState();
       renderAssetsTab(true);
+    }
+
+    // 納税用リザーブ口座の入力確定時（change）に仕分け累計未満なら実値へ補正して案内
+    function finalizeExtraAssetAmount(id, inputEl) {
+      if (id !== 'ex_tax_reserve' || !inputEl) return;
+      const rawAmount = Math.max(0, Math.round(Number(inputEl.value || 0)));
+      const { year, allocTaxSum, totalPool } = getCurrentYearTaxReserveSummary();
+      syncTaxReserveExtraAsset();
+      if (rawAmount < allocTaxSum) {
+        inputEl.value = totalPool;
+        saveFinState();
+        renderAssetsTab(true);
+        showToast(`${year}年の仕分け納税累計（${formatYen(allocTaxSum)}）未満には設定できないため実値へ補正しました`, 'info');
+      }
     }
 
     function removeExtraAssetItem(id) {
@@ -3570,10 +3643,11 @@
           if (spots.length === 0) {
             spotListWrap.innerHTML = `<p class="text-[11px] t-muted text-center py-2.5">スポット購入・成長投資枠の記録はまだありません（FXの隔離利益を投資したときなどに追加できます）</p>`;
           } else if (spotMode === 'grouped') {
-            spotListWrap.innerHTML = spotGroups.map((g, gIdx) => {
+            spotListWrap.innerHTML = spotGroups.map(g => {
               const gain = g.valueSum - g.principalSum;
               const pct = g.principalSum > 0 ? (gain / g.principalSum) * 100 : 0;
               const isOpen = expandedSpotGroupKeys.has(g.key);
+              const safeKey = escapeHtml(g.key);
               const accBadges = g.accountList.map(acc =>
                 `<span class="px-1.5 py-0.5 rounded t-sub border text-[10px] font-extrabold t-teal">${escapeHtml(acc)}</span>`
               ).join('');
@@ -3606,7 +3680,7 @@
                       <div class="flex items-center gap-1.5 flex-wrap">
                         ${accBadges}
                         <span class="px-1.5 py-0.5 rounded t-sub border text-[10px] font-mono font-extrabold t-subtxt">${g.items.length}回購入</span>
-                        <span id="spot-group-gain-${gIdx}" class="text-[10px] font-mono font-extrabold ${gain >= 0 ? 't-profit' : 't-loss'}">${formatYen(gain, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
+                        <span data-spot-group-gain="${safeKey}" class="text-[10px] font-mono font-extrabold ${gain >= 0 ? 't-profit' : 't-loss'}">${formatYen(gain, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)</span>
                       </div>
                       <p class="text-sm font-black t-text truncate">${escapeHtml(g.name)}</p>
                     </div>
@@ -3618,16 +3692,16 @@
                       </div>
                       <div class="w-28">
                         <span class="block text-[9px] font-bold t-emerald">現在評価額計(円)</span>
-                        <input type="number" step="10000" value="${g.valueSum}" data-action="spot-group-val" data-gidx="${gIdx}" class="w-full t-input border rounded-lg px-2 py-1 text-xs font-mono font-black text-right outline-none">
+                        <input type="number" step="10000" value="${g.valueSum}" data-action="spot-group-val" data-gkey="${safeKey}" class="w-full t-input border rounded-lg px-2 py-1 text-xs font-mono font-black text-right outline-none">
                       </div>
                     </div>
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t t-border text-[10px]">
-                    <button type="button" data-action="toggle-spot-group" data-gidx="${gIdx}" class="font-extrabold t-sky hover:underline">
+                    <button type="button" data-action="toggle-spot-group" data-gkey="${safeKey}" class="font-extrabold t-sky hover:underline">
                       ${isOpen ? '▴ 購入履歴明細を閉じる' : `▾ 購入月・履歴明細（${g.items.length}件）を見る`}
                     </button>
-                    <button type="button" data-action="buy-more-group" data-gidx="${gIdx}" class="px-2 py-0.5 rounded-md t-sub border font-extrabold t-teal t-hover active:scale-95">
+                    <button type="button" data-action="buy-more-group" data-gkey="${safeKey}" class="px-2 py-0.5 rounded-md t-sub border font-extrabold t-teal t-hover active:scale-95">
                       ＋ この商品を買い増し
                     </button>
                   </div>
@@ -3666,17 +3740,18 @@
           }
         }
       } else {
+        const spotListWrap = document.getElementById('sbi-spot-list');
         if (spotMode === 'grouped') {
-          spotGroups.forEach((g, gIdx) => {
-            const el = document.getElementById(`spot-group-gain-${gIdx}`);
-            if (!el) return;
+          const groupMap = new Map(spotGroups.map(g => [g.key, g]));
+          spotListWrap?.querySelectorAll('[data-spot-group-gain]').forEach(el => {
+            const g = groupMap.get(el.dataset.spotGroupGain);
+            if (!g) return;
             const gain = g.valueSum - g.principalSum;
             const pct = g.principalSum > 0 ? (gain / g.principalSum) * 100 : 0;
             el.textContent = `${formatYen(gain, true)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
             el.className = `text-[10px] font-mono font-extrabold ${gain >= 0 ? 't-profit' : 't-loss'}`;
           });
         } else {
-          const spotListWrap = document.getElementById('sbi-spot-list');
           spots.forEach((sp, spIdx) => {
             const el = spotListWrap?.querySelector(`[data-spot-gain-idx="${spIdx}"]`);
             if (!el) return;
@@ -3865,18 +3940,18 @@
         if (inp && inp.dataset.id) toggleChecklistItem(inp.dataset.id);
       });
 
-      const spotWrap = document.getElementById('sbi-spot-list');
+       const spotWrap = document.getElementById('sbi-spot-list');
       spotWrap?.addEventListener('click', (e) => {
         const rem = e.target.closest('[data-action="remove-spot"]');
         if (rem && rem.dataset.id) { removeSbiSpotItem(rem.dataset.id); return; }
         const tog = e.target.closest('[data-action="toggle-spot-group"]');
-        if (tog) { toggleSpotGroupDetail(Number(tog.dataset.gidx)); return; }
+        if (tog && tog.dataset.gkey !== undefined) { toggleSpotGroupDetail(tog.dataset.gkey); return; }
         const buy = e.target.closest('[data-action="buy-more-group"]');
-        if (buy) { prefillBuyMoreFromGroup(Number(buy.dataset.gidx)); return; }
+        if (buy && buy.dataset.gkey !== undefined) { prefillBuyMoreFromGroup(buy.dataset.gkey); return; }
       });
       spotWrap?.addEventListener('input', (e) => {
         const grp = e.target.closest('input[data-action="spot-group-val"]');
-        if (grp) { updateSbiSpotGroupValue(Number(grp.dataset.gidx), grp.value); return; }
+        if (grp && grp.dataset.gkey !== undefined) { updateSbiSpotGroupValue(grp.dataset.gkey, grp.value); return; }
         const fld = e.target.closest('input[data-action="spot-field"]');
         if (fld && fld.dataset.id && fld.dataset.field) {
           updateSbiSpotField(fld.dataset.id, fld.dataset.field, fld.value);
@@ -3891,6 +3966,10 @@
       extraWrap?.addEventListener('input', (e) => {
         const inp = e.target.closest('input[data-action="extra-amount"]');
         if (inp && inp.dataset.id) updateExtraAssetAmount(inp.dataset.id, inp.value);
+      });
+      extraWrap?.addEventListener('change', (e) => {
+        const inp = e.target.closest('input[data-action="extra-amount"]');
+        if (inp && inp.dataset.id) finalizeExtraAssetAmount(inp.dataset.id, inp);
       });
     }
 
