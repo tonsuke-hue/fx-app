@@ -1296,8 +1296,14 @@
       if (!t) return '';
       const baseDate = String(t.date || '').slice(0, 10);
       if (!baseDate) return '';
+
+      // MT5常駐EAの自動同期レコード（idがmt5_始まり かつ dateIsJst !== true）は
+      // date がすでにMT5サーバー日付（＝FX営業日）のため、二重の -1日 補正を行わない
+      const isAlreadyFxDate = String(t.id || '').startsWith('mt5_') && t.dateIsJst !== true;
+      if (isAlreadyFxDate) return baseDate;
+
       const timeStr = String(t.time || '');
-      const cacheKey = `${baseDate}|${timeStr}|${t.jstHour ?? ''}`;
+      const cacheKey = `${baseDate}|${timeStr}|${t.jstHour ?? ''}|${t.dateIsJst ? '1' : '0'}`;
       if (t._fxDateKey === cacheKey && t._fxDate) return t._fxDate;
 
       let h = (t.jstHour !== null && t.jstHour !== undefined && t.jstHour !== '' && Number.isFinite(Number(t.jstHour)))
@@ -1458,6 +1464,7 @@
         tags,
         memo: String(t.memo || '').trim(),
         isDemo: Boolean(t.isDemo || String(t.id || '').startsWith('demo_')),
+        dateIsJst: Boolean(t.dateIsJst),
         updatedAt: t.updatedAt || ''
       };
     }
@@ -1801,6 +1808,15 @@
       }
     }
 
+    // デモデータを除外した「実データ」が1件以上あるか判定
+    function hasRealRecords() {
+      const hasRealTrades = (appState.trades || []).some(
+        t => t && !t.isDemo && !String(t.id || '').startsWith('demo_')
+      );
+      const hasTransfers = Array.isArray(appState.transfers) && appState.transfers.length > 0;
+      return hasRealTrades || hasTransfers;
+    }
+
     function saveState(scheduleCloudPush = true, allowEmptyPush = false) {
       invalidateCockpitCache();
       appState.updatedAt = new Date().toISOString();
@@ -1824,9 +1840,8 @@
           updateSyncStatusBadge('locked');
           return;
         }
-        // 【Web安全ガード②】履歴・資金移動ともに0件の空状態では自動Pushしない（明示的な削除操作時のみ許可）
-        const hasAnyRecords = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
-        if (!hasAnyRecords && !allowEmptyPush) {
+        // 【Web安全ガード②】実データ（デモ除外）が0件の空状態では自動Pushしない（明示的な削除操作時のみ許可）
+        if (!hasRealRecords() && !allowEmptyPush) {
           return;
         }
         clearTimeout(pushDebounceTimer);
@@ -1899,7 +1914,7 @@
         if (!json || !json.ok) throw new Error((json && json.error) || 'GAS応答エラー');
 
         if (json.data) {
-          const localHasData = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
+           const localHasData = hasRealRecords();
           const cloudHasData = (Array.isArray(json.data.trades) && json.data.trades.length > 0)
                             || (Array.isArray(json.data.transfers) && json.data.transfers.length > 0);
 
@@ -1949,9 +1964,8 @@
         return;
       }
 
-      // 履歴も資金移動も0件の空データPushをブロック（明示的な削除操作による空同期時は許可）
-      const hasAnyRecords = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
-      if (!hasAnyRecords && !allowEmptyPush) {
+       // 実データ（デモ除外）が0件の空データPushをブロック（明示的な削除操作による空同期時は許可）
+      if (!hasRealRecords() && !allowEmptyPush) {
         if (!silent) showToast('🛡️ 空データによる誤上書きを防ぐため保存を中止しました', 'error');
         return;
       }
@@ -4072,7 +4086,7 @@
         document.getElementById('mt5-preview-wrap').classList.remove('hidden');
       };
 
-      if ((ext === 'xlsx' || ext === 'xls') || (ext === 'csv' && typeof XLSX !== 'undefined')) {
+      if (ext === 'xlsx' || ext === 'xls') {
         if (typeof XLSX === 'undefined') {
           showToast('Excel解析ライブラリ(SheetJS)を読み込み中です。数秒後にお試しいただくかHTML/CSV形式をご利用ください', 'error');
           e.target.value = '';
@@ -4121,6 +4135,8 @@
       if (mt5PendingImport.length === 0) return;
       const existingIds = new Set(appState.trades.map(t => t.id));
       const sameSignatureCounts = {};
+      const importedIds = new Set();
+      const nowIso = new Date().toISOString();
       let added = 0;
 
       mt5PendingImport.forEach(item => {
@@ -4133,18 +4149,22 @@
           id = `mt5_sig_${baseSig}_${sameSignatureCounts[baseSig]}`;
         }
 
+        importedIds.add(String(id));
+
         const rec = normalizeTradeRecord({
           id,
           date: item.tradeDate,
           time: item.tradeTime,
           jstHour: item.jstHour,
+          dateIsJst: true, // レポート取込はJST変換済み日付のため明示
           side: item.side || '',
           symbol: item.symbol,
           lot: item.lot || 0,
           amount: item.amount,
           magic: item.magic,
           rawComment: item.rawComment,
-          tags: item.ea ? [item.ea] : []
+          tags: item.ea ? [item.ea] : [],
+          updatedAt: nowIso
         });
         if (existingIds.has(id)) {
           const idx = appState.trades.findIndex(x => x.id === id);
@@ -4155,6 +4175,11 @@
           added++;
         }
       });
+
+      // 再インポートしたIDが削除履歴に残っていれば解除（クラウドマージ時の再消去を防止）
+      appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
+      appState.deletedIds.trades = appState.deletedIds.trades.filter(id => !importedIds.has(String(id)));
+
       cancelMt5Preview();
       saveState(true);
       renderAll();
@@ -4329,10 +4354,13 @@
       });
       remainTrades.push(summaryRecord);
 
-      // 3. クラウド同期時に他端末から古い明細が復活しないよう deletedIds に記録
+       // 3. クラウド同期時に他端末から古い明細が復活しないよう deletedIds に記録
+      //    （※過去に再結合していた場合でも今回の引継レコード summaryId が消されないよう除外）
       appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
       const removedIds = targetTrades.map(t => String(t.id));
-      appState.deletedIds.trades = Array.from(new Set([...appState.deletedIds.trades, ...removedIds])).slice(-MAX_DELETED_IDS);
+      appState.deletedIds.trades = Array.from(new Set([...appState.deletedIds.trades, ...removedIds]))
+        .filter(id => id !== summaryId)
+        .slice(-MAX_DELETED_IDS);
 
       appState.trades = remainTrades;
       saveState(true);
@@ -4472,15 +4500,7 @@
 
     function clearDemoData() {
       const beforeCount = (appState.trades || []).length;
-      const demoIds = (appState.trades || [])
-        .filter(t => t && (t.isDemo || String(t.id || '').startsWith('demo_')))
-        .map(t => String(t.id));
-
       appState.trades = (appState.trades || []).filter(t => !t.isDemo && !String(t.id || '').startsWith('demo_'));
-      if (demoIds.length > 0) {
-        appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
-        appState.deletedIds.trades.push(...demoIds);
-      }
       if (appState.mt5Live && appState.mt5Live.isDemo) {
         appState.mt5Live = null;
       }
