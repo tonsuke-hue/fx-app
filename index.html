@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FX Calendar">
@@ -10,7 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#fdfbf7">
   <link id="app-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="app-favicon" rel="icon" type="image/png" sizes="180x180" href="">
-  <title>FX Calendar v11.6｜損益カレンダー・コックピット・週間＆EA分析</title>
+  <title>FX Calendar v12.0｜損益カレンダー・コックピット・週間＆EA分析</title>
 
   <!-- ホーム画面追加用オリジナルアイコン（180x180 PNG：FX CAL）を即時生成 -->
   <script>
@@ -95,9 +95,9 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- SheetJS (MT5 Excelレポート読込用) -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -184,6 +184,28 @@
     }
     .animate-slide-up { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   </style>
+  <style id="offline-fallback-css" media="not all">
+    /* Tailwind CDN オフライン時の最低限レイアウト保護用フォールバック */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; gap: 8px; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .flex-wrap { flex-wrap: wrap; }
+    .space-y-3 > * + *, .space-y-3\.5 > * + *, .space-y-4 > * + * { margin-top: 12px; }
+    .p-3, .p-3\.5, .p-4 { padding: 12px; }
+    .rounded-xl, .rounded-2xl { border-radius: 12px; }
+    .border, .border-2 { border: 1px solid var(--card-border); }
+    .w-full { width: 100%; }
+    .max-w-5xl { max-width: 1024px; margin: 0 auto; }
+    .fixed { position: fixed; }
+    .sticky { position: sticky; top: 0; }
+    .overflow-x-auto { overflow-x: auto; }
+  </style>
 </head>
 <body class="font-sans antialiased min-h-screen pb-24 md:pb-12">
 
@@ -198,7 +220,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX Calendar</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v11.6</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">v12.0</span>
           </div>
           <button type="button" onclick="switchTab('settings')" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-status" class="truncate">● ローカルモード</span>
@@ -737,6 +759,13 @@
             <input type="password" id="set-gas-key" placeholder="GAS側と一致する合言葉" class="w-full t-input border rounded-xl px-3 py-2 text-xs outline-none">
           </div>
         </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <label class="inline-flex items-center gap-2 text-[11px] font-bold t-subtxt cursor-pointer select-none">
+            <input type="checkbox" id="set-gas-post-pull" onchange="saveCloudTransportOption()" class="rounded border t-border" checked>
+            <span>🔒 セキュア読込（POST優先・URLに合言葉を含めない／非対応時は自動GETフォールバック）</span>
+          </label>
+          <span class="text-[10px] font-bold t-sky">🛡️ 複数端末・自動マージ保護 有効</span>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="saveCloudConfigAndPull()" class="px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
             ☁️ URLを保存してクラウドから読み込む (Pull)
@@ -832,12 +861,21 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-extrabold t-text">📥 MT5レポート取込（HTML / Excel / CSV）</h3>
-            <p class="text-[11px] t-subtxt">MT5から出力したレポートを読み込み、売買区分（BUY / SELL）・EAタグ付きで一括登録します</p>
+            <p class="text-[11px] t-subtxt">MT5から出力したレポートを読み込み、JST変換・売買区分（BUY / SELL）・EAタグ付きで一括登録します</p>
           </div>
-          <label class="cursor-pointer px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
-            <span>📂 MT5レポートを選択</span>
-            <input type="file" accept=".html,.htm,.xlsx,.xls,.csv" onchange="handleMt5ReportUpload(event)" class="hidden">
-          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="set-mt5-tz" onchange="saveMt5TzSetting()" class="t-input border rounded-xl px-2.5 py-2 text-xs font-extrabold outline-none" title="MT5レポートのサーバー時刻設定">
+              <option value="jst">🕒 レポート時刻: JST (+0h)</option>
+              <option value="auto_eet">🌍 GMT+2/+3 自動 (夏+6h/冬+7h)</option>
+              <option value="+6">☀️ GMT+3 固定 (+6h → JST)</option>
+              <option value="+7">❄️ GMT+2 固定 (+7h → JST)</option>
+              <option value="+9">🌐 UTC 固定 (+9h → JST)</option>
+            </select>
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl t-accent text-xs font-extrabold shadow-sm active:scale-95">
+              <span>📂 MT5レポートを選択</span>
+              <input type="file" accept=".html,.htm,.xlsx,.xls,.csv" onchange="handleMt5ReportUpload(event)" class="hidden">
+            </label>
+          </div>
         </div>
 
         <div id="mt5-preview-wrap" class="hidden space-y-2.5 pt-2 border-t t-border">
@@ -865,9 +903,12 @@
         </div>
       </div>
 
-      <!-- 5. CSV出力・JSONバックアップ・デモデータ -->
-      <div class="t-card rounded-2xl border p-4 space-y-3">
-        <h3 class="text-sm font-extrabold t-text">💾 データ書き出し・バックアップ ＆ メンテナンス</h3>
+      <!-- 5. CSV出力・JSONバックアップ・デモデータ・年次アーカイブ -->
+      <div class="t-card rounded-2xl border p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold t-text">💾 データ書き出し・バックアップ ＆ メンテナンス</h3>
+          <span id="set-storage-usage" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg t-sub border t-subtxt">保存容量: 計算中...</span>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="exportTradesCSV()" class="px-3 py-2 rounded-xl t-sub border text-xs font-extrabold t-profit t-hover">📥 決済履歴CSV（BUY/SELL付）</button>
           <button type="button" onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover">💾 JSONバックアップ</button>
@@ -876,6 +917,27 @@
             <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
           </label>
           <button type="button" onclick="loadDemoData()" class="px-3 py-2 rounded-xl t-sub border text-xs font-bold t-amber t-hover">🧪 デモデータお試し</button>
+          <button type="button" id="btn-clear-demo" onclick="clearDemoData()" class="hidden px-3 py-2 rounded-xl border text-xs font-extrabold t-loss t-hover" style="background-color: var(--loss-bg); border-color: var(--loss-border);">🧹 デモデータのみ消去</button>
+        </div>
+
+        <!-- 年次アーカイブ（過去年データの切り出し・軽量化） -->
+        <div class="pt-3 border-t t-border space-y-2">
+          <div>
+            <h4 class="text-xs font-extrabold t-text">📦 年次アーカイブ（過去年データの切り出し・容量軽量化）</h4>
+            <p class="text-[11px] t-subtxt">過去年の決済明細をJSONファイルへ保存して端末から切り離します。口座残高がズレないよう年間損益合計は1件の引継レコードに自動圧縮され、後からいつでも再結合できます。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="set-archive-year" class="t-input border rounded-xl px-3 py-2 text-xs font-extrabold outline-none">
+              <option value="">切り出し可能な過去年なし</option>
+            </select>
+            <button type="button" id="btn-exec-archive" onclick="archiveYearTrades()" class="px-3.5 py-2 rounded-xl t-sub border text-xs font-extrabold t-amber t-hover active:scale-95">
+              📦 選択年をJSON保存して切り離す
+            </button>
+            <label class="cursor-pointer px-3 py-2 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover active:scale-95">
+              <span>📥 アーカイブJSONを再結合</span>
+              <input type="file" accept=".json,application/json" onchange="restoreYearArchiveJSON(event)" class="hidden">
+            </label>
+          </div>
         </div>
       </div>
     </section>
@@ -1006,7 +1068,7 @@
           <select id="rec-transfer-type" class="w-full t-input border rounded-xl px-3 py-2.5 text-xs font-extrabold outline-none">
             <option value="wallet">🛡️ ウォレット隔離（口座から資金退避）</option>
             <option value="withdrawal">🏦 外部出金（銀行・ETH出金）</option>
-            <option value="deposit">➕ 追加追加入金（口座へ入金）</option>
+            <option value="deposit">➕ 追加入金（口座へ入金）</option>
           </select>
         </div>
         <div>
@@ -1140,20 +1202,23 @@
       stopSchedules: []
     };
 
-    const todayObj = new Date();
-    const todayStr = formatDateYMD(todayObj);
+    function getTodayObj() { return new Date(); }
+    function getTodayStr() { return formatDateYMD(new Date()); }
 
-    let cloudConfig = { gasUrl: '', secretKey: '', lastSync: null };
+    const MAX_DELETED_IDS = 2000; // 削除履歴の保持上限を300件→2000件へ拡張
+    let cloudConfig = { gasUrl: '', secretKey: '', lastSync: null, lastRemoteUpdatedAt: null, preferPostPull: true };
 
     let appState = {
       trades: [],
       transfers: [],
+      deletedIds: { trades: [], transfers: [], stopSchedules: [] },
       mt5Live: null,
       themeBg: '#fdfbf7',
       updatedAt: new Date().toISOString(),
       settings: {
         initialCapital: 100000,
         themeBg: '#fdfbf7',
+        mt5TzMode: 'jst',
         magicRulesText: DEFAULT_MAGIC_RULES,
         phases: JSON.parse(JSON.stringify(DEFAULT_PHASES)),
         cockpit: JSON.parse(JSON.stringify(DEFAULT_COCKPIT_CONFIG))
@@ -1162,11 +1227,11 @@
 
     let uiState = {
       tab: 'calendar',
-      viewYear: todayObj.getFullYear(),
-      viewMonth: todayObj.getMonth(),
-      yearlyYear: todayObj.getFullYear(),
+      viewYear: getCurrentFxDateObj().getFullYear(),
+      viewMonth: getCurrentFxDateObj().getMonth(),
+      yearlyYear: getCurrentFxDateObj().getFullYear(),
       yearlySideFilter: 'all', // 'all' | 'buy' | 'sell'
-      selectedDateStr: todayStr,
+      selectedDateStr: getCurrentFxDateYMD(),
       eaFilter: 'ALL',
       sideFilter: 'all', // 'all' | 'buy' | 'sell'
       analyticsPeriod: 'month',
@@ -1185,15 +1250,77 @@
     let isCloudBusy = false;
     // 初回のクラウド読み込み(Pull)が完了するまで自動Pushをロックする安全フラグ
     let hasCompletedInitialCloudPull = false;
+    // ローカルに未同期の変更があるかを追跡（Pull時の上書き防止・マージ判定用）
+    let hasLocalUnsyncedChanges = false;
+    // 当月決済一覧の段階表示上限（大量データ時のDOM肥大化防止）
+    let recentTradesRenderLimit = 100;
     const charts = { yearly: null, equity: null, weekday: null, weekly: null };
     // 2. 汎用ユーティリティ・売買区分バッジ・セッション判定
     // =========================================================================
     function formatDateYMD(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
+    // 米国夏時間(DST)判定（3月第2日曜 16:00 JST 〜 11月第1日曜 15:00 JST）
+    function isUsDstDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const marchFirst = new Date(y, 2, 1);
+      const dstStartDay = 1 + ((7 - marchFirst.getDay()) % 7) + 7;
+      const dstStart = new Date(y, 2, dstStartDay, 16, 0, 0); // 米東部 02:00 EST = 16:00 JST
+      const novFirst = new Date(y, 10, 1);
+      const dstEndDay = 1 + ((7 - novFirst.getDay()) % 7);
+      const dstEnd = new Date(y, 10, dstEndDay, 15, 0, 0);     // 米東部 02:00 EDT = 15:00 JST
+      return dateObj >= dstStart && dateObj < dstEnd;
+    }
+
+    // NYクローズ時刻（JST）: 夏時間 6時 / 冬時間 7時
+    function getNyCloseHourJst(dateObj) {
+      return isUsDstDate(dateObj) ? 6 : 7;
+    }
+
+    // 現在のFX営業日のDateオブジェクトを取得
+    function getCurrentFxDateObj() {
+      const now = new Date();
+      if (now.getHours() < getNyCloseHourJst(now)) {
+        now.setDate(now.getDate() - 1);
+      }
+      return now;
+    }
+
+    // 現在のFX営業日（YYYY-MM-DD）を取得
+    function getCurrentFxDateYMD() {
+      return formatDateYMD(getCurrentFxDateObj());
+    }
+
+    // トレード記録1件のFX営業日（YYYY-MM-DD）を算出（計算結果キャッシュ付き）
+    function getTradeFxDate(t) {
+      if (!t) return '';
+      const baseDate = String(t.date || '').slice(0, 10);
+      if (!baseDate) return '';
+      const timeStr = String(t.time || '');
+      const cacheKey = `${baseDate}|${timeStr}|${t.jstHour ?? ''}`;
+      if (t._fxDateKey === cacheKey && t._fxDate) return t._fxDate;
+
+      let h = (t.jstHour !== null && t.jstHour !== undefined && t.jstHour !== '' && Number.isFinite(Number(t.jstHour)))
+        ? Number(t.jstHour)
+        : null;
+      let min = 0;
+      if (/^\d{2}:\d{2}/.test(timeStr)) {
+        if (h === null) h = parseInt(timeStr.slice(0, 2), 10);
+        min = parseInt(timeStr.slice(3, 5), 10) || 0;
+      }
+      let res = baseDate;
+      if (h !== null) {
+        const [y, m, d] = baseDate.split('-').map(Number);
+        const closeHour = getNyCloseHourJst(new Date(y, m - 1, d, h, min, 0));
+        res = h < closeHour ? addDaysYMD(baseDate, -1) : baseDate;
+      }
+      t._fxDateKey = cacheKey;
+      t._fxDate = res;
+      return res;
+    }
 
     function addDaysYMD(dateStr, deltaDays) {
-      const [y, m, d] = String(dateStr || todayStr).slice(0, 10).split('-').map(Number);
+      const [y, m, d] = String(dateStr || getTodayStr()).slice(0, 10).split('-').map(Number);
       const dt = new Date(y, m - 1, d);
       dt.setDate(dt.getDate() + deltaDays);
       return formatDateYMD(dt);
@@ -1201,7 +1328,7 @@
 
     // 指定日付が属する週の月曜日（YYYY-MM-DD）を取得
     function getWeekStartYMD(dateStr) {
-      const [y, m, d] = String(dateStr || todayStr).slice(0, 10).split('-').map(Number);
+      const [y, m, d] = String(dateStr || getTodayStr()).slice(0, 10).split('-').map(Number);
       const dt = new Date(y, m - 1, d);
       const dow = dt.getDay(); // 0=日, 1=月 ... 6=土
       const diffToMon = dow === 0 ? -6 : (1 - dow);
@@ -1254,6 +1381,31 @@
         .replace(/'/g, '&#39;');
     }
 
+    let _ledgerCacheKey = '';
+    let _ledgerCacheVal = null;
+    function invalidateCockpitCache() {
+      _ledgerCacheKey = '';
+      _ledgerCacheVal = null;
+    }
+
+    function shiftMt5DateTimeToJst(dateStr, timeStr, hourNum, tzMode) {
+      if (!tzMode || tzMode === 'jst') return { date: dateStr, time: timeStr, hour: hourNum };
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [hh, mm] = timeStr.split(':').map(Number);
+      let offsetHours = 0;
+      if (tzMode === 'auto_eet') {
+        offsetHours = isUsDstDate(new Date(y, m - 1, d)) ? 6 : 7;
+      } else {
+        offsetHours = Number(tzMode) || 0;
+      }
+      const dt = new Date(y, m - 1, d, hh + offsetHours, mm || 0);
+      return {
+        date: formatDateYMD(dt),
+        time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
+        hour: dt.getHours()
+      };
+    }
+
     function generateId(prefix = 'id') {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     }
@@ -1291,7 +1443,7 @@
 
       return {
         id: t.id || generateId('tr'),
-        date: String(t.date || todayStr).slice(0, 10),
+        date: String(t.date || getTodayStr()).slice(0, 10),
         time: timeStr,
         jstHour,
         session: t.session || '',
@@ -1304,7 +1456,9 @@
         magic: String(t.magic || '').trim(),
         rawComment: String(t.rawComment || '').trim(),
         tags,
-        memo: String(t.memo || '').trim()
+        memo: String(t.memo || '').trim(),
+        isDemo: Boolean(t.isDemo || String(t.id || '').startsWith('demo_')),
+        updatedAt: t.updatedAt || ''
       };
     }
 
@@ -1447,19 +1601,32 @@
       });
     }
 
+    function normalizeDeletedIds(rawDel) {
+      const src = (rawDel && typeof rawDel === 'object') ? rawDel : {};
+      const trim = (arr) => Array.isArray(arr) ? Array.from(new Set(arr.map(String))).slice(-MAX_DELETED_IDS) : [];
+      return {
+        trades: trim(src.trades),
+        transfers: trim(src.transfers),
+        stopSchedules: trim(src.stopSchedules)
+      };
+    }
+
     function hydrateAppState(raw) {
       if (!raw || typeof raw !== 'object') return;
+      invalidateCockpitCache();
       const s = raw.settings || {};
       const ck = s.cockpit || {};
       appState = {
         trades: Array.isArray(raw.trades) ? raw.trades.map(normalizeTradeRecord) : [],
         transfers: Array.isArray(raw.transfers) ? raw.transfers : [],
+        deletedIds: normalizeDeletedIds(raw.deletedIds),
         mt5Live: raw.mt5Live || null,
         themeBg: s.themeBg || raw.themeBg || '#fdfbf7',
         updatedAt: raw.updatedAt || new Date().toISOString(),
         settings: {
           initialCapital: Number(s.initialCapital) || 100000,
           themeBg: s.themeBg || raw.themeBg || '#fdfbf7',
+          mt5TzMode: String(s.mt5TzMode || 'jst'),
           magicRulesText: typeof s.magicRulesText === 'string' ? s.magicRulesText : DEFAULT_MAGIC_RULES,
           phases: normalizePhasesList(s.phases),
           cockpit: {
@@ -1485,7 +1652,9 @@
           cloudConfig = {
             gasUrl: String(p.gasUrl || '').trim(),
             secretKey: String(p.secretKey || '').trim(),
-            lastSync: p.lastSync || null
+            lastSync: p.lastSync || null,
+            lastRemoteUpdatedAt: p.lastRemoteUpdatedAt || null,
+            preferPostPull: p.preferPostPull !== undefined ? Boolean(p.preferPostPull) : true
           };
         }
       } catch (e) {}
@@ -1496,12 +1665,158 @@
       } catch (e) {}
     }
 
-    function saveState(scheduleCloudPush = true) {
+    // GAS応答の安全な検証＆JSONパーサー（HTMLエラー画面やHTTP異常時のクラッシュ防止・キー露出防止）
+    async function parseGasResponse(res) {
+      if (!res.ok) {
+        throw new Error(`HTTPエラー (${res.status})`);
+      }
+      const rawText = await res.text();
+      try {
+        return JSON.parse(rawText);
+      } catch (e) {
+        throw new Error('GASから不正な応答が返されました（デプロイURLまたは公開権限「全員」設定をご確認ください）');
+      }
+    }
+
+    function sanitizeCloudErrorMessage(err) {
+      let msg = String((err && err.message) || err || '通信エラー');
+      if (cloudConfig.secretKey) {
+        msg = msg.split(cloudConfig.secretKey).join('***');
+        msg = msg.split(encodeURIComponent(cloudConfig.secretKey)).join('***');
+      }
+      msg = msg.replace(/([?&]key=)[^&\s]+/gi, '$1***');
+      return msg;
+    }
+
+    // 内部キャッシュプロパティおよびデモデータを除外した保存用クローンを生成
+    function serializeAppStateForStorage(stateObj, excludeDemo = false) {
+      const cleanTrades = (stateObj.trades || [])
+        .filter(t => !excludeDemo || (!t.isDemo && !String(t.id || '').startsWith('demo_')))
+        .map(t => {
+          const { _fxDate, _fxDateKey, ...rest } = t;
+          return rest;
+        });
+      const cleanLive = (excludeDemo && stateObj.mt5Live && stateObj.mt5Live.isDemo)
+        ? null
+        : stateObj.mt5Live;
+      return {
+        ...stateObj,
+        trades: cleanTrades,
+        mt5Live: cleanLive,
+        deletedIds: normalizeDeletedIds(stateObj.deletedIds)
+      };
+    }
+
+    // 複数端末での同時編集によるデータ消失を防ぐID単位スマートマージ
+    function mergeRecordArraysById(localArr, remoteArr, deletedSet, preferLocalOnTie = true) {
+      const map = new Map();
+      (remoteArr || []).forEach(item => {
+        if (!item || !item.id || deletedSet.has(String(item.id))) return;
+        map.set(String(item.id), item);
+      });
+      (localArr || []).forEach(item => {
+        if (!item || !item.id || deletedSet.has(String(item.id))) return;
+        const id = String(item.id);
+        const existing = map.get(id);
+        if (!existing) {
+          map.set(id, item);
+          return;
+        }
+        const lTime = Date.parse(item.updatedAt || '') || 0;
+        const rTime = Date.parse(existing.updatedAt || '') || 0;
+        if (lTime > rTime || (lTime === rTime && preferLocalOnTie)) {
+          map.set(id, item);
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function mergeAppStates(localState, remoteState, preferLocalOnTie = true) {
+      const lDel = normalizeDeletedIds(localState.deletedIds);
+      const rDel = normalizeDeletedIds(remoteState.deletedIds);
+      const delTrades = new Set([...lDel.trades, ...rDel.trades]);
+      const delTransfers = new Set([...lDel.transfers, ...rDel.transfers]);
+      const delStops = new Set([...lDel.stopSchedules, ...rDel.stopSchedules]);
+
+      const mergedTrades = mergeRecordArraysById(
+        (localState.trades || []).map(normalizeTradeRecord),
+        (remoteState.trades || []).map(normalizeTradeRecord),
+        delTrades,
+        preferLocalOnTie
+      );
+      const mergedTransfers = mergeRecordArraysById(
+        localState.transfers || [],
+        remoteState.transfers || [],
+        delTransfers,
+        preferLocalOnTie
+      );
+
+      const lUpdated = Date.parse(localState.updatedAt || '') || 0;
+      const rUpdated = Date.parse(remoteState.updatedAt || '') || 0;
+      const baseSettings = (lUpdated >= rUpdated && preferLocalOnTie)
+        ? (localState.settings || {})
+        : (remoteState.settings || localState.settings || {});
+
+      const lStops = (localState.settings && localState.settings.cockpit && localState.settings.cockpit.stopSchedules) || [];
+      const rStops = (remoteState.settings && remoteState.settings.cockpit && remoteState.settings.cockpit.stopSchedules) || [];
+      const mergedStops = mergeRecordArraysById(lStops, rStops, delStops, preferLocalOnTie);
+
+      const lLiveAt = Date.parse((localState.mt5Live && localState.mt5Live.updatedAt) || '') || 0;
+      const rLiveAt = Date.parse((remoteState.mt5Live && remoteState.mt5Live.updatedAt) || '') || 0;
+      const mergedLive = rLiveAt >= lLiveAt ? (remoteState.mt5Live || localState.mt5Live) : localState.mt5Live;
+
+      return {
+        ...remoteState,
+        ...localState,
+        trades: mergedTrades,
+        transfers: mergedTransfers,
+        deletedIds: {
+          trades: Array.from(delTrades).slice(-MAX_DELETED_IDS),
+          transfers: Array.from(delTransfers).slice(-MAX_DELETED_IDS),
+          stopSchedules: Array.from(delStops).slice(-MAX_DELETED_IDS)
+        },
+        mt5Live: mergedLive,
+        settings: {
+          ...baseSettings,
+          cockpit: {
+            ...(baseSettings.cockpit || DEFAULT_COCKPIT_CONFIG),
+            stopSchedules: mergedStops
+          }
+        },
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function updateStorageUsageIndicator() {
+      const el = document.getElementById('set-storage-usage');
+      if (!el) return;
+      try {
+        const raw = localStorage.getItem(APP_STORAGE_KEY) || '';
+        const kb = (new Blob([raw]).size / 1024);
+        const pct = Math.min(100, (kb / 4800) * 100);
+        el.textContent = `保存容量: ${kb.toFixed(1)} KB (${pct.toFixed(0)}%)`;
+        el.className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg t-sub border ${pct >= 80 ? 't-loss' : 't-subtxt'}`;
+      } catch (e) {
+        el.textContent = '保存容量: 取得不可';
+      }
+    }
+
+    function saveState(scheduleCloudPush = true, allowEmptyPush = false) {
+      invalidateCockpitCache();
       appState.updatedAt = new Date().toISOString();
       appState.themeBg = appState.settings.themeBg;
+      if (scheduleCloudPush) {
+        hasLocalUnsyncedChanges = true;
+      }
       try {
-        localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {}
+        const payload = serializeAppStateForStorage(appState);
+        localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(payload));
+        updateStorageUsageIndicator();
+      } catch (e) {
+        if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {
+          showToast('⚠️ ブラウザの保存容量が上限に達しました。JSONバックアップを保存してください', 'error');
+        }
+      }
 
       if (scheduleCloudPush && cloudConfig.gasUrl) {
         // 【Web安全ガード①】初回のクラウド読込(Pull)完了前は自動Pushを完全ブロック
@@ -1509,13 +1824,13 @@
           updateSyncStatusBadge('locked');
           return;
         }
-        // 【Web安全ガード②】履歴・資金移動ともに0件の空状態では自動Pushしない
+        // 【Web安全ガード②】履歴・資金移動ともに0件の空状態では自動Pushしない（明示的な削除操作時のみ許可）
         const hasAnyRecords = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
-        if (!hasAnyRecords) {
+        if (!hasAnyRecords && !allowEmptyPush) {
           return;
         }
         clearTimeout(pushDebounceTimer);
-        pushDebounceTimer = setTimeout(() => pushToCloud(true), 800);
+        pushDebounceTimer = setTimeout(() => pushToCloud(true, allowEmptyPush), 800);
       }
     }
 
@@ -1532,6 +1847,42 @@
       else el.textContent = '☁️ クラウド同期済';
     }
 
+    // GASからのデータ取得ヘルパー（セキュアPOSTデフォルト・未対応GASへの自動GETフォールバック付）
+    async function fetchRemoteStateFromGas() {
+      if (cloudConfig.preferPostPull) {
+        try {
+          const res = await fetch(cloudConfig.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            cache: 'no-store',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+            body: JSON.stringify({
+              action: 'pull',
+              key: cloudConfig.secretKey || ''
+            })
+          });
+          const json = await parseGasResponse(res);
+          if (json && json.ok && json.data !== undefined) return json;
+          // 認証エラーの場合はGETフォールバックせず即座にエラー通知
+          if (json && json.error && /key|auth|認証|合言葉/i.test(String(json.error))) {
+            throw new Error(json.error);
+          }
+        } catch (postErr) {
+          if (/key|auth|認証|合言葉/i.test(String(postErr.message || ''))) throw postErr;
+          // GAS側がPOSTのaction:'pull'に未対応の場合は下のGET方式へ自動フォールバック
+        }
+      }
+      const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer'
+      });
+      return await parseGasResponse(res);
+    }
+
     async function pullFromCloud(silent = false) {
       if (!cloudConfig.gasUrl) {
         if (!silent) {
@@ -1544,12 +1895,7 @@
       isCloudBusy = true;
       updateSyncStatusBadge('syncing');
       try {
-        const sep = cloudConfig.gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${cloudConfig.gasUrl}${sep}key=${encodeURIComponent(cloudConfig.secretKey || '')}&t=${Date.now()}`, {
-          method: 'GET',
-          cache: 'no-store'
-        });
-        const json = await res.json();
+        const json = await fetchRemoteStateFromGas();
         if (!json || !json.ok) throw new Error((json && json.error) || 'GAS応答エラー');
 
         if (json.data) {
@@ -1565,24 +1911,35 @@
             return;
           }
 
-          hydrateAppState(json.data);
-          saveState(false);
-          renderAll();
+          // ローカルに未同期の変更がある場合は単純上書きせずID単位でスマートマージ
+          if (hasLocalUnsyncedChanges && localHasData) {
+            const merged = mergeAppStates(appState, json.data, true);
+            hydrateAppState(merged);
+            saveState(false);
+            renderAll();
+            if (!silent) showToast('🔄 クラウドの最新データとローカル変更を自動マージしました', 'success');
+          } else {
+            hydrateAppState(json.data);
+            hasLocalUnsyncedChanges = false;
+            saveState(false);
+            renderAll();
+            if (!silent) showToast('クラウドから最新データを読み込みました', 'success');
+          }
+          cloudConfig.lastRemoteUpdatedAt = json.data.updatedAt || new Date().toISOString();
         }
         hasCompletedInitialCloudPull = true;
         cloudConfig.lastSync = new Date().toISOString();
         localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
         updateSyncStatusBadge('synced');
-        if (!silent) showToast('クラウドから最新データを読み込みました', 'success');
       } catch (err) {
         updateSyncStatusBadge('error');
-        if (!silent) showToast(`クラウド読込失敗: ${err.message}`, 'error');
+        if (!silent) showToast(`クラウド読込失敗: ${sanitizeCloudErrorMessage(err)}`, 'error');
       } finally {
         isCloudBusy = false;
       }
     }
 
-    async function pushToCloud(silent = false) {
+    async function pushToCloud(silent = false, allowEmptyPush = false) {
       if (!cloudConfig.gasUrl) return;
 
       // 初回Pull完了前のPushを禁止（別ブラウザ・ウィジェット初回起動時の空上書きを完全防止）
@@ -1592,37 +1949,84 @@
         return;
       }
 
-      // 履歴も資金移動も0件の空データPushをクライアント側でもブロック
+      // 履歴も資金移動も0件の空データPushをブロック（明示的な削除操作による空同期時は許可）
       const hasAnyRecords = (appState.trades && appState.trades.length > 0) || (appState.transfers && appState.transfers.length > 0);
-      if (!hasAnyRecords) {
+      if (!hasAnyRecords && !allowEmptyPush) {
         if (!silent) showToast('🛡️ 空データによる誤上書きを防ぐため保存を中止しました', 'error');
         return;
       }
 
+      if (isCloudBusy) return;
+      isCloudBusy = true;
       updateSyncStatusBadge('syncing');
       try {
+        let mergedWithOtherDevice = false;
+
+        // 【競合防止チェック】Push前にクラウド側の最新updatedAtを確認し、他端末の更新があれば自動マージ
+        try {
+          const checkJson = await fetchRemoteStateFromGas();
+          if (checkJson && checkJson.ok && checkJson.data && checkJson.data.updatedAt) {
+            const remoteAt = checkJson.data.updatedAt;
+            if (cloudConfig.lastRemoteUpdatedAt && remoteAt !== cloudConfig.lastRemoteUpdatedAt) {
+              const remoteMs = Date.parse(remoteAt) || 0;
+              const lastKnownMs = Date.parse(cloudConfig.lastRemoteUpdatedAt) || 0;
+              if (remoteMs > lastKnownMs) {
+                const merged = mergeAppStates(appState, checkJson.data, true);
+                hydrateAppState(merged);
+                mergedWithOtherDevice = true;
+              }
+            }
+          }
+        } catch (preErr) {
+          // 事前チェック失敗時でも通常のPush処理は継続（既存GASの制約等を考慮）
+        }
+
+        const payloadData = serializeAppStateForStorage(appState, true); // ← 第2引数に true を追加
         const res = await fetch(cloudConfig.gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ key: cloudConfig.secretKey || '', data: appState })
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          body: JSON.stringify({
+            key: cloudConfig.secretKey || '',
+            allowEmpty: Boolean(allowEmptyPush),
+            data: payloadData
+          })
         });
-        const json = await res.json();
+        const json = await parseGasResponse(res);
         if (!json || !json.ok) {
-          // GAS v2.3 の安全ガードによりブロックされた場合は最新クラウドデータを再読込して復旧
+          // GAS v2.3 の安全ガードによりブロックされた場合
           if (json && json.blocked) {
+            if (allowEmptyPush) {
+              hasLocalUnsyncedChanges = false;
+              updateSyncStatusBadge('synced');
+              showToast('🛡️ ローカルの最後の記録を削除しました（クラウド側は安全ガードにより保護されています）', 'info');
+              return;
+            }
             showToast('🛡️ GAS安全ガードが誤上書きをブロックしました。最新データを再読込します', 'info');
+            isCloudBusy = false;
             await pullFromCloud(true);
             return;
           }
           throw new Error((json && json.error) || 'GAS保存エラー');
         }
+        hasLocalUnsyncedChanges = false;
         cloudConfig.lastSync = new Date().toISOString();
+        cloudConfig.lastRemoteUpdatedAt = payloadData.updatedAt;
         localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
         updateSyncStatusBadge('synced');
-        if (!silent) showToast('クラウドへ保存しました', 'success');
+        if (mergedWithOtherDevice) {
+          saveState(false);
+          renderAll();
+          showToast('🔄 他端末の更新と自動マージしてクラウドへ保存しました', 'success');
+        } else if (!silent) {
+          showToast('クラウドへ保存しました', 'success');
+        }
       } catch (err) {
         updateSyncStatusBadge('error');
-        if (!silent) showToast(`クラウド保存失敗: ${err.message}`, 'error');
+        if (!silent) showToast(`クラウド保存失敗: ${sanitizeCloudErrorMessage(err)}`, 'error');
+      } finally {
+        isCloudBusy = false;
       }
     }
 
@@ -1666,25 +2070,44 @@
       const live = appState.mt5Live || null;
       const initCap = Number(settings.initialCapital) || 100000;
 
-      let estBal = initCap;
-      let walletCum = 0;
-      let withdrawCum = 0;
-      trades.forEach(t => { estBal += Number(t.amount || 0); });
-      transfers.forEach(tr => {
-        const a = Math.abs(Number(tr.amount || 0));
-        if (tr.type === 'deposit') estBal += a;
-        else if (tr.type === 'withdrawal') { estBal -= a; withdrawCum += a; }
-        else { estBal -= a; walletCum += a; }
-      });
-
       const hasLive = !!(live && live.updatedAt);
-      const balance = (hasLive && Number(live.balance) > 0) ? Math.round(Number(live.balance)) : Math.round(estBal);
-      const activeTodayStr = (hasLive && live.serverDate) ? live.serverDate : todayStr;
-      const ymPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const fxTodayStr = getCurrentFxDateYMD();
+      const activeTodayStr = (hasLive && live.serverDate) ? live.serverDate : fxTodayStr;
+      const ymPrefix = fxTodayStr.slice(0, 7);
 
-      const todayPnl = trades.filter(t => t.date === activeTodayStr).reduce((s, t) => s + Number(t.amount || 0), 0);
-      const monthTrades = trades.filter(t => String(t.date || '').startsWith(ymPrefix));
-      const monthPnl = monthTrades.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const cacheKey = `${appState.updatedAt}|${initCap}|${activeTodayStr}|${ymPrefix}|${trades.length}|${transfers.length}`;
+      if (_ledgerCacheKey !== cacheKey || !_ledgerCacheVal) {
+        let estBal = initCap;
+        let walletCum = 0;
+        let withdrawCum = 0;
+        let todayPnl = 0;
+        let monthPnl = 0;
+        let monthCount = 0;
+
+        for (let i = 0; i < trades.length; i++) {
+          const t = trades[i];
+          const amt = Number(t.amount || 0);
+          estBal += amt;
+          const fxd = getTradeFxDate(t);
+          if (fxd === activeTodayStr) todayPnl += amt;
+          if (fxd.startsWith(ymPrefix)) {
+            monthPnl += amt;
+            monthCount++;
+          }
+        }
+        for (let i = 0; i < transfers.length; i++) {
+          const tr = transfers[i];
+          const a = Math.abs(Number(tr.amount || 0));
+          if (tr.type === 'deposit') estBal += a;
+          else if (tr.type === 'withdrawal') { estBal -= a; withdrawCum += a; }
+          else { estBal -= a; walletCum += a; }
+        }
+        _ledgerCacheKey = cacheKey;
+        _ledgerCacheVal = { estBal, walletCum, withdrawCum, todayPnl, monthPnl, monthCount };
+      }
+
+      const { estBal, walletCum, withdrawCum, todayPnl, monthPnl, monthCount } = _ledgerCacheVal;
+      const balance = (hasLive && Number(live.balance) > 0) ? Math.round(Number(live.balance)) : Math.round(estBal);
       const prevBal = Math.max(1, balance - todayPnl);
       const todayPct = (todayPnl / prevBal) * 100;
 
@@ -1715,7 +2138,7 @@
       let statusText = nextSched ? `🟢 稼働中｜次: ${formatSchedShort(nextSched.stopAt)} (${nextSched.reason || '停止予定'})` : '🟢 通常稼働｜停止予定なし';
       if (nextSched) {
         const past = now.getTime() >= new Date(nextSched.stopAt).getTime();
-        const sameDayWarn = nextSched.stopAt.slice(0, 10) === todayStr && hr >= 6 && !past;
+        const sameDayWarn = nextSched.stopAt.slice(0, 10) === getTodayStr() && hr >= 6 && !past;
         if (stoppedSafe) {
           state = 'safe';
           statusText = '🛡️ 停止完了（ノーポジ安全圏）';
@@ -1750,7 +2173,7 @@
 
       return {
         initCap, balance, walletCum, withdrawCum, todayPnl, todayPct,
-        monthPnl, monthCount: monthTrades.length, hasLive, openPositions,
+        monthPnl, monthCount, hasLive, openPositions,
         floatingPnl, floatRatio: balance > 0 ? (floatingPnl / balance) * 100 : 0,
         algoEnabled, stoppedSafe, manualStopped: Boolean(ck.manualStopped),
         eaPositions, elapsedMin, weekend, isStale, state, statusText,
@@ -1982,7 +2405,7 @@
         tfWrap.innerHTML = tfs.map(tr => {
           const lbl = tr.type === 'deposit' ? '➕ 追加入金' : tr.type === 'withdrawal' ? '🏦 外部出金' : '🛡️ ウォレット隔離';
           return `
-            <div onclick="openRecordModal('transfer', '${escapeHtml(tr.id)}')" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
+            <div data-id="${escapeHtml(tr.id)}" onclick="openRecordModal('transfer', this.dataset.id)" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="font-mono font-bold t-subtxt">${escapeHtml(tr.date)}</span>
@@ -2051,8 +2474,9 @@
     }
 
     function jumpToTodayMonth() {
-      uiState.viewYear = todayObj.getFullYear();
-      uiState.viewMonth = todayObj.getMonth();
+      const fxNow = getCurrentFxDateObj();
+      uiState.viewYear = fxNow.getFullYear();
+      uiState.viewMonth = fxNow.getMonth();
       renderCalendar();
       if (uiState.tab === 'analytics') renderAnalyticsTab();
     }
@@ -2108,13 +2532,13 @@
           const st = active
             ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
             : 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);';
-          return `<button type="button" onclick="setCalendarEaFilter('${escapeHtml(c.key)}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold whitespace-nowrap transition-all" style="${st}">${escapeHtml(c.label)}</button>`;
+          return `<button type="button" data-ea="${escapeHtml(c.key)}" onclick="setCalendarEaFilter(this.dataset.ea)" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold whitespace-nowrap transition-all" style="${st}">${escapeHtml(c.label)}</button>`;
         }).join('');
       }
 
       // 表示月かつフィルター一致のトレードを抽出
       const monthTrades = (appState.trades || []).filter(t => {
-        if (!String(t.date || '').startsWith(ymPrefix)) return false;
+        if (!getTradeFxDate(t).startsWith(ymPrefix)) return false;
         if (uiState.eaFilter !== 'ALL' && !(t.tags || []).includes(uiState.eaFilter)) return false;
         if (uiState.sideFilter !== 'all' && normalizeTradeSide(t.side) !== uiState.sideFilter) return false;
         return true;
@@ -2132,12 +2556,13 @@
       const wrEl = document.getElementById('cal-month-wr');
       if (wrEl) wrEl.textContent = `勝率 ${mStats.wr.toFixed(0)}%`;
 
-      // 日別集計マップ（損益・件数・資金移動・停止予定）
+     // 日別集計マップ（損益・件数・資金移動・停止予定）
       const dailyPnl = {};
       const dailyCount = {};
       monthTrades.forEach(t => {
-        dailyPnl[t.date] = (dailyPnl[t.date] || 0) + Number(t.amount || 0);
-        dailyCount[t.date] = (dailyCount[t.date] || 0) + 1;
+        const fxDate = getTradeFxDate(t);
+        dailyPnl[fxDate] = (dailyPnl[fxDate] || 0) + Number(t.amount || 0);
+        dailyCount[fxDate] = (dailyCount[fxDate] || 0) + 1;
       });
 
       const transferDays = new Set(
@@ -2155,9 +2580,10 @@
           .map(s => String(s.stopAt).slice(0, 10))
       );
 
-      // カレンダーグリッドセル構築
+      // カレンダーグリッドセル構築（今日ハイライトもFX営業日基準に統一）
       const firstDow = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const fxTodayStr = getCurrentFxDateYMD();
       const cells = [];
 
       for (let i = 0; i < firstDow; i++) {
@@ -2169,7 +2595,7 @@
         const dow = (firstDow + day - 1) % 7;
         const cnt = dailyCount[dStr] || 0;
         const pnl = Math.round(dailyPnl[dStr] || 0);
-        const isToday = dStr === todayStr;
+        const isToday = dStr === fxTodayStr;
         const hasTransfer = transferDays.has(dStr);
         const hasStop = stopDays.has(dStr);
 
@@ -2256,6 +2682,11 @@
       switchTab('analytics');
     }
 
+    function showMoreRecentTrades() {
+      recentTradesRenderLimit += 100;
+      renderCalendar();
+    }
+
     function renderRecentTradesList(monthTrades) {
       const cntEl = document.getElementById('recent-trades-count');
       const listEl = document.getElementById('recent-trades-list');
@@ -2271,7 +2702,10 @@
         return;
       }
 
-      listEl.innerHTML = sorted.map(t => {
+      const visible = sorted.slice(0, recentTradesRenderLimit);
+      const remaining = sorted.length - visible.length;
+
+      listEl.innerHTML = visible.map(t => {
         const amtCls = t.amount > 0 ? 't-profit' : t.amount < 0 ? 't-loss' : 't-text';
         const tagHtml = (t.tags || []).map(tg =>
           `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded t-card border t-sky">🤖 ${escapeHtml(tg)}</span>`
@@ -2280,7 +2714,7 @@
         const lotHtml = Number(t.lot) > 0 ? `<span class="text-[10px] font-mono t-subtxt">${Number(t.lot).toFixed(2)}Lot</span>` : '';
 
         return `
-          <div onclick="openRecordModal('trade', '${escapeHtml(t.id)}')" class="cursor-pointer p-2.5 sm:p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover transition-colors">
+          <div data-id="${escapeHtml(t.id)}" onclick="openRecordModal('trade', this.dataset.id)" class="cursor-pointer p-2.5 sm:p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover transition-colors">
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-mono font-bold t-subtxt">${escapeHtml(t.date)} ${escapeHtml(t.time || '')}</span>
@@ -2294,20 +2728,22 @@
             <span class="text-sm font-extrabold shrink-0 ${amtCls}">${formatYen(t.amount, true)}</span>
           </div>
         `;
-      }).join('');
+      }).join('') + (remaining > 0
+        ? `<button type="button" onclick="showMoreRecentTrades()" class="w-full py-2 rounded-xl t-sub border text-xs font-extrabold t-sky t-hover">さらに表示（残り ${remaining}件）</button>`
+        : '');
     }
 
     // =========================================================================
     // 6. 日別詳細モーダル・記録追加/編集モーダル・停止予定モーダル
     // =========================================================================
     function openDayDetailModal(dateStr) {
-      uiState.selectedDateStr = dateStr || todayStr;
+      uiState.selectedDateStr = dateStr || getTodayStr();
       const [y, m, d] = uiState.selectedDateStr.split('-').map(Number);
       const dow = ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()];
 
-      const dayTrades = (appState.trades || [])
-        .filter(t => t.date === uiState.selectedDateStr)
-        .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+     const dayTrades = (appState.trades || [])
+        .filter(t => getTradeFxDate(t) === uiState.selectedDateStr)
+        .sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))));
       const dayTransfers = (appState.transfers || []).filter(tr => tr.date === uiState.selectedDateStr);
       const dayScheds = ((appState.settings && appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [])
         .filter(s => s && String(s.stopAt || '').startsWith(uiState.selectedDateStr));
@@ -2336,7 +2772,7 @@
         chunks.push(dayTransfers.map(tr => {
           const lbl = tr.type === 'deposit' ? '➕ 追加入金' : tr.type === 'withdrawal' ? '🏦 外部出金' : '🛡️ ウォレット隔離';
           return `
-            <div onclick="closeDayDetailModal(); openRecordModal('transfer', '${escapeHtml(tr.id)}');" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
+            <div data-id="${escapeHtml(tr.id)}" onclick="closeDayDetailModal(); openRecordModal('transfer', this.dataset.id);" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
               <div class="min-w-0">
                 <span class="font-extrabold t-amber">${lbl}</span>
                 ${tr.memo ? `<p class="text-[11px] t-muted truncate mt-0.5">${escapeHtml(tr.memo)}</p>` : ''}
@@ -2356,7 +2792,7 @@
           const sideHtml = renderSideBadgeHtml(t.side);
           const lotHtml = Number(t.lot) > 0 ? `<span class="text-[10px] font-mono t-subtxt">${Number(t.lot).toFixed(2)}Lot</span>` : '';
           return `
-            <div onclick="closeDayDetailModal(); openRecordModal('trade', '${escapeHtml(t.id)}');" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
+            <div data-id="${escapeHtml(t.id)}" onclick="closeDayDetailModal(); openRecordModal('trade', this.dataset.id);" class="cursor-pointer p-3 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs t-hover">
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono font-bold t-subtxt">${escapeHtml(t.time || '--:--')}</span>
@@ -2391,7 +2827,7 @@
       modalState.selectedTags = [];
       modalState.side = '';
 
-      const dateFallback = presetDateStr || uiState.selectedDateStr || todayStr;
+      const dateFallback = presetDateStr || uiState.selectedDateStr || getTodayStr();
       document.getElementById('rec-date').value = dateFallback;
       document.getElementById('rec-time').value = '';
       document.getElementById('rec-amount').value = '';
@@ -2490,7 +2926,7 @@
         const st = active
           ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
           : 'background-color: var(--card-sub); color: var(--text-sub); border-color: var(--card-border);';
-        return `<button type="button" onclick="toggleModalTag('${escapeHtml(tg)}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all" style="${st}">🤖 ${escapeHtml(tg)}</button>`;
+        return `<button type="button" data-tag="${escapeHtml(tg)}" onclick="toggleModalTag(this.dataset.tag)" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all" style="${st}">🤖 ${escapeHtml(tg)}</button>`;
       }).join('');
     }
 
@@ -2511,7 +2947,7 @@
     }
 
     function saveRecordModal() {
-      const dateStr = document.getElementById('rec-date').value || todayStr;
+      const dateStr = document.getElementById('rec-date').value || getTodayStr();
       const memo = document.getElementById('rec-memo').value.trim();
 
       if (modalState.mode === 'trade') {
@@ -2531,7 +2967,8 @@
           amount: Math.round(Number(rawAmt)),
           magic: document.getElementById('rec-magic').value.trim(),
           tags: [...modalState.selectedTags],
-          memo
+          memo,
+          updatedAt: new Date().toISOString()
         });
 
         if (modalState.editingId) {
@@ -2556,7 +2993,8 @@
           date: dateStr,
           type: document.getElementById('rec-transfer-type').value || 'wallet',
           amount: amt,
-          memo
+          memo,
+          updatedAt: new Date().toISOString()
         };
         if (modalState.editingId) {
           const idx = appState.transfers.findIndex(x => x.id === modalState.editingId);
@@ -2574,13 +3012,17 @@
 
     function deleteEditingRecord() {
       if (!modalState.editingId) return;
+      appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
       if (modalState.mode === 'trade') {
         appState.trades = (appState.trades || []).filter(x => x.id !== modalState.editingId);
+        appState.deletedIds.trades.push(String(modalState.editingId));
       } else {
         appState.transfers = (appState.transfers || []).filter(x => x.id !== modalState.editingId);
+        appState.deletedIds.transfers.push(String(modalState.editingId));
       }
       closeRecordModal();
-      saveState(true);
+      // 明示的な削除操作時は最後の1件を削除して0件になった場合もクラウド同期を許可
+      saveState(true, true);
       renderAll();
       showToast('記録を削除しました');
     }
@@ -2588,7 +3030,7 @@
     function openStopScheduleModal() {
       const stopInp = document.getElementById('stop-at-input');
       if (stopInp && !stopInp.value) {
-        stopInp.value = `${todayStr}T21:00`;
+        stopInp.value = `${getTodayStr()}T21:00`;
       }
       renderStopScheduleList();
       document.getElementById('stop-schedule-modal').classList.remove('hidden');
@@ -2619,10 +3061,10 @@
             ${s.resumeAt ? `<p class="text-[10px] t-muted mt-0.5">再開目安: ${escapeHtml(formatSchedShort(s.resumeAt))}</p>` : ''}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="toggleStopScheduleCompleted('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold ${s.completed ? 't-profit' : 't-subtxt'}">
+            <button type="button" data-id="${escapeHtml(s.id)}" onclick="toggleStopScheduleCompleted(this.dataset.id)" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold ${s.completed ? 't-profit' : 't-subtxt'}">
               ${s.completed ? '✅ 済' : '完了'}
             </button>
-            <button type="button" onclick="deleteStopSchedule('${escapeHtml(s.id)}')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-loss">
+            <button type="button" data-id="${escapeHtml(s.id)}" onclick="deleteStopSchedule(this.dataset.id)" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-loss">
               削除
             </button>
           </div>
@@ -2646,7 +3088,8 @@
         stopAt,
         resumeAt: resumeAt || '',
         reason,
-        completed: false
+        completed: false,
+        updatedAt: new Date().toISOString()
       });
       document.getElementById('stop-reason-input').value = '';
       saveState(true);
@@ -2660,6 +3103,7 @@
       const item = (appState.settings.cockpit.stopSchedules || []).find(s => s.id === id);
       if (!item) return;
       item.completed = !item.completed;
+      item.updatedAt = new Date().toISOString();
       saveState(true);
       renderStopScheduleList();
       renderCockpit();
@@ -2667,6 +3111,8 @@
     }
 
     function deleteStopSchedule(id) {
+      appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
+      appState.deletedIds.stopSchedules.push(String(id));
       appState.settings.cockpit.stopSchedules = (appState.settings.cockpit.stopSchedules || []).filter(s => s.id !== id);
       saveState(true);
       renderStopScheduleList();
@@ -2684,7 +3130,7 @@
     }
 
     function jumpToCurrentYear() {
-      uiState.yearlyYear = todayObj.getFullYear();
+      uiState.yearlyYear = getCurrentFxDateObj().getFullYear();
       renderYearlyTab();
     }
 
@@ -2738,7 +3184,7 @@
 
       // 対象年かつフィルター一致のトレード抽出
       const yrTrades = (appState.trades || []).filter(t => {
-        if (!String(t.date || '').startsWith(yrPrefix)) return false;
+        if (!getTradeFxDate(t).startsWith(yrPrefix)) return false;
         if (chosenEa !== 'ALL' && !(t.tags || []).includes(chosenEa)) return false;
         if (uiState.yearlySideFilter !== 'all' && normalizeTradeSide(t.side) !== uiState.yearlySideFilter) return false;
         return true;
@@ -2747,7 +3193,7 @@
       // 12ヶ月分の集計
       const months = Array.from({ length: 12 }, (_, mIdx) => {
         const ym = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
-        const list = yrTrades.filter(t => String(t.date || '').startsWith(ym));
+        const list = yrTrades.filter(t => getTradeFxDate(t).startsWith(ym));
         return {
           mIdx,
           label: `${mIdx + 1}月`,
@@ -2787,16 +3233,17 @@
       document.getElementById('yr-kpi-transfer').textContent = formatYen(yrWallet + yrWithdraw, false);
       document.getElementById('yr-kpi-transfer-sub').textContent = `隔離 ${formatManYen(yrWallet)} / 出金 ${formatManYen(yrWithdraw)}`;
 
-      // 12ヶ月ヒートマップカード描画
+      // 12ヶ月ヒートマップカード描画（FX営業日基準で当月をハイライト）
       const gridEl = document.getElementById('yr-month-grid');
       if (gridEl) {
-        const isThisYear = yr === todayObj.getFullYear();
+        const fxNow = getCurrentFxDateObj();
+        const isThisYear = yr === fxNow.getFullYear();
         gridEl.innerHTML = months.map(m => {
           let st = 'background-color: var(--card-sub); border-color: var(--card-border);';
           if (m.st.n > 0 && m.st.pnl > 0) st = 'background-color: var(--profit-bg); border-color: var(--profit-border);';
           else if (m.st.n > 0 && m.st.pnl < 0) st = 'background-color: var(--loss-bg); border-color: var(--loss-border);';
 
-          const isCurMonth = isThisYear && m.mIdx === todayObj.getMonth();
+          const isCurMonth = isThisYear && m.mIdx === fxNow.getMonth();
           const ringCls = isCurMonth ? 'ring-2 ring-emerald-500' : '';
           const pnlCls = m.st.pnl > 0 ? 't-profit' : m.st.pnl < 0 ? 't-loss' : 't-muted';
 
@@ -2835,7 +3282,11 @@
         }).join('');
       }
 
-      // 月別確定損益＆年間累計推移グラフ描画
+      // 月別確定損益＆年間累計推移グラフ描画（Chart.js遅延読込・オフライン耐性ガード付き）
+      if (typeof Chart === 'undefined') {
+        scheduleChartRetry('yearly');
+        return;
+      }
       const canvas = document.getElementById('yr-monthly-canvas');
       if (canvas) {
         const css = getComputedStyle(document.documentElement);
@@ -2892,9 +3343,38 @@
     // =========================================================================
     // 8. タブ2: 分析・週間分析・EA成績・BUY/SELL別成績
     // =========================================================================
+    let _chartRetryTimer = null;
+    let _chartRetryCount = 0;
+    function scheduleChartRetry(targetTab) {
+      clearTimeout(_chartRetryTimer);
+      if (_chartRetryCount >= 6) {
+        ['yr-monthly-canvas', 'an-equity-canvas', 'an-weekly-canvas', 'an-weekday-canvas'].forEach(id => {
+          const cv = document.getElementById(id);
+          if (cv && cv.parentElement && !cv.parentElement.querySelector('.chart-offline-msg')) {
+            const msg = document.createElement('p');
+            msg.className = 'chart-offline-msg text-xs t-muted text-center py-10';
+            msg.textContent = '📴 オフラインまたはCDN通信エラーのためグラフを表示できません（数値集計は正常に動作しています）';
+            cv.classList.add('hidden');
+            cv.parentElement.appendChild(msg);
+          }
+        });
+        return;
+      }
+      _chartRetryCount++;
+      _chartRetryTimer = setTimeout(() => {
+        if (typeof Chart !== 'undefined') {
+          _chartRetryCount = 0;
+          if (uiState.tab === 'yearly') renderYearlyTab();
+          else if (uiState.tab === 'analytics') renderAnalyticsTab();
+        } else if (uiState.tab === targetTab) {
+          scheduleChartRetry(targetTab);
+        }
+      }, 500);
+    }
+
     function ensureAnalyticsWeekStart() {
       if (!uiState.analyticsWeekStart) {
-        uiState.analyticsWeekStart = getWeekStartYMD(todayStr);
+        uiState.analyticsWeekStart = getWeekStartYMD(getCurrentFxDateYMD());
       }
       return uiState.analyticsWeekStart;
     }
@@ -2913,7 +3393,7 @@
     }
 
     function jumpToCurrentWeek() {
-      uiState.analyticsWeekStart = getWeekStartYMD(todayStr);
+      uiState.analyticsWeekStart = getWeekStartYMD(getCurrentFxDateYMD());
       uiState.analyticsPeriod = 'week';
       renderAnalyticsTab();
     }
@@ -2979,8 +3459,8 @@
         chosenEa === 'ALL' || (t.tags || []).includes(chosenEa)
       );
 
-      const baseList = eaFilteredAll.filter(t => {
-        const d = String(t.date || '');
+     const baseList = eaFilteredAll.filter(t => {
+        const d = getTradeFxDate(t);
         if (uiState.analyticsPeriod === 'week') return d >= weekStart && d <= weekEnd;
         if (uiState.analyticsPeriod === 'month') return d.startsWith(ym);
         if (uiState.analyticsPeriod === 'year') return d.startsWith(yr);
@@ -2994,7 +3474,7 @@
         const prevStart = addDaysYMD(weekStart, -7);
         const prevEnd = addDaysYMD(weekStart, -1);
         const prevPnl = eaFilteredAll
-          .filter(t => { const d = String(t.date || ''); return d >= prevStart && d <= prevEnd; })
+          .filter(t => { const d = getTradeFxDate(t); return d >= prevStart && d <= prevEnd; })
           .reduce((s, t) => s + Number(t.amount || 0), 0);
         const diff = st.pnl - prevPnl;
         const cmpEl = document.getElementById('an-week-compare-badge');
@@ -3028,13 +3508,14 @@
       const weeklySource = (uiState.analyticsPeriod === 'month')
         ? baseList
         : (uiState.analyticsPeriod === 'year')
-        ? eaFilteredAll.filter(t => String(t.date || '').startsWith(yr))
+        ? eaFilteredAll.filter(t => getTradeFxDate(t).startsWith(yr))
         : eaFilteredAll;
 
       const weekBuckets = {};
       weeklySource.forEach(t => {
-        if (!t.date) return;
-        const wk = getWeekStartYMD(t.date);
+        const fxDate = getTradeFxDate(t);
+        if (!fxDate) return;
+        const wk = getWeekStartYMD(fxDate);
         if (!weekBuckets[wk]) weekBuckets[wk] = [];
         weekBuckets[wk].push(t);
       });
@@ -3137,7 +3618,11 @@
         `;
       }).join('');
 
-      // グラフ描画
+      // グラフ描画（Chart.js遅延読込・オフライン耐性ガード付き）
+      if (typeof Chart === 'undefined') {
+        scheduleChartRetry('analytics');
+        return;
+      }
       const css = getComputedStyle(document.documentElement);
       const txtCol = css.getPropertyValue('--text-sub').trim();
       const gridCol = css.getPropertyValue('--card-border').trim();
@@ -3147,7 +3632,10 @@
 
       if (charts.equity) { charts.equity.destroy(); charts.equity = null; }
       const byDay = {};
-      baseList.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + Number(t.amount || 0); });
+      baseList.forEach(t => {
+        const fxDate = getTradeFxDate(t);
+        byDay[fxDate] = (byDay[fxDate] || 0) + Number(t.amount || 0);
+      });
       const dayKeys = Object.keys(byDay).sort();
       let run = 0;
       const eqSeries = dayKeys.map(k => (run += byDay[k]));
@@ -3224,7 +3712,7 @@
       if (charts.weekday) { charts.weekday.destroy(); charts.weekday = null; }
       const wVals = [0, 0, 0, 0, 0];
       baseList.forEach(t => {
-        const [yy, mm, dd] = t.date.split('-').map(Number);
+        const [yy, mm, dd] = getTradeFxDate(t).split('-').map(Number);
         const dow = new Date(yy, mm - 1, dd).getDay();
         if (dow >= 1 && dow <= 5) wVals[dow - 1] += Number(t.amount || 0);
       });
@@ -3256,6 +3744,11 @@
     function renderSettingsTab() {
       document.getElementById('set-gas-url').value = cloudConfig.gasUrl || '';
       document.getElementById('set-gas-key').value = cloudConfig.secretKey || '';
+      const postCb = document.getElementById('set-gas-post-pull');
+      if (postCb) postCb.checked = Boolean(cloudConfig.preferPostPull);
+      updateStorageUsageIndicator();
+      updateDemoClearButtonVisibility();
+      renderArchiveYearOptions();
 
       const ck = appState.settings.cockpit || DEFAULT_COCKPIT_CONFIG;
       const isPct = ck.floatingAlertMode !== 'yen';
@@ -3277,6 +3770,22 @@
 
       document.getElementById('set-init-cap').value = appState.settings.initialCapital || 100000;
       document.getElementById('set-magic-rules').value = appState.settings.magicRulesText || DEFAULT_MAGIC_RULES;
+      const tzEl = document.getElementById('set-mt5-tz');
+      if (tzEl) tzEl.value = appState.settings.mt5TzMode || 'jst';
+    }
+
+    function saveMt5TzSetting() {
+      const tzEl = document.getElementById('set-mt5-tz');
+      appState.settings.mt5TzMode = tzEl ? tzEl.value : 'jst';
+      saveState(true);
+      showToast('MT5レポートのタイムゾーン設定を保存しました', 'success');
+    }
+
+    function saveCloudTransportOption() {
+      const postCb = document.getElementById('set-gas-post-pull');
+      cloudConfig.preferPostPull = Boolean(postCb && postCb.checked);
+      try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
+      showToast(cloudConfig.preferPostPull ? 'セキュア読込（POST方式）を有効にしました' : '標準読込（GET方式）に切り替えました');
     }
 
     function saveCloudConfigAndPull() {
@@ -3346,13 +3855,21 @@
 
     function resolveEaFromRules(magic, rawComment) {
       const ms = String(magic || '').trim();
-      const lines = String(appState.settings.magicRulesText || DEFAULT_MAGIC_RULES).split('\n');
-      for (const ln of lines) {
-        const kv = ln.split('=');
-        if (kv.length === 2) {
-          const pref = kv[0].trim();
-          const name = kv[1].trim();
-          if (pref && name && ms && ms.startsWith(pref)) return name;
+      const rules = String(appState.settings.magicRulesText || DEFAULT_MAGIC_RULES)
+        .split('\n')
+        .map(ln => {
+          const eqIdx = ln.indexOf('=');
+          if (eqIdx === -1) return null;
+          const pref = ln.slice(0, eqIdx).trim();
+          const name = ln.slice(eqIdx + 1).trim();
+          return (pref && name) ? { pref, name } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.pref.length - a.pref.length); // 桁数が長い（より具体的な）マジックナンバー規則を優先
+
+      if (ms) {
+        for (const r of rules) {
+          if (ms.startsWith(r.pref)) return r.name;
         }
       }
       let cmt = String(rawComment || '').replace(/\[.*$/, '').trim();
@@ -3370,6 +3887,48 @@
       const m = s.match(/(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)/);
       if (!m) return null;
       return { date: m[1], time: m[2].slice(0, 5), hour: parseInt(m[2].slice(0, 2), 10) };
+    }
+
+    // RFC 4180準拠CSVパーサー（ダブルクォート内のカンマ・改行・エスケープ対応）
+    function parseCsvRFC4180(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      const src = String(text || '').replace(/^\uFEFF/, '');
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (src[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && src[i + 1] === '\n') i++;
+            row.push(field.trim());
+            if (row.some(c => c !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      row.push(field.trim());
+      if (row.some(c => c !== '')) rows.push(row);
+      return rows;
     }
 
     function handleMt5ReportUpload(e) {
@@ -3468,19 +4027,24 @@
         }
 
         const picked = positionItems.length > 0 ? positionItems : dealItems;
-        mt5PendingImport = picked.map(item => ({
-          ticketId: item.ticketId,
-          tradeDate: item.dtClose.date,
-          tradeTime: item.dtClose.time,
-          jstHour: item.dtClose.hour,
-          side: item.side,
-          symbol: item.symbol,
-          lot: item.lot,
-          amount: Math.round(item.net),
-          ea: resolveEaFromRules(item.magic, item.rawComment),
-          magic: item.magic,
-          rawComment: item.rawComment
-        }));
+        const tzMode = (appState.settings && appState.settings.mt5TzMode) || 'jst';
+        mt5PendingImport = picked.map((item, idx) => {
+          const jst = shiftMt5DateTimeToJst(item.dtClose.date, item.dtClose.time, item.dtClose.hour, tzMode);
+          return {
+            ticketId: item.ticketId,
+            rowIndex: idx,
+            tradeDate: jst.date,
+            tradeTime: jst.time,
+            jstHour: jst.hour,
+            side: item.side,
+            symbol: item.symbol,
+            lot: item.lot,
+            amount: Math.round(item.net),
+            ea: resolveEaFromRules(item.magic, item.rawComment),
+            magic: item.magic,
+            rawComment: item.rawComment
+          };
+        });
 
         if (mt5PendingImport.length === 0) {
           showToast('決済履歴を読み取れませんでした（MT5のレポート形式をご確認ください）', 'error');
@@ -3508,7 +4072,12 @@
         document.getElementById('mt5-preview-wrap').classList.remove('hidden');
       };
 
-      if (ext === 'xlsx' || ext === 'xls') {
+      if ((ext === 'xlsx' || ext === 'xls') || (ext === 'csv' && typeof XLSX !== 'undefined')) {
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel解析ライブラリ(SheetJS)を読み込み中です。数秒後にお試しいただくかHTML/CSV形式をご利用ください', 'error');
+          e.target.value = '';
+          return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
           try {
@@ -3531,7 +4100,7 @@
               const rows = [...doc.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('td,th')].map(td => td.textContent.trim()));
               processRows(rows);
             } else {
-              const rows = text.split(/\r?\n/).map(line => line.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
+              const rows = parseCsvRFC4180(text);
               processRows(rows);
             }
           } catch (err) {
@@ -3551,9 +4120,19 @@
     function commitMt5PreviewImport() {
       if (mt5PendingImport.length === 0) return;
       const existingIds = new Set(appState.trades.map(t => t.id));
+      const sameSignatureCounts = {};
       let added = 0;
+
       mt5PendingImport.forEach(item => {
-        const id = item.ticketId ? `mt5_${item.ticketId}` : generateId('tr');
+        let id;
+        if (item.ticketId) {
+          id = `mt5_${item.ticketId}`;
+        } else {
+          const baseSig = `${item.tradeDate}_${item.tradeTime}_${item.symbol}_${item.side}_${item.lot}_${item.amount}_${item.magic}`;
+          sameSignatureCounts[baseSig] = (sameSignatureCounts[baseSig] || 0) + 1;
+          id = `mt5_sig_${baseSig}_${sameSignatureCounts[baseSig]}`;
+        }
+
         const rec = normalizeTradeRecord({
           id,
           date: item.tradeDate,
@@ -3604,20 +4183,210 @@
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `fx_trades_${todayStr}.csv`;
+      a.download = `fx_trades_${getTodayStr()}.csv`;
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('売買区分付きCSVを書き出しました', 'success');
     }
 
-    function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+   function exportBackupJSON() {
+      // キャッシュプロパティ（_fxDate等）およびデモデータを除外したクリーンな状態で出力
+      const cleanPayload = serializeAppStateForStorage(appState, true);
+      const blob = new Blob([JSON.stringify(cleanPayload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `fx_calendar_backup_${todayStr}.json`;
+      a.download = `fx_calendar_backup_${getTodayStr()}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
-      showToast('JSONバックアップを書き出しました', 'success');
+      showToast('クリーンなJSONバックアップを書き出しました（デモ・一時キャッシュ除外済）', 'success');
+    }
+
+    // =========================================================================
+    // 年次アーカイブ機能（過去年の明細切り出し・残高整合性維持・再結合）
+    // =========================================================================
+    function isArchiveSummaryTrade(t) {
+      return Boolean(t && String(t.id || '').startsWith('arch_sum_'));
+    }
+
+    function renderArchiveYearOptions() {
+      const sel = document.getElementById('set-archive-year');
+      const btn = document.getElementById('btn-exec-archive');
+      if (!sel) return;
+
+      const currentFxYear = getCurrentFxDateObj().getFullYear();
+      const yearMap = {};
+
+      (appState.trades || []).forEach(t => {
+        if (!t || t.isDemo || String(t.id || '').startsWith('demo_') || isArchiveSummaryTrade(t)) return;
+        const fxd = getTradeFxDate(t);
+        if (!fxd || fxd.length < 4) return;
+        const yr = parseInt(fxd.slice(0, 4), 10);
+        // 今年より前の過去年のみをアーカイブ対象とする
+        if (Number.isFinite(yr) && yr < currentFxYear) {
+          if (!yearMap[yr]) yearMap[yr] = { count: 0, pnl: 0 };
+          yearMap[yr].count++;
+          yearMap[yr].pnl += Number(t.amount || 0);
+        }
+      });
+
+      const years = Object.keys(yearMap).map(Number).sort((a, b) => a - b);
+      if (years.length === 0) {
+        sel.innerHTML = `<option value="">切り出し可能な過去年なし（${currentFxYear - 1}年以前）</option>`;
+        sel.disabled = true;
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+      } else {
+        sel.disabled = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+        sel.innerHTML = years.map(yr => {
+          const info = yearMap[yr];
+          return `<option value="${yr}">${yr}年（${info.count}戦 ／ 純損益 ${formatYen(info.pnl, true)}）</option>`;
+        }).join('');
+      }
+    }
+
+    function archiveYearTrades() {
+      const sel = document.getElementById('set-archive-year');
+      const targetYear = sel ? String(sel.value || '').trim() : '';
+      if (!/^\d{4}$/.test(targetYear)) {
+        showToast('アーカイブする過去年を選択してください', 'info');
+        return;
+      }
+
+      const yrPrefix = `${targetYear}-`;
+      const targetTrades = [];
+      const remainTrades = [];
+
+      (appState.trades || []).forEach(t => {
+        const isDemo = Boolean(t.isDemo || String(t.id || '').startsWith('demo_'));
+        if (!isDemo && !isArchiveSummaryTrade(t) && getTradeFxDate(t).startsWith(yrPrefix)) {
+          const { _fxDate, _fxDateKey, ...cleanTrade } = t;
+          targetTrades.push(cleanTrade);
+        } else {
+          remainTrades.push(t);
+        }
+      });
+
+      if (targetTrades.length === 0) {
+        showToast(`${targetYear}年のアーカイブ対象データがありません`, 'error');
+        return;
+      }
+
+      const totalPnl = targetTrades.reduce((sum, t) => sum + Math.round(Number(t.amount || 0)), 0);
+      const ok = window.confirm(
+        `【${targetYear}年 年次アーカイブの確認】\n` +
+        `・対象件数: ${targetTrades.length}件（確定損益 合計: ${formatYen(totalPnl, true)}）\n\n` +
+        `上記明細をJSONファイルとしてダウンロードし、アプリ内からは切り離します。\n` +
+        `※現在口座残高がズレないよう、${targetYear}-12-31付で「アーカイブ損益引継（${formatYen(totalPnl, true)}）」の1件に自動圧縮して残します。\n\n` +
+        `実行してよろしいですか？`
+      );
+      if (!ok) return;
+
+      // 1. アーカイブJSONファイルの書き出し
+      const archivePayload = {
+        archiveType: 'fx_calendar_year_archive_v1',
+        year: Number(targetYear),
+        exportedAt: new Date().toISOString(),
+        tradeCount: targetTrades.length,
+        totalPnl,
+        trades: targetTrades
+      };
+      const blob = new Blob([JSON.stringify(archivePayload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `fx_archive_${targetYear}_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+
+      // 2. 既存の同一年サマリーがあれば合算して1件の引継レコードに圧縮（残高ズレ防止）
+      const summaryId = `arch_sum_${targetYear}`;
+      const existingSummaryIdx = remainTrades.findIndex(t => t.id === summaryId);
+      const prevSummaryAmt = existingSummaryIdx >= 0 ? Number(remainTrades[existingSummaryIdx].amount || 0) : 0;
+      const prevCountMatch = existingSummaryIdx >= 0
+        ? String(remainTrades[existingSummaryIdx].memo || '').match(/(\d+)戦/)
+        : null;
+      const totalArchivedCount = targetTrades.length + (prevCountMatch ? Number(prevCountMatch[1]) : 0);
+
+      if (existingSummaryIdx >= 0) {
+        remainTrades.splice(existingSummaryIdx, 1);
+      }
+
+      const summaryRecord = normalizeTradeRecord({
+        id: summaryId,
+        date: `${targetYear}-12-31`,
+        time: '12:00',
+        jstHour: 12,
+        symbol: 'ARCHIVE',
+        amount: totalPnl + prevSummaryAmt,
+        tags: ['年次引継'],
+        memo: `📦 ${targetYear}年 アーカイブ損益引継（${totalArchivedCount}戦分・明細はJSON保存済）`,
+        updatedAt: new Date().toISOString()
+      });
+      remainTrades.push(summaryRecord);
+
+      // 3. クラウド同期時に他端末から古い明細が復活しないよう deletedIds に記録
+      appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
+      const removedIds = targetTrades.map(t => String(t.id));
+      appState.deletedIds.trades = Array.from(new Set([...appState.deletedIds.trades, ...removedIds])).slice(-MAX_DELETED_IDS);
+
+      appState.trades = remainTrades;
+      saveState(true);
+      renderAll();
+      showToast(`📦 ${targetYear}年の履歴（${targetTrades.length}件）をJSON保存し、1件に圧縮しました`, 'success');
+    }
+
+    function restoreYearArchiveJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || parsed.archiveType !== 'fx_calendar_year_archive_v1' || !Array.isArray(parsed.trades)) {
+            showToast('年次アーカイブ用のJSONファイルではありません（通常のバックアップは「JSON復元」をご利用ください）', 'error');
+            return;
+          }
+
+          const targetYear = String(parsed.year || '');
+          const summaryId = `arch_sum_${targetYear}`;
+          const nowIso = new Date().toISOString();
+
+          // 1. 復元するIDを deletedIds から解除（クラウドマージで消されないようにする）
+          const restoringIds = new Set(parsed.trades.map(t => String(t.id)));
+          appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
+          appState.deletedIds.trades = appState.deletedIds.trades.filter(id => !restoringIds.has(String(id)));
+
+          // 2. 圧縮用の引継サマリーレコードを削除（二重計上防止）し、deletedIdsへ追加
+          const hadSummary = (appState.trades || []).some(t => t.id === summaryId);
+          let currentTrades = (appState.trades || []).filter(t => t.id !== summaryId);
+          if (hadSummary) {
+            appState.deletedIds.trades.push(summaryId);
+          }
+
+          // 3. 明細レコードを再結合
+          const tradeMap = new Map(currentTrades.map(t => [String(t.id), t]));
+          let restoredCount = 0;
+          parsed.trades.forEach(rawT => {
+            const norm = normalizeTradeRecord({ ...rawT, updatedAt: nowIso });
+            if (!tradeMap.has(String(norm.id))) restoredCount++;
+            tradeMap.set(String(norm.id), norm);
+          });
+
+          appState.trades = Array.from(tradeMap.values());
+          saveState(true);
+          renderAll();
+          showToast(`📥 ${targetYear}年のアーカイブ（${restoredCount}件）を再結合しました`, 'success');
+        } catch (err) {
+          showToast('アーカイブJSONの読み込みに失敗しました', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
     }
 
     function importBackupJSON(e) {
@@ -3642,34 +4411,85 @@
       e.target.value = '';
     }
 
+      function hasDemoData() {
+      const hasDemoTrades = (appState.trades || []).some(t => t && (t.isDemo || String(t.id || '').startsWith('demo_')));
+      const hasDemoLive = Boolean(appState.mt5Live && appState.mt5Live.isDemo);
+      return hasDemoTrades || hasDemoLive;
+    }
+
+    function updateDemoClearButtonVisibility() {
+      const btn = document.getElementById('btn-clear-demo');
+      if (btn) btn.classList.toggle('hidden', !hasDemoData());
+    }
+
     function loadDemoData() {
+      const realTradesCount = (appState.trades || []).filter(t => !t.isDemo && !String(t.id || '').startsWith('demo_')).length;
+      if (realTradesCount > 0) {
+        const ok = window.confirm(
+          `現在 ${realTradesCount}件 の実データが存在します。\nお試し用デモデータを追加しますか？\n（※追加したデモデータは後で「デモデータのみ消去」ボタンから一括削除でき、クラウドへは自動送信されません）`
+        );
+        if (!ok) return;
+      }
+
       const ym = `${uiState.viewYear}-${String(uiState.viewMonth + 1).padStart(2, '0')}`;
-      const demo = [
-        { date: `${ym}-02`, time: '17:15', jstHour: 17, side: 'buy',  symbol: 'XAUUSD', lot: 0.35, amount: 4702,   magic: '91011201', tags: ['Ghost'] },
-        { date: `${ym}-03`, time: '11:20', jstHour: 11, side: 'sell', symbol: 'XAUUSD', lot: 0.35, amount: 6639,   magic: '91010504', tags: ['Raven'] },
-        { date: `${ym}-04`, time: '22:10', jstHour: 22, side: 'buy',  symbol: 'XAUUSD', lot: 0.35, amount: 10120,  magic: '91010601', tags: ['Storm'] },
-        { date: `${ym}-05`, time: '23:40', jstHour: 23, side: 'sell', symbol: 'XAUUSD', lot: 0.35, amount: -5904,  magic: '91010505', tags: ['Raven'] },
-        { date: `${ym}-08`, time: '18:45', jstHour: 18, side: 'sell', symbol: 'XAUUSD', lot: 0.40, amount: 9755,   magic: '91011201', tags: ['Ghost'] }
+      const rawDemo = [
+        { id: `demo_${ym}_1`, date: `${ym}-02`, time: '17:15', jstHour: 17, side: 'buy',  symbol: 'XAUUSD', lot: 0.35, amount: 4702,  magic: '91011201', tags: ['Ghost'], memo: '[DEMO]', isDemo: true },
+        { id: `demo_${ym}_2`, date: `${ym}-03`, time: '11:20', jstHour: 11, side: 'sell', symbol: 'XAUUSD', lot: 0.35, amount: 6639,  magic: '91010504', tags: ['Raven'], memo: '[DEMO]', isDemo: true },
+        { id: `demo_${ym}_3`, date: `${ym}-04`, time: '22:10', jstHour: 22, side: 'buy',  symbol: 'XAUUSD', lot: 0.35, amount: 10120, magic: '91010601', tags: ['Storm'], memo: '[DEMO]', isDemo: true },
+        { id: `demo_${ym}_4`, date: `${ym}-05`, time: '23:40', jstHour: 23, side: 'sell', symbol: 'XAUUSD', lot: 0.35, amount: -5904, magic: '91010505', tags: ['Raven'], memo: '[DEMO]', isDemo: true },
+        { id: `demo_${ym}_5`, date: `${ym}-08`, time: '18:45', jstHour: 18, side: 'sell', symbol: 'XAUUSD', lot: 0.40, amount: 9755,  magic: '91011201', tags: ['Ghost'], memo: '[DEMO]', isDemo: true }
       ].map(normalizeTradeRecord);
 
-      appState.trades = appState.trades.concat(demo);
-      appState.mt5Live = {
-        balance: 156753,
-        equity: 158253,
-        floatingPnl: 1500,
-        openPositions: 2,
-        algoEnabled: true,
-        serverDate: todayStr,
-        updatedAt: new Date().toISOString(),
-        eaPositions: [
-          { ea: 'Storm', count: 1, buy: 1, sell: 0, lot: 0.12, pnl: 1500 },
-          { ea: 'Raven', count: 1, buy: 0, sell: 1, lot: 0.06, pnl: -300 }
-        ]
-      };
-      saveState(false);
+      // 同じ月のデモデータが既にあれば重複追加せず置き換え
+      const existingMap = new Map((appState.trades || []).map(t => [t.id, t]));
+      rawDemo.forEach(d => existingMap.set(d.id, d));
+      appState.trades = Array.from(existingMap.values());
+
+      // 本番のMT5ライブ受信データがない場合のみデモ用ライブ状態を表示
+      if (!appState.mt5Live || appState.mt5Live.isDemo) {
+        appState.mt5Live = {
+          isDemo: true,
+          balance: 156753,
+          equity: 158253,
+          floatingPnl: 1500,
+          openPositions: 2,
+          algoEnabled: true,
+          serverDate: getTodayStr(),
+          updatedAt: new Date().toISOString(),
+          eaPositions: [
+            { ea: 'Storm', count: 1, buy: 1, sell: 0, lot: 0.12, pnl: 1500 },
+            { ea: 'Raven', count: 1, buy: 0, sell: 1, lot: 0.06, pnl: -300 }
+          ]
+        };
+      }
+
+      saveState(false); // クラウドへの誤Pushを防ぐためローカル保存のみ
+      updateDemoClearButtonVisibility();
       renderAll();
       switchTab('calendar');
-      showToast('BUY/SELL表示の確認用デモデータを読み込みました', 'success');
+      showToast('デモデータを読み込みました（設定タブからいつでも一括消去できます）', 'success');
+    }
+
+    function clearDemoData() {
+      const beforeCount = (appState.trades || []).length;
+      const demoIds = (appState.trades || [])
+        .filter(t => t && (t.isDemo || String(t.id || '').startsWith('demo_')))
+        .map(t => String(t.id));
+
+      appState.trades = (appState.trades || []).filter(t => !t.isDemo && !String(t.id || '').startsWith('demo_'));
+      if (demoIds.length > 0) {
+        appState.deletedIds = normalizeDeletedIds(appState.deletedIds);
+        appState.deletedIds.trades.push(...demoIds);
+      }
+      if (appState.mt5Live && appState.mt5Live.isDemo) {
+        appState.mt5Live = null;
+      }
+
+      const removed = beforeCount - appState.trades.length;
+      saveState(false);
+      updateDemoClearButtonVisibility();
+      renderAll();
+      showToast(`デモデータ（${removed}件）を消去しました`, 'info');
     }
 
     // =========================================================================
@@ -3685,6 +4505,10 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      if (typeof tailwind === 'undefined') {
+        const fb = document.getElementById('offline-fallback-css');
+        if (fb) fb.media = 'all';
+      }
       loadFromLocal();
       applyTheme(appState.settings.themeBg);
       renderAll();
