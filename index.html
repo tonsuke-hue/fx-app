@@ -1105,7 +1105,7 @@
         <button type="button" onclick="closeStopScheduleModal()" class="p-1.5 rounded-xl t-hover t-subtxt">✕</button>
       </div>
 
-      <div class="p-3 rounded-2xl t-sub border space-y-2 shrink-0">
+      <div class="p-3 rounded-2xl t-sub border space-y-2.5 shrink-0">
         <div class="grid grid-cols-2 gap-2">
           <div class="min-w-0">
             <label class="block text-[10px] font-bold t-amber mb-1">停止日時 (JST)</label>
@@ -1116,8 +1116,15 @@
             <input type="datetime-local" id="resume-at-input" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
           </div>
         </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[10px] font-bold t-subtxt">停止対象EA（未選択＝全EA / 複数選択可）</label>
+            <span id="stop-target-summary" class="text-[10px] font-extrabold t-amber truncate">🌐 全EA</span>
+          </div>
+          <div id="stop-target-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
         <div class="flex gap-2">
-          <input type="text" id="stop-reason-input" placeholder="理由（例: 米雇用統計 / 週末持ち越し防止）" class="flex-1 t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
+          <input type="text" id="stop-reason-input" placeholder="理由（例: 米雇用統計 / ポンド指標のみ停止）" class="flex-1 t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
           <button type="button" onclick="addStopSchedule()" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold shrink-0">＋ 追加</button>
         </div>
       </div>
@@ -1242,7 +1249,8 @@
       mode: 'trade',
       editingId: null,
       selectedTags: [],
-      side: ''
+      side: '',
+      stopTargetEas: [] // 空配列＝全EA停止、要素あり＝選択EAのみ個別停止
     };
 
     let mt5PendingImport = [];
@@ -2148,20 +2156,43 @@
       }).sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
       const nextSched = activeScheds[0] || null;
 
+      const nextTargetEas = (nextSched && Array.isArray(nextSched.targetEas))
+        ? nextSched.targetEas.map(x => String(x || '').trim()).filter(Boolean)
+        : [];
+      const isPartialStop = nextTargetEas.length > 0;
+      const targetTagText = isPartialStop ? ` [🎯${nextTargetEas.join(', ')}]` : '';
+      const targetOpenPos = isPartialStop
+        ? eaPositions
+            .filter(p => nextTargetEas.includes(String(p.ea || '').trim()))
+            .reduce((sum, p) => sum + Number(p.count || 0), 0)
+        : openPositions;
+
       let state = 'normal';
-      let statusText = nextSched ? `🟢 稼働中｜次: ${formatSchedShort(nextSched.stopAt)} (${nextSched.reason || '停止予定'})` : '🟢 通常稼働｜停止予定なし';
+      let statusText = nextSched
+        ? `🟢 稼働中｜次: ${formatSchedShort(nextSched.stopAt)}${targetTagText} (${nextSched.reason || '停止予定'})`
+        : '🟢 通常稼働｜停止予定なし';
       if (nextSched) {
         const past = now.getTime() >= new Date(nextSched.stopAt).getTime();
         const sameDayWarn = nextSched.stopAt.slice(0, 10) === getTodayStr() && hr >= 6 && !past;
         if (stoppedSafe) {
           state = 'safe';
           statusText = '🛡️ 停止完了（ノーポジ安全圏）';
-        } else if (past && (algoEnabled || openPositions > 0)) {
-          state = 'danger';
-          statusText = `🚨 停止超過！至急OFF（残${openPositions} pos / ${nextSched.reason || '指標'}）`;
+        } else if (past) {
+          if (isPartialStop) {
+            if (targetOpenPos > 0) {
+              state = 'danger';
+              statusText = `🚨 個別停止超過${targetTagText}！残${targetOpenPos} pos（${nextSched.reason || '指標'}）`;
+            } else {
+              state = 'warn';
+              statusText = `⚠️ 個別停止時間中${targetTagText}（OFF済なら完了へ / ${nextSched.reason || '指標'}）`;
+            }
+          } else if (algoEnabled || openPositions > 0) {
+            state = 'danger';
+            statusText = `🚨 停止超過！至急OFF（残${openPositions} pos / ${nextSched.reason || '指標'}）`;
+          }
         } else if (sameDayWarn) {
           state = 'warn';
-          statusText = `⚠️ 本日 ${nextSched.stopAt.slice(11, 16)} 停止予定（${nextSched.reason || '指標'}）`;
+          statusText = `⚠️ 本日 ${nextSched.stopAt.slice(11, 16)} 停止予定${targetTagText}（${nextSched.reason || '指標'}）`;
         }
       } else if (stoppedSafe) {
         state = 'safe';
@@ -2773,14 +2804,16 @@
       if (dayScheds.length > 0) {
         chunks.push(dayScheds.map(s => `
           <div class="p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2" style="background-color: var(--amber-bg); border-color: var(--amber-border);">
-            <div class="min-w-0">
+            <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
               <span class="font-extrabold t-amber">⏰ ${escapeHtml(String(s.stopAt).slice(11, 16))} 停止予定</span>
-              <span class="font-bold t-text ml-1.5">${escapeHtml(s.reason || 'EA停止')}</span>
+              ${renderStopTargetBadgeHtml(s.targetEas)}
+              <span class="font-bold t-text">${escapeHtml(s.reason || 'EA停止')}</span>
             </div>
             <span class="text-[10px] font-extrabold shrink-0 ${s.completed ? 't-profit' : 't-amber'}">${s.completed ? '完了済' : '予定中'}</span>
           </div>
         `).join(''));
       }
+
 
       if (dayTransfers.length > 0) {
         chunks.push(dayTransfers.map(tr => {
@@ -3041,11 +3074,66 @@
       showToast('記録を削除しました');
     }
 
+   // 停止対象EAバッジのHTMLを生成（空＝全EA / 要素あり＝個別EA）
+    function renderStopTargetBadgeHtml(targetEas) {
+      const list = Array.isArray(targetEas) ? targetEas.map(x => String(x || '').trim()).filter(Boolean) : [];
+      if (list.length === 0) {
+        return `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 t-card t-subtxt">🌐 全EA</span>`;
+      }
+      return `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">🎯 ${escapeHtml(list.join(', '))}</span>`;
+    }
+
+    // 停止予定モーダル内の対象EA選択チップを描画
+    function renderStopTargetChips() {
+      const wrap = document.getElementById('stop-target-chips');
+      const sumEl = document.getElementById('stop-target-summary');
+      if (!wrap) return;
+
+      const selected = Array.isArray(modalState.stopTargetEas) ? modalState.stopTargetEas : [];
+      const isAll = selected.length === 0;
+
+      if (sumEl) {
+        sumEl.textContent = isAll ? '🌐 全EA対象' : `🎯 ${selected.join(', ')} のみ停止`;
+      }
+
+      const allChipStyle = isAll
+        ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
+        : 'background-color: var(--card-bg); color: var(--text-sub); border-color: var(--card-border);';
+
+      const eaTags = getAllEaTags();
+      const eaChips = eaTags.map(tg => {
+        const active = selected.includes(tg);
+        const st = active
+          ? 'background-color: var(--sky-color); color: #ffffff; border-color: transparent;'
+          : 'background-color: var(--card-bg); color: var(--text-sub); border-color: var(--card-border);';
+        return `<button type="button" data-ea="${escapeHtml(tg)}" onclick="toggleStopTargetEa(this.dataset.ea)" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold transition-all active:scale-95" style="${st}">🤖 ${escapeHtml(tg)}</button>`;
+      }).join('');
+
+      wrap.innerHTML =
+        `<button type="button" onclick="toggleStopTargetEa('ALL')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all active:scale-95" style="${allChipStyle}">🌐 全EA</button>`
+        + eaChips;
+    }
+
+    function toggleStopTargetEa(eaName) {
+      if (eaName === 'ALL') {
+        modalState.stopTargetEas = [];
+      } else {
+        const list = Array.isArray(modalState.stopTargetEas) ? [...modalState.stopTargetEas] : [];
+        const idx = list.indexOf(eaName);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(eaName);
+        modalState.stopTargetEas = list;
+      }
+      renderStopTargetChips();
+    }
+
     function openStopScheduleModal() {
       const stopInp = document.getElementById('stop-at-input');
       if (stopInp && !stopInp.value) {
         stopInp.value = `${getTodayStr()}T21:00`;
       }
+      modalState.stopTargetEas = [];
+      renderStopTargetChips();
       renderStopScheduleList();
       document.getElementById('stop-schedule-modal').classList.remove('hidden');
     }
@@ -3070,6 +3158,7 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-extrabold t-amber">⏰ ${escapeHtml(formatSchedShort(s.stopAt))}</span>
+              ${renderStopTargetBadgeHtml(s.targetEas)}
               <span class="font-extrabold t-text">${escapeHtml(s.reason || '停止予定')}</span>
             </div>
             ${s.resumeAt ? `<p class="text-[10px] t-muted mt-0.5">再開目安: ${escapeHtml(formatSchedShort(s.resumeAt))}</p>` : ''}
@@ -3097,20 +3186,25 @@
       if (!Array.isArray(appState.settings.cockpit.stopSchedules)) {
         appState.settings.cockpit.stopSchedules = [];
       }
+      const targetEas = Array.isArray(modalState.stopTargetEas) ? [...modalState.stopTargetEas] : [];
       appState.settings.cockpit.stopSchedules.push({
         id: generateId('stop'),
         stopAt,
         resumeAt: resumeAt || '',
         reason,
+        targetEas, // 空配列なら全EA、要素ありなら個別EAのみ停止
         completed: false,
         updatedAt: new Date().toISOString()
       });
       document.getElementById('stop-reason-input').value = '';
+      modalState.stopTargetEas = [];
+      renderStopTargetChips();
       saveState(true);
       renderStopScheduleList();
       renderCockpit();
       renderCalendar();
-      showToast('停止予定を追加しました（ウィジェット＆LINE通知連動）', 'success');
+      const targetMsg = targetEas.length > 0 ? `【${targetEas.join(', ')} のみ】` : '【全EA】';
+      showToast(`${targetMsg}の停止予定を追加しました（ウィジェット＆LINE通知連動）`, 'success');
     }
 
     function toggleStopScheduleCompleted(id) {
