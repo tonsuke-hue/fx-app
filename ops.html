@@ -184,7 +184,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX運用ツール</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">OPS v2.2</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">OPS v2.3</span>
           </div>
           <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-text" class="truncate">● 未連携（タップしてGAS接続）</span>
@@ -315,6 +315,15 @@
             <p class="text-[10px] t-muted leading-relaxed">
               ※深夜発表（例: FOMC 03:00）に「20:00停止」を選ぶと自動で<strong>前日20:00停止→当日06:00再開</strong>、金曜夜の停止は自動で<strong>月曜06:00再開</strong>になります。
             </p>
+
+            <!-- 🎯 停止対象EA選択（重要指標の一括登録用） -->
+            <div class="pt-2 border-t t-border space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold t-subtxt">🎯 停止対象EA（未選択＝全EA / 複数選択可）</span>
+                <span id="econ-target-summary" class="text-[10px] font-extrabold t-amber truncate">🌐 全EA対象</span>
+              </div>
+              <div id="econ-target-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
           </div>
         </div>
 
@@ -379,6 +388,15 @@
             <div class="col-span-2 sm:col-span-2">
               <button type="button" onclick="addEventToDraft()" class="w-full py-2 px-3 rounded-xl t-accent text-xs font-extrabold active:scale-95">＋ 候補追加</button>
             </div>
+          </div>
+
+          <!-- 🎯 停止対象EA選択（手動追加・定期停止自動生成に適用） -->
+          <div class="pt-2 border-t t-border space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold t-subtxt">🎯 停止対象EA（手動追加・上の定期ボタンに適用）</span>
+              <span id="manual-target-summary" class="text-[10px] font-extrabold t-amber truncate">🌐 全EA対象</span>
+            </div>
+            <div id="manual-target-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
 
           <!-- よく使う指標クイック入力 -->
@@ -955,8 +973,10 @@
       source: '',
       updatedAt: '',
       events: [],
-      selectedIds: new Set()
+      selectedIds: new Set(),
+      targetEas: [] // 空配列＝全EA停止、要素あり＝選択EAのみ個別停止
     };
+    let manualStopTargetEas = []; // 手動追加・定期停止自動生成の対象EA
 
     function formatDateYMD(d) {
       const y = d.getFullYear();
@@ -1032,6 +1052,99 @@
       const [y, m, d] = dp.split('-').map(Number);
       const dow = DOW_NAMES[new Date(y, m - 1, d).getDay()];
       return `${m}/${d}(${dow}) ${tp.slice(0, 5)}`;
+    }
+
+    // クラウド履歴・マジックナンバールール・ポートフォリオ設定から選択可能なEA名一覧を収集
+    function getAvailableStopTargetEas() {
+      const set = new Set();
+      (opsState.eaPortfolio || []).forEach(ea => {
+        const name = String(ea && ea.name || '').trim();
+        if (name) set.add(name);
+      });
+      if (cloudData && typeof cloudData === 'object') {
+        const rulesText = String((cloudData.settings && cloudData.settings.magicRulesText) || '');
+        rulesText.split('\n').forEach(ln => {
+          const kv = ln.split('=');
+          if (kv.length === 2 && kv[1].trim()) set.add(kv[1].trim());
+        });
+        (cloudData.trades || []).forEach(t => {
+          (Array.isArray(t && t.tags) ? t.tags : []).forEach(tg => {
+            const s = String(tg || '').trim();
+            if (s && s !== '裁量' && s !== '年次引継') set.add(s);
+          });
+        });
+        if (cloudData.mt5Live && Array.isArray(cloudData.mt5Live.eaPositions)) {
+          cloudData.mt5Live.eaPositions.forEach(p => {
+            if (p && p.ea && String(p.ea).trim()) set.add(String(p.ea).trim());
+          });
+        }
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'ja'));
+    }
+
+    function normalizeTargetEas(raw) {
+      if (!Array.isArray(raw)) return [];
+      return Array.from(new Set(raw.map(x => String(x || '').trim()).filter(Boolean)));
+    }
+
+    function targetEasKey(raw) {
+      return normalizeTargetEas(raw).slice().sort().join('|');
+    }
+
+    function renderStopTargetBadgeHtml(targetEas) {
+      const list = normalizeTargetEas(targetEas);
+      if (list.length === 0) {
+        return `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 t-card t-subtxt">🌐 全EA</span>`;
+      }
+      return `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">🎯 ${escapeHtml(list.join(', '))}</span>`;
+    }
+
+    function renderStopTargetChipGroup(wrapId, summaryId, selectedList, scope) {
+      const wrap = document.getElementById(wrapId);
+      const sumEl = document.getElementById(summaryId);
+      if (!wrap) return;
+
+      const selected = normalizeTargetEas(selectedList);
+      const isAll = selected.length === 0;
+      if (sumEl) {
+        sumEl.textContent = isAll ? '🌐 全EA対象' : `🎯 ${selected.join(', ')} のみ停止`;
+      }
+
+      const allStyle = isAll
+        ? 'background-color: var(--accent); color: var(--accent-fg); border-color: transparent;'
+        : 'background-color: var(--card-bg); color: var(--text-sub); border-color: var(--card-border);';
+
+      const eaNames = Array.from(new Set([...getAvailableStopTargetEas(), ...selected])).sort((a, b) => a.localeCompare(b, 'ja'));
+      const chipsHtml = eaNames.map(name => {
+        const active = selected.includes(name);
+        const st = active
+          ? 'background-color: var(--sky-color); color: #ffffff; border-color: transparent;'
+          : 'background-color: var(--card-bg); color: var(--text-sub); border-color: var(--card-border);';
+        return `<button type="button" data-scope="${escapeHtml(scope)}" data-ea="${escapeHtml(name)}" onclick="toggleStopTargetEa(this.dataset.scope, this.dataset.ea)" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold transition-all active:scale-95" style="${st}">🤖 ${escapeHtml(name)}</button>`;
+      }).join('');
+
+      wrap.innerHTML =
+        `<button type="button" data-scope="${escapeHtml(scope)}" data-ea="ALL" onclick="toggleStopTargetEa(this.dataset.scope, this.dataset.ea)" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all active:scale-95" style="${allStyle}">🌐 全EA</button>`
+        + chipsHtml;
+    }
+
+    function toggleStopTargetEa(scope, eaName) {
+      const isEcon = scope === 'econ';
+      const cur = isEcon ? [...econState.targetEas] : [...manualStopTargetEas];
+      let next = [];
+      if (eaName !== 'ALL') {
+        const idx = cur.indexOf(eaName);
+        if (idx >= 0) cur.splice(idx, 1);
+        else cur.push(eaName);
+        next = cur;
+      }
+      if (isEcon) {
+        econState.targetEas = next;
+        renderEconCalendarSection();
+      } else {
+        manualStopTargetEas = next;
+        renderStopTargetChipGroup('manual-target-chips', 'manual-target-summary', manualStopTargetEas, 'manual');
+      }
     }
 
     function calcResumeIso(stopDateStr, stopTimeStr, resumeTimeStr = '06:00') {
@@ -1325,7 +1438,7 @@
         if (!latest.settings.cockpit) latest.settings.cockpit = {};
         if (!Array.isArray(latest.settings.cockpit.stopSchedules)) latest.settings.cockpit.stopSchedules = [];
 
-        const changed = mutatorFn(latest.settings.cockpit.stopSchedules);
+        const changed = mutatorFn(latest.settings.cockpit.stopSchedules, latest);
         if (changed === false) {
           updateSyncLabel('synced');
           return false;
@@ -1491,10 +1604,12 @@
 
     function findRegisteredScheduleForEcon(ev, win) {
       const scheds = getCloudStopSchedules();
+      const targetKey = targetEasKey(econState.targetEas);
+      const jaTitle = translateEconTitleJa(ev.title, ev.currency);
       return scheds.find(s =>
-        s && !s.completed && (
+        s && !s.completed && targetEasKey(s.targetEas) === targetKey && (
           (s.econEventId && s.econEventId === ev.id) ||
-          (s.stopAt === win.stopAt && String(s.reason || '').includes(translateEconTitleJa(ev.title, ev.currency)))
+          (s.stopAt === win.stopAt && String(s.reason || '').includes(jaTitle))
         )
       ) || null;
     }
@@ -1569,12 +1684,17 @@
         return;
       }
 
+      const targetEas = normalizeTargetEas(econState.targetEas);
+      const tKey = targetEasKey(targetEas);
+      const targetLabel = targetEas.length > 0 ? `【🎯 ${targetEas.join(', ')} のみ】` : '【🌐 全EA】';
+      const nowIso = new Date().toISOString();
+
       let addedCount = 0;
       const ok = await mutateCloudStopSchedules(scheds => {
         selectedEvents.forEach(ev => {
           const win = computeEconStopWindow(ev);
           const exists = scheds.some(s =>
-            s && !s.completed && (
+            s && !s.completed && targetEasKey(s.targetEas) === tKey && (
               (s.econEventId && s.econEventId === ev.id) ||
               (s.stopAt === win.stopAt && s.reason === win.reason)
             )
@@ -1585,7 +1705,9 @@
               stopAt: win.stopAt,
               resumeAt: win.resumeAt,
               reason: win.reason,
+              targetEas,
               completed: false,
+              updatedAt: nowIso,
               econEventId: ev.id
             });
             addedCount++;
@@ -1593,13 +1715,13 @@
         });
         scheds.sort((a, b) => String(a.stopAt || '').localeCompare(String(b.stopAt || '')));
         return addedCount > 0;
-      }, `${addedCount}件の指標を停止予定＆LINE通知へ登録しました！`);
+      }, `${targetLabel}${addedCount}件の指標を停止予定＆LINE通知へ登録しました！`);
 
       if (ok) {
         econState.selectedIds.clear();
         renderEconCalendarSection();
       } else if (addedCount === 0) {
-        showToast('選択した指標はすでに登録済みです', 'info');
+        showToast('選択した指標はすでに同じ対象EAで登録済みです', 'info');
       }
     }
 
@@ -1672,11 +1794,16 @@
       if (bCustomWrap) bCustomWrap.classList.toggle('hidden', curBeforeMode !== 'custom');
       if (rCustomWrap) rCustomWrap.classList.toggle('hidden', curResumeMode !== 'custom');
 
-      // 登録ボタン件数更新
+      // 重要指標用の停止対象EAチップ描画
+      renderStopTargetChipGroup('econ-target-chips', 'econ-target-summary', econState.targetEas, 'econ');
+
+      // 登録ボタン件数・対象EA表示更新
       const regBtn = document.getElementById('btn-econ-register');
       if (regBtn) {
         const cnt = econState.selectedIds.size;
-        regBtn.textContent = `☁️ 選択した ${cnt}件 を停止予定＆LINE通知へ登録`;
+        const tEas = normalizeTargetEas(econState.targetEas);
+        const targetSuffix = tEas.length > 0 ? `（🎯 ${tEas.join(', ')}）` : '（🌐 全EA）';
+        regBtn.textContent = `☁️ 選択した ${cnt}件 を停止予定＆LINE通知へ登録${targetSuffix}`;
         regBtn.disabled = cnt === 0;
       }
 
@@ -1740,6 +1867,7 @@
                   <span class="font-mono font-extrabold t-text">${escapeHtml(ev.time)}</span>
                   <span class="font-extrabold t-sky">${getCurrencyFlag(ev.currency)} ${escapeHtml(ev.currency)}</span>
                   ${impBadge}
+                  ${regSched ? renderStopTargetBadgeHtml(regSched.targetEas) : ''}
                 </div>
                 <p class="font-extrabold t-text leading-snug">${escapeHtml(jaTitle)}</p>
                 ${showOrig ? `<p class="text-[10px] t-muted truncate">${escapeHtml(ev.title)}</p>` : ''}
@@ -1765,11 +1893,13 @@
     // =========================================================================
     // 6. 定期停止自動生成・手動追加・ドラフト・クラウド停止予定一覧
     // =========================================================================
-    function pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr = '06:00') {
+    function pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr = '06:00', targetEas = []) {
       const cleanTime = (timeStr || '20:00').slice(0, 5);
       const cleanResume = (resumeTimeStr || '06:00').slice(0, 5);
       const stopAt = `${dateStr}T${cleanTime}`;
-      const dup = (opsState.eventDrafts || []).some(d => d.stopAt === stopAt && d.reason === reason);
+      const normEas = normalizeTargetEas(targetEas);
+      const tKey = targetEasKey(normEas);
+      const dup = (opsState.eventDrafts || []).some(d => d.stopAt === stopAt && d.reason === reason && targetEasKey(d.targetEas) === tKey);
       if (dup) return false;
       opsState.eventDrafts.push({
         id: genId('dr'),
@@ -1779,6 +1909,7 @@
         stopAt,
         resumeAt: calcResumeIso(dateStr, cleanTime, cleanResume),
         reason,
+        targetEas: normEas,
         checked: true
       });
       return true;
@@ -1927,6 +2058,7 @@
       let added = 0;
       const tStr = r.time || '20:00';
       const rtStr = r.resumeTime || '06:00';
+      const targetEas = normalizeTargetEas(manualStopTargetEas);
 
       if (r.ruleType === 'weekly_dow') {
         const targetDow = Number(r.dow ?? 5);
@@ -1935,8 +2067,70 @@
         let offset = (targetDow - curDow + 7) % 7;
         for (let w = 0; w < weeks; w++) {
           const dStr = addDaysStr(todayStr, offset + w * 7);
-          if (pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
+          if (pushUniqueDraft(dStr, tStr, r.reason, rtStr, targetEas)) added++;
         }
+      } else if (r.ruleType === 'nth_weekday') {
+        const targetDow = Number(r.dow ?? 5);
+        const nth = Math.max(1, Number(r.nth || 1));
+        let dStr = findNthWeekdayInMonth(todayObj.getFullYear(), todayObj.getMonth(), targetDow, nth);
+        if (!dStr || dStr < todayStr) {
+          const nextM = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 1);
+          dStr = findNthWeekdayInMonth(nextM.getFullYear(), nextM.getMonth(), targetDow, nth);
+        }
+        if (dStr && pushUniqueDraft(dStr, tStr, r.reason, rtStr, targetEas)) added++;
+      } else if (r.ruleType === 'month_end_biz') {
+        let dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 0);
+        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() - 1);
+        let dStr = formatDateYMD(dt);
+        if (dStr < todayStr) {
+          dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 2, 0);
+          while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() - 1);
+          dStr = formatDateYMD(dt);
+        }
+        if (pushUniqueDraft(dStr, tStr, r.reason, rtStr, targetEas)) added++;
+      } else if (r.ruleType === 'month_start_biz') {
+        let dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 1);
+        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() + 1);
+        if (pushUniqueDraft(formatDateYMD(dt), tStr, r.reason, rtStr, targetEas)) added++;
+      } else if (r.ruleType === 'gotobi') {
+        for (let i = 0; i <= 31; i++) {
+          const dStr = addDaysStr(todayStr, i);
+          const dayNum = parseInt(dStr.slice(8, 10), 10);
+          const dt = new Date(Number(dStr.slice(0, 4)), Number(dStr.slice(5, 7)) - 1, dayNum);
+          if (dayNum % 5 === 0 && dt.getDay() !== 0 && dt.getDay() !== 6) {
+            if (pushUniqueDraft(dStr, tStr, r.reason, rtStr, targetEas)) added++;
+          }
+        }
+      } else {
+        const picked = document.getElementById('ev-date')?.value || todayStr;
+        if (pushUniqueDraft(picked, tStr, r.reason, rtStr, targetEas)) added++;
+      }
+
+      opsState.eventDrafts.sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
+      saveOpsState();
+      renderEventDrafts();
+      showToast(added > 0 ? `${added}件の候補を追加しました` : '同じ候補はすでにリストにあります', added > 0 ? 'success' : 'info');
+    }
+
+    function addEventToDraft() {
+      const dateStr = document.getElementById('ev-date')?.value || todayStr;
+      const timeStr = document.getElementById('ev-time')?.value || '20:00';
+      const resumeTimeStr = document.getElementById('ev-resume-time')?.value || '06:00';
+      const reason = (document.getElementById('ev-reason')?.value || '').trim() || '重要指標停止';
+      const targetEas = normalizeTargetEas(manualStopTargetEas);
+
+      const ok = pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr, targetEas);
+      if (!ok) {
+        showToast('同じ日時・対象EAの候補がすでにあります', 'info');
+        return;
+      }
+      document.getElementById('ev-reason').value = '';
+      opsState.eventDrafts.sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
+      saveOpsState();
+      renderEventDrafts();
+      const targetMsg = targetEas.length > 0 ? `🎯 ${targetEas.join(', ')}` : '🌐 全EA';
+      showToast(`候補に追加しました（${targetMsg} / ${timeStr}→${resumeTimeStr}）`, 'success');
+    }
       } else if (r.ruleType === 'nth_weekday') {
         const targetDow = Number(r.dow ?? 5);
         const nth = Math.max(1, Number(r.nth || 1));
@@ -2036,6 +2230,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-extrabold t-amber">🛑 ${escapeHtml(formatJstLabel(d.stopAt))}</span>
+                ${renderStopTargetBadgeHtml(d.targetEas)}
                 <span class="font-extrabold t-text">${escapeHtml(d.reason)}</span>
               </div>
               <p class="text-[10px] t-muted">▶️ 再開目安: ${escapeHtml(formatJstLabel(d.resumeAt))}</p>
@@ -2053,17 +2248,22 @@
         return;
       }
 
+      const nowIso = new Date().toISOString();
       let added = 0;
       const ok = await mutateCloudStopSchedules(scheds => {
         targets.forEach(d => {
-          const dup = scheds.some(s => s && !s.completed && s.stopAt === d.stopAt && s.reason === d.reason);
+          const tEas = normalizeTargetEas(d.targetEas);
+          const tKey = targetEasKey(tEas);
+          const dup = scheds.some(s => s && !s.completed && s.stopAt === d.stopAt && s.reason === d.reason && targetEasKey(s.targetEas) === tKey);
           if (!dup) {
             scheds.push({
               id: genId('stop'),
               stopAt: d.stopAt,
               resumeAt: d.resumeAt,
               reason: d.reason,
-              completed: false
+              targetEas: tEas,
+              completed: false,
+              updatedAt: nowIso
             });
             added++;
           }
@@ -2082,10 +2282,22 @@
     }
 
     async function deleteCloudStopSchedule(id) {
-      await mutateCloudStopSchedules(scheds => {
+      await mutateCloudStopSchedules((scheds, latest) => {
         const idx = scheds.findIndex(s => s && s.id === id);
         if (idx === -1) return false;
         scheds.splice(idx, 1);
+        // FX Calendar v12.0 のスマートマージで復活しないよう deletedIds にも記録
+        if (latest) {
+          if (!latest.deletedIds || typeof latest.deletedIds !== 'object') {
+            latest.deletedIds = { trades: [], transfers: [], stopSchedules: [] };
+          }
+          if (!Array.isArray(latest.deletedIds.stopSchedules)) {
+            latest.deletedIds.stopSchedules = [];
+          }
+          if (!latest.deletedIds.stopSchedules.includes(String(id))) {
+            latest.deletedIds.stopSchedules.push(String(id));
+          }
+        }
         return true;
       }, '停止予定を削除しました');
     }
@@ -2109,6 +2321,7 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-extrabold t-amber">⏰ ${escapeHtml(formatJstLabel(s.stopAt))}</span>
+              ${renderStopTargetBadgeHtml(s.targetEas)}
               <span class="font-extrabold t-text">${escapeHtml(s.reason || '停止予定')}</span>
               ${s.completed ? '<span class="text-[10px] font-bold t-profit">✅ 済</span>' : ''}
             </div>
@@ -2122,6 +2335,7 @@
     function renderEventsTab() {
       renderEconCalendarSection();
       renderAutoGenSection();
+      renderStopTargetChipGroup('manual-target-chips', 'manual-target-summary', manualStopTargetEas, 'manual');
       renderEventDrafts();
       renderCloudStopList();
     }
