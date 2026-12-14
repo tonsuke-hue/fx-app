@@ -2131,66 +2131,6 @@
       const targetMsg = targetEas.length > 0 ? `🎯 ${targetEas.join(', ')}` : '🌐 全EA';
       showToast(`候補に追加しました（${targetMsg} / ${timeStr}→${resumeTimeStr}）`, 'success');
     }
-      } else if (r.ruleType === 'nth_weekday') {
-        const targetDow = Number(r.dow ?? 5);
-        const nth = Math.max(1, Number(r.nth || 1));
-        let dStr = findNthWeekdayInMonth(todayObj.getFullYear(), todayObj.getMonth(), targetDow, nth);
-        if (!dStr || dStr < todayStr) {
-          const nextM = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 1);
-          dStr = findNthWeekdayInMonth(nextM.getFullYear(), nextM.getMonth(), targetDow, nth);
-        }
-        if (dStr && pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
-      } else if (r.ruleType === 'month_end_biz') {
-        let dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 0);
-        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() - 1);
-        let dStr = formatDateYMD(dt);
-        if (dStr < todayStr) {
-          dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 2, 0);
-          while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() - 1);
-          dStr = formatDateYMD(dt);
-        }
-        if (pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
-      } else if (r.ruleType === 'month_start_biz') {
-        let dt = new Date(todayObj.getFullYear(), todayObj.getMonth() + 1, 1);
-        while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() + 1);
-        if (pushUniqueDraft(formatDateYMD(dt), tStr, r.reason, rtStr)) added++;
-      } else if (r.ruleType === 'gotobi') {
-        for (let i = 0; i <= 31; i++) {
-          const dStr = addDaysStr(todayStr, i);
-          const dayNum = parseInt(dStr.slice(8, 10), 10);
-          const dt = new Date(Number(dStr.slice(0, 4)), Number(dStr.slice(5, 7)) - 1, dayNum);
-          if (dayNum % 5 === 0 && dt.getDay() !== 0 && dt.getDay() !== 6) {
-            if (pushUniqueDraft(dStr, tStr, r.reason, rtStr)) added++;
-          }
-        }
-      } else {
-        const picked = document.getElementById('ev-date')?.value || todayStr;
-        if (pushUniqueDraft(picked, tStr, r.reason, rtStr)) added++;
-      }
-
-      opsState.eventDrafts.sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
-      saveOpsState();
-      renderEventDrafts();
-      showToast(added > 0 ? `${added}件の候補を追加しました` : '同じ候補はすでにリストにあります', added > 0 ? 'success' : 'info');
-    }
-
-    function addEventToDraft() {
-      const dateStr = document.getElementById('ev-date')?.value || todayStr;
-      const timeStr = document.getElementById('ev-time')?.value || '20:00';
-      const resumeTimeStr = document.getElementById('ev-resume-time')?.value || '06:00';
-      const reason = (document.getElementById('ev-reason')?.value || '').trim() || '重要指標停止';
-
-      const ok = pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr);
-      if (!ok) {
-        showToast('同じ日時の候補がすでにあります', 'info');
-        return;
-      }
-      document.getElementById('ev-reason').value = '';
-      opsState.eventDrafts.sort((a, b) => String(a.stopAt).localeCompare(String(b.stopAt)));
-      saveOpsState();
-      renderEventDrafts();
-      showToast(`候補に追加しました（${timeStr}→${resumeTimeStr}）`, 'success');
-    }
 
     function toggleDraftCheck(id) {
       const item = opsState.eventDrafts.find(d => d.id === id);
