@@ -1333,7 +1333,27 @@
       return res;
     }
 
+    // 実際のJST時系列ソートキーを算出（FX営業日の07:00〜23:59 → 翌00:00〜06:59 の順に並べる）
+    function getTradeChronoKey(t) {
+      if (!t) return '';
+      const fxDate = getTradeFxDate(t);
+      const timeStr = String(t.time || '').trim();
+      if (!fxDate) return timeStr;
+      if (!/^\d{2}:\d{2}/.test(timeStr)) return `${fxDate} 07:00`;
+
+      const h = parseInt(timeStr.slice(0, 2), 10);
+      const min = parseInt(timeStr.slice(3, 5), 10) || 0;
+      const nextDate = addDaysYMD(fxDate, 1);
+      const [ny, nm, nd] = nextDate.split('-').map(Number);
+      const closeHour = getNyCloseHourJst(new Date(ny, nm - 1, nd, h, min, 0));
+
+      // 00:00〜NYクローズ前（冬7時 / 夏6時）は日付が変わった翌朝決済なので翌日扱いにして一番下へ
+      const actualDate = h < closeHour ? nextDate : fxDate;
+      return `${actualDate} ${timeStr}`;
+    }
+
     function addDaysYMD(dateStr, deltaDays) {
+
       const [y, m, d] = String(dateStr || getTodayStr()).slice(0, 10).split('-').map(Number);
       const dt = new Date(y, m - 1, d);
       dt.setDate(dt.getDate() + deltaDays);
@@ -2738,7 +2758,7 @@
       if (!listEl) return;
 
       const sorted = [...(monthTrades || [])].sort((a, b) =>
-        String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || '')))
+        getTradeChronoKey(b).localeCompare(getTradeChronoKey(a))
       );
       if (cntEl) cntEl.textContent = `${sorted.length}件`;
 
@@ -2788,7 +2808,7 @@
 
      const dayTrades = (appState.trades || [])
         .filter(t => getTradeFxDate(t) === uiState.selectedDateStr)
-        .sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))));
+        .sort((a, b) => getTradeChronoKey(a).localeCompare(getTradeChronoKey(b)));
       const dayTransfers = (appState.transfers || []).filter(tr => tr.date === uiState.selectedDateStr);
       const dayScheds = ((appState.settings && appState.settings.cockpit && appState.settings.cockpit.stopSchedules) || [])
         .filter(s => s && String(s.stopAt || '').startsWith(uiState.selectedDateStr));
@@ -3514,7 +3534,7 @@
 
     function calcStats(list) {
       let pnl = 0, grossWin = 0, grossLoss = 0, wins = 0, losses = 0, cur = 0, peak = 0, maxDD = 0;
-      const sorted = [...list].sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))));
+      const sorted = [...list].sort((a, b) => getTradeChronoKey(a).localeCompare(getTradeChronoKey(b)));
       sorted.forEach(t => {
         const a = Number(t.amount || 0);
         pnl += a;
