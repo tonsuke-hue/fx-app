@@ -184,7 +184,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight t-text truncate">FX運用ツール</h1>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">OPS v2.3</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0" style="background-color: var(--sky-bg); color: var(--sky-color); border-color: var(--card-border);">OPS v2.4</span>
           </div>
           <button type="button" onclick="openCloudModal()" class="flex items-center gap-1 text-[10px] font-bold t-subtxt hover:opacity-80 truncate">
             <span id="header-sync-text" class="truncate">● 未連携（タップしてGAS接続）</span>
@@ -267,8 +267,8 @@
                 <button type="button" onclick="applyEconTimingPreset('60', '60')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-sky t-hover active:scale-95">
                   ⏱️ 60分前 → 60分後
                 </button>
-                <button type="button" onclick="applyEconTimingPreset('custom', 'custom')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-text t-hover active:scale-95">
-                  🛠️ 自由に時刻指定
+                <button type="button" onclick="applyEconTimingPreset('custom', 'custom_datetime')" class="px-2 py-1 rounded-lg t-card border text-[10px] font-extrabold t-text t-hover active:scale-95">
+                  🛠️ 自由に日時指定
                 </button>
               </div>
             </div>
@@ -297,17 +297,20 @@
               <!-- 再開目安 -->
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-extrabold t-sky shrink-0">▶️ 再開時間:</span>
+                  <span class="font-extrabold t-sky shrink-0">▶️ 再開日時:</span>
                   <select id="econ-resume-select" onchange="onEconTimingChange()" class="t-input border rounded-lg px-2 py-1.5 text-xs font-extrabold outline-none flex-1 min-w-0">
-                    <option value="next06">翌朝 06:00 に再開</option>
-                    <option value="next08">翌朝 08:00 に再開</option>
-                    <option value="custom">自由な時刻を指定 (翌朝等)</option>
+                    <option value="next06">翌営業日 06:00 に再開</option>
+                    <option value="next08">翌営業日 08:00 に再開</option>
+                    <option value="mon06">週明け月曜 06:00 に再開 (数日)</option>
+                    <option value="custom_datetime">📅 再開日＋時刻を指定 (数日停止)</option>
+                    <option value="custom">時刻のみ指定 (翌営業日)</option>
                     <option value="60">発表 60分後 に再開</option>
                     <option value="120">発表 2時間後 に再開</option>
                   </select>
                 </div>
-                <div id="econ-resume-custom-wrap" class="hidden flex items-center justify-end gap-2">
-                  <span class="text-[10px] font-bold t-subtxt">希望の再開時刻 (JST):</span>
+                <div id="econ-resume-custom-wrap" class="hidden flex flex-wrap items-center justify-end gap-1.5">
+                  <input type="date" id="econ-resume-custom-date" onchange="onEconTimingChange()" class="hidden t-input border rounded-lg px-2 py-1 text-xs font-extrabold t-sky outline-none">
+                  <span id="econ-resume-custom-lbl" class="text-[10px] font-bold t-subtxt">再開時刻 (JST):</span>
                   <input type="time" id="econ-resume-custom-time" value="06:00" onchange="onEconTimingChange()" class="t-input border rounded-lg px-2.5 py-1 text-xs font-extrabold t-sky outline-none">
                 </div>
               </div>
@@ -366,26 +369,47 @@
           <div id="autogen-edit-list" class="space-y-2"></div>
         </div>
 
-        <!-- 手動で予定候補を追加（停止日・停止時刻・再開時刻を自由指定） -->
-        <div class="p-3 rounded-xl t-sub border space-y-2">
+        <!-- 手動で予定候補を追加（停止日・停止時刻・再開日・再開時刻を自由指定／数日停止対応） -->
+        <div class="p-3 rounded-xl t-sub border space-y-2.5">
           <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
-            <div class="col-span-2 sm:col-span-3 min-w-0">
-              <label class="block text-[10px] font-bold t-subtxt mb-1">停止日</label>
-              <input type="date" id="ev-date" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-amber mb-1">🛑 停止日</label>
+              <input type="date" id="ev-date" onchange="onManualStopDateTimeChange()" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
             </div>
-            <div class="col-span-1 sm:col-span-2 min-w-0">
-              <label class="block text-[10px] font-bold t-amber mb-1">停止時刻</label>
-              <input type="time" id="ev-time" value="20:00" class="block w-full min-w-0 t-input border rounded-xl px-2 py-2 text-xs font-extrabold outline-none">
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-amber mb-1">🛑 停止時刻</label>
+              <input type="time" id="ev-time" value="20:00" onchange="onManualStopDateTimeChange()" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-extrabold outline-none">
             </div>
-            <div class="col-span-1 sm:col-span-2 min-w-0">
-              <label class="block text-[10px] font-bold t-sky mb-1">再開時刻</label>
-              <input type="time" id="ev-resume-time" value="06:00" class="block w-full min-w-0 t-input border rounded-xl px-2 py-2 text-xs font-extrabold outline-none">
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-sky mb-1">▶️ 再開日（数日停止OK）</label>
+              <input type="date" id="ev-resume-date" onchange="onManualResumeDateInput()" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
             </div>
-            <div class="col-span-2 sm:col-span-3 min-w-0">
+            <div class="col-span-1 sm:col-span-3 min-w-0">
+              <label class="block text-[10px] font-bold t-sky mb-1">▶️ 再開時刻</label>
+              <input type="time" id="ev-resume-time" value="06:00" onchange="onManualResumeTimeChange()" class="block w-full min-w-0 t-input border rounded-xl px-2.5 py-2 text-xs font-extrabold outline-none">
+            </div>
+          </div>
+
+          <!-- 再開日ワンタップ調整チップ ＆ 停止期間プレビュー -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="font-extrabold t-subtxt mr-0.5">再開日クイック:</span>
+              <button type="button" onclick="setManualResumeQuick('next_biz')" class="px-2 py-0.5 rounded-lg t-card border font-extrabold t-sky t-hover active:scale-95">翌営業日</button>
+              <button type="button" onclick="setManualResumeQuick('plus2')" class="px-2 py-0.5 rounded-lg t-card border font-bold t-text t-hover active:scale-95">+2日後</button>
+              <button type="button" onclick="setManualResumeQuick('plus3')" class="px-2 py-0.5 rounded-lg t-card border font-bold t-text t-hover active:scale-95">+3日後</button>
+              <button type="button" onclick="setManualResumeQuick('next_mon')" class="px-2 py-0.5 rounded-lg t-card border font-extrabold t-amber t-hover active:scale-95">週明け月曜</button>
+              <button type="button" onclick="setManualResumeQuick('plus7')" class="px-2 py-0.5 rounded-lg t-card border font-bold t-text t-hover active:scale-95">+1週間</button>
+            </div>
+            <span id="ev-duration-preview" class="font-extrabold t-sky"></span>
+          </div>
+
+          <!-- 停止理由 ＆ 候補追加ボタン -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+            <div class="sm:col-span-9 min-w-0">
               <label class="block text-[10px] font-bold t-subtxt mb-1">指標・停止理由</label>
-              <input type="text" id="ev-reason" placeholder="例: 米CPI / FOMC" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
+              <input type="text" id="ev-reason" placeholder="例: 年末年始休暇 / 米CPI〜週末停止 / FOMC" class="w-full t-input border rounded-xl px-3 py-2 text-xs font-bold outline-none">
             </div>
-            <div class="col-span-2 sm:col-span-2">
+            <div class="sm:col-span-3">
               <button type="button" onclick="addEventToDraft()" class="w-full py-2 px-3 rounded-xl t-accent text-xs font-extrabold active:scale-95">＋ 候補追加</button>
             </div>
           </div>
@@ -964,6 +988,7 @@
         beforeMode: 'fixed20',
         beforeCustomTime: '20:00',
         resumeMode: 'next06',
+        resumeCustomDate: '',
         resumeCustomTime: '06:00'
       }
     };
@@ -977,6 +1002,7 @@
       targetEas: [] // 空配列＝全EA停止、要素あり＝選択EAのみ個別停止
     };
     let manualStopTargetEas = []; // 手動追加・定期停止自動生成の対象EA
+    let manualResumeAutoTrack = true; // trueの間は停止日変更時に再開日を翌営業日へ自動追従
 
     function formatDateYMD(d) {
       const y = d.getFullYear();
@@ -1051,7 +1077,42 @@
       const [dp, tp] = isoStr.split('T');
       const [y, m, d] = dp.split('-').map(Number);
       const dow = DOW_NAMES[new Date(y, m - 1, d).getDay()];
-      return `${m}/${d}(${dow}) ${tp.slice(0, 5)}`;
+      const yrPrefix = y !== todayObj.getFullYear() ? `${y}/` : '';
+      return `${yrPrefix}${m}/${d}(${dow}) ${tp.slice(0, 5)}`;
+    }
+
+    // ローカル日時文字列 (YYYY-MM-DDTHH:mm) をミリ秒へ安全に変換
+    function parseLocalIsoMs(isoStr) {
+      const s = String(isoStr || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return NaN;
+      const [dp, tp] = s.split('T');
+      const [y, m, d] = dp.split('-').map(Number);
+      const [hh, mm] = tp.slice(0, 5).split(':').map(Number);
+      return new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+    }
+
+    // 停止〜再開までの期間を「○日○時間」形式で算出
+    function formatDurationSpan(stopIso, resumeIso) {
+      const sm = parseLocalIsoMs(stopIso);
+      const rm = parseLocalIsoMs(resumeIso);
+      if (isNaN(sm) || isNaN(rm) || rm <= sm) return '';
+      const totalMin = Math.round((rm - sm) / 60000);
+      const days = Math.floor(totalMin / 1440);
+      const hours = Math.floor((totalMin % 1440) / 60);
+      const mins = totalMin % 60;
+      const parts = [];
+      if (days > 0) parts.push(`${days}日`);
+      if (hours > 0) parts.push(`${hours}時間`);
+      if (mins > 0) parts.push(`${mins}分`);
+      return parts.join('') || '0分';
+    }
+
+    // 指定した日付の翌日以降で最初の月曜日（YYYY-MM-DD）を取得
+    function calcNextMondayDateStr(baseDateStr) {
+      const [y, m, d] = String(baseDateStr || todayStr).slice(0, 10).split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+      const addDays = ((8 - dow) % 7) || 7;
+      return addDaysStr(baseDateStr, addDays);
     }
 
     // クラウド履歴・マジックナンバールール・ポートフォリオ設定から選択可能なEA名一覧を収集
@@ -1320,6 +1381,7 @@
                   beforeMode: 'fixed20',
                   beforeCustomTime: '20:00',
                   resumeMode: 'next06',
+                  resumeCustomDate: '',
                   resumeCustomTime: '06:00'
                 },
                 p.econPrefs || {}
@@ -1569,12 +1631,20 @@
 
       const stopDatePart = stopAt.slice(0, 10);
       const stopTimePart = stopAt.slice(11, 16);
+      const resumeCustomDate = String(prefs.resumeCustomDate || '').slice(0, 10);
 
       let resumeAt = shiftJstIsoMinutes(iso, 60);
       if (resumeMode === 'next06') {
         resumeAt = calcResumeIso(stopDatePart, stopTimePart, '06:00');
       } else if (resumeMode === 'next08') {
         resumeAt = calcResumeIso(stopDatePart, stopTimePart, '08:00');
+      } else if (resumeMode === 'mon06') {
+        resumeAt = `${calcNextMondayDateStr(stopDatePart)}T06:00`;
+      } else if (resumeMode === 'custom_datetime') {
+        const candidate = resumeCustomDate ? `${resumeCustomDate}T${resumeCustomTime}` : '';
+        resumeAt = (candidate && candidate > stopAt)
+          ? candidate
+          : calcResumeIso(stopDatePart, stopTimePart, resumeCustomTime);
       } else if (resumeMode === 'custom') {
         resumeAt = calcResumeIso(stopDatePart, stopTimePart, resumeCustomTime);
       } else {
@@ -1639,9 +1709,14 @@
     function applyEconTimingPreset(beforeMode, resumeMode) {
       opsState.econPrefs.beforeMode = beforeMode;
       opsState.econPrefs.resumeMode = resumeMode;
+      if (resumeMode === 'custom_datetime' && !opsState.econPrefs.resumeCustomDate) {
+        opsState.econPrefs.resumeCustomDate = calcNextMondayDateStr(todayStr);
+      }
       saveOpsState();
       renderEconCalendarSection();
-      if (beforeMode === 'custom') {
+      if (resumeMode === 'custom_datetime') {
+        document.getElementById('econ-resume-custom-date')?.focus();
+      } else if (beforeMode === 'custom') {
         document.getElementById('econ-before-custom-time')?.focus();
       }
     }
@@ -1650,6 +1725,11 @@
       opsState.econPrefs.beforeMode = document.getElementById('econ-before-select')?.value || 'fixed20';
       opsState.econPrefs.beforeCustomTime = (document.getElementById('econ-before-custom-time')?.value || '20:00').slice(0, 5);
       opsState.econPrefs.resumeMode = document.getElementById('econ-resume-select')?.value || 'next06';
+      if (opsState.econPrefs.resumeMode === 'custom_datetime' && !document.getElementById('econ-resume-custom-date')?.value && !opsState.econPrefs.resumeCustomDate) {
+        opsState.econPrefs.resumeCustomDate = calcNextMondayDateStr(todayStr);
+      } else {
+        opsState.econPrefs.resumeCustomDate = (document.getElementById('econ-resume-custom-date')?.value || opsState.econPrefs.resumeCustomDate || '').slice(0, 10);
+      }
       opsState.econPrefs.resumeCustomTime = (document.getElementById('econ-resume-custom-time')?.value || '06:00').slice(0, 5);
       saveOpsState();
       renderEconCalendarSection();
@@ -1783,16 +1863,31 @@
       const bCustomWrap = document.getElementById('econ-before-custom-wrap');
       const rCustomWrap = document.getElementById('econ-resume-custom-wrap');
       const bCustomInp = document.getElementById('econ-before-custom-time');
+      const rCustomDateInp = document.getElementById('econ-resume-custom-date');
+      const rCustomLbl = document.getElementById('econ-resume-custom-lbl');
       const rCustomInp = document.getElementById('econ-resume-custom-time');
 
       const curBeforeMode = opsState.econPrefs.beforeMode || 'fixed20';
       const curResumeMode = opsState.econPrefs.resumeMode || 'next06';
+      const isResumeCustomAny = curResumeMode === 'custom' || curResumeMode === 'custom_datetime';
+      const isResumeCustomDate = curResumeMode === 'custom_datetime';
+
       if (bSel) bSel.value = curBeforeMode;
       if (rSel) rSel.value = curResumeMode;
       if (bCustomInp) bCustomInp.value = opsState.econPrefs.beforeCustomTime || '20:00';
+      if (rCustomDateInp) {
+        if (!opsState.econPrefs.resumeCustomDate) {
+          opsState.econPrefs.resumeCustomDate = calcNextMondayDateStr(todayStr);
+        }
+        rCustomDateInp.value = opsState.econPrefs.resumeCustomDate;
+        rCustomDateInp.classList.toggle('hidden', !isResumeCustomDate);
+      }
+      if (rCustomLbl) {
+        rCustomLbl.textContent = isResumeCustomDate ? '時刻:' : '希望の再開時刻 (JST):';
+      }
       if (rCustomInp) rCustomInp.value = opsState.econPrefs.resumeCustomTime || '06:00';
       if (bCustomWrap) bCustomWrap.classList.toggle('hidden', curBeforeMode !== 'custom');
-      if (rCustomWrap) rCustomWrap.classList.toggle('hidden', curResumeMode !== 'custom');
+      if (rCustomWrap) rCustomWrap.classList.toggle('hidden', !isResumeCustomAny);
 
       // 重要指標用の停止対象EAチップ描画
       renderStopTargetChipGroup('econ-target-chips', 'econ-target-summary', econState.targetEas, 'econ');
@@ -1847,12 +1942,17 @@
           const stopHm = escapeHtml(win.stopAt.slice(11, 16));
           const resumeHm = escapeHtml(win.resumeAt.slice(11, 16));
           const stopDayNote = win.stopAt.slice(0, 10) !== ev.date ? `前日` : '';
+          const defaultNextResumeDate = calcResumeIso(win.stopAt.slice(0, 10), win.stopAt.slice(11, 16), win.resumeAt.slice(11, 16)).slice(0, 10);
+          const resumeDatePart = win.resumeAt.slice(0, 10);
+          const resumeDayNote = resumeDatePart !== defaultNextResumeDate
+            ? `${Number(resumeDatePart.slice(5, 7))}/${Number(resumeDatePart.slice(8, 10))} `
+            : '';
 
           const actionBtn = regSched
             ? `<button type="button" onclick="deleteCloudStopSchedule('${escapeHtml(regSched.id)}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold shrink-0 active:scale-95" style="background-color: var(--card-bg); color: var(--profit-color); border-color: var(--profit-border);" title="タップで停止予定を解除">🛡️ 登録済<span class="block text-[9px] t-muted">${escapeHtml(String(regSched.stopAt).slice(11, 16))}〜 (解除)</span></button>`
             : isSelected
-            ? `<button type="button" onclick="toggleEconSelection('${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shrink-0 active:scale-95">✅ 停止ON<span class="block text-[9px] opacity-90">${stopDayNote}${stopHm}→${resumeHm}</span></button>`
-            : `<button type="button" onclick="toggleEconSelection('${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl t-card border text-[11px] font-extrabold t-text t-hover shrink-0 active:scale-95">🛑 停止する<span class="block text-[9px] t-muted">${stopDayNote}${stopHm}→${resumeHm}</span></button>`;
+            ? `<button type="button" onclick="toggleEconSelection('${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl t-accent text-[11px] font-extrabold shrink-0 active:scale-95">✅ 停止ON<span class="block text-[9px] opacity-90">${stopDayNote}${stopHm}→${escapeHtml(resumeDayNote)}${resumeHm}</span></button>`
+            : `<button type="button" onclick="toggleEconSelection('${escapeHtml(ev.id)}')" class="px-2.5 py-1.5 rounded-xl t-card border text-[11px] font-extrabold t-text t-hover shrink-0 active:scale-95">🛑 停止する<span class="block text-[9px] t-muted">${stopDayNote}${stopHm}→${escapeHtml(resumeDayNote)}${resumeHm}</span></button>`;
 
           const cardBorder = regSched
             ? 'border-color: var(--profit-border); background-color: var(--profit-bg);'
@@ -1893,13 +1993,92 @@
     // =========================================================================
     // 6. 定期停止自動生成・手動追加・ドラフト・クラウド停止予定一覧
     // =========================================================================
-    function pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr = '06:00', targetEas = []) {
+    function syncManualResumeDateDefault() {
+      const stopDate = document.getElementById('ev-date')?.value || todayStr;
+      const stopTime = (document.getElementById('ev-time')?.value || '20:00').slice(0, 5);
+      const resumeTime = (document.getElementById('ev-resume-time')?.value || '06:00').slice(0, 5);
+      const autoResumeIso = calcResumeIso(stopDate, stopTime, resumeTime);
+      const resDateInp = document.getElementById('ev-resume-date');
+      if (resDateInp) resDateInp.value = autoResumeIso.slice(0, 10);
+    }
+
+    function updateManualDurationPreview() {
+      const prevEl = document.getElementById('ev-duration-preview');
+      if (!prevEl) return;
+      const stopDate = document.getElementById('ev-date')?.value || todayStr;
+      const stopTime = (document.getElementById('ev-time')?.value || '20:00').slice(0, 5);
+      const resumeDate = document.getElementById('ev-resume-date')?.value || '';
+      const resumeTime = (document.getElementById('ev-resume-time')?.value || '06:00').slice(0, 5);
+      if (!resumeDate) {
+        prevEl.textContent = '';
+        return;
+      }
+      const stopIso = `${stopDate}T${stopTime}`;
+      const resumeIso = `${resumeDate}T${resumeTime}`;
+      const span = formatDurationSpan(stopIso, resumeIso);
+      if (!span) {
+        prevEl.textContent = '⚠️ 再開日時は停止日時より後にしてください';
+        prevEl.className = 'font-extrabold t-loss';
+      } else {
+        prevEl.textContent = `⏳ ${formatJstLabel(stopIso)} → ${formatJstLabel(resumeIso)}（${span}停止）`;
+        prevEl.className = 'font-extrabold t-sky';
+      }
+    }
+
+    function onManualStopDateTimeChange() {
+      const stopDate = document.getElementById('ev-date')?.value || todayStr;
+      const stopTime = (document.getElementById('ev-time')?.value || '20:00').slice(0, 5);
+      const resumeDate = document.getElementById('ev-resume-date')?.value || '';
+      const resumeTime = (document.getElementById('ev-resume-time')?.value || '06:00').slice(0, 5);
+      const stopIso = `${stopDate}T${stopTime}`;
+      const resumeIso = resumeDate ? `${resumeDate}T${resumeTime}` : '';
+
+      if (manualResumeAutoTrack || !resumeIso || resumeIso <= stopIso) {
+        syncManualResumeDateDefault();
+      }
+      updateManualDurationPreview();
+    }
+
+    function onManualResumeDateInput() {
+      manualResumeAutoTrack = false;
+      updateManualDurationPreview();
+    }
+
+    function onManualResumeTimeChange() {
+      if (manualResumeAutoTrack) {
+        syncManualResumeDateDefault();
+      }
+      updateManualDurationPreview();
+    }
+
+    function setManualResumeQuick(mode) {
+      const stopDate = document.getElementById('ev-date')?.value || todayStr;
+      const resDateInp = document.getElementById('ev-resume-date');
+      if (!resDateInp) return;
+
+      if (mode === 'next_biz') {
+        manualResumeAutoTrack = true;
+        syncManualResumeDateDefault();
+      } else {
+        manualResumeAutoTrack = false;
+        if (mode === 'plus2') resDateInp.value = addDaysStr(stopDate, 2);
+        else if (mode === 'plus3') resDateInp.value = addDaysStr(stopDate, 3);
+        else if (mode === 'next_mon') resDateInp.value = calcNextMondayDateStr(stopDate);
+        else if (mode === 'plus7') resDateInp.value = addDaysStr(stopDate, 7);
+      }
+      updateManualDurationPreview();
+    }
+
+    function pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr = '06:00', targetEas = [], explicitResumeDateStr = '') {
       const cleanTime = (timeStr || '20:00').slice(0, 5);
       const cleanResume = (resumeTimeStr || '06:00').slice(0, 5);
       const stopAt = `${dateStr}T${cleanTime}`;
+      const resumeAt = (explicitResumeDateStr && /^\d{4}-\d{2}-\d{2}$/.test(explicitResumeDateStr))
+        ? `${explicitResumeDateStr}T${cleanResume}`
+        : calcResumeIso(dateStr, cleanTime, cleanResume);
       const normEas = normalizeTargetEas(targetEas);
       const tKey = targetEasKey(normEas);
-      const dup = (opsState.eventDrafts || []).some(d => d.stopAt === stopAt && d.reason === reason && targetEasKey(d.targetEas) === tKey);
+      const dup = (opsState.eventDrafts || []).some(d => d.stopAt === stopAt && d.resumeAt === resumeAt && d.reason === reason && targetEasKey(d.targetEas) === tKey);
       if (dup) return false;
       opsState.eventDrafts.push({
         id: genId('dr'),
@@ -1907,7 +2086,7 @@
         time: cleanTime,
         resumeTime: cleanResume,
         stopAt,
-        resumeAt: calcResumeIso(dateStr, cleanTime, cleanResume),
+        resumeAt,
         reason,
         targetEas: normEas,
         checked: true
@@ -1922,6 +2101,9 @@
       if (rInp) rInp.value = reason;
       if (tInp) tInp.value = timeStr;
       if (rtInp) rtInp.value = resumeTimeStr;
+      manualResumeAutoTrack = true;
+      syncManualResumeDateDefault();
+      updateManualDurationPreview();
     }
 
     function toggleAutoGenEditMode() {
@@ -2114,12 +2296,23 @@
 
     function addEventToDraft() {
       const dateStr = document.getElementById('ev-date')?.value || todayStr;
-      const timeStr = document.getElementById('ev-time')?.value || '20:00';
-      const resumeTimeStr = document.getElementById('ev-resume-time')?.value || '06:00';
+      const timeStr = (document.getElementById('ev-time')?.value || '20:00').slice(0, 5);
+      const resumeDateStr = document.getElementById('ev-resume-date')?.value || '';
+      const resumeTimeStr = (document.getElementById('ev-resume-time')?.value || '06:00').slice(0, 5);
       const reason = (document.getElementById('ev-reason')?.value || '').trim() || '重要指標停止';
       const targetEas = normalizeTargetEas(manualStopTargetEas);
 
-      const ok = pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr, targetEas);
+      const stopIso = `${dateStr}T${timeStr}`;
+      const resolvedResumeIso = resumeDateStr
+        ? `${resumeDateStr}T${resumeTimeStr}`
+        : calcResumeIso(dateStr, timeStr, resumeTimeStr);
+
+      if (parseLocalIsoMs(resolvedResumeIso) <= parseLocalIsoMs(stopIso)) {
+        showToast('再開日時は停止日時より後の日時を指定してください', 'error');
+        return;
+      }
+
+      const ok = pushUniqueDraft(dateStr, timeStr, reason, resumeTimeStr, targetEas, resolvedResumeIso.slice(0, 10));
       if (!ok) {
         showToast('同じ日時・対象EAの候補がすでにあります', 'info');
         return;
@@ -2129,7 +2322,8 @@
       saveOpsState();
       renderEventDrafts();
       const targetMsg = targetEas.length > 0 ? `🎯 ${targetEas.join(', ')}` : '🌐 全EA';
-      showToast(`候補に追加しました（${targetMsg} / ${timeStr}→${resumeTimeStr}）`, 'success');
+      const span = formatDurationSpan(stopIso, resolvedResumeIso);
+      showToast(`候補に追加しました（${targetMsg} / ${span || (timeStr + '→' + resumeTimeStr)}）`, 'success');
     }
 
     function toggleDraftCheck(id) {
@@ -2163,7 +2357,9 @@
         return;
       }
 
-      wrap.innerHTML = list.map(d => `
+      wrap.innerHTML = list.map(d => {
+        const span = formatDurationSpan(d.stopAt, d.resumeAt);
+        return `
         <div class="p-2.5 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs ${d.checked ? '' : 'opacity-50'}">
           <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
             <input type="checkbox" ${d.checked ? 'checked' : ''} onchange="toggleDraftCheck('${escapeHtml(d.id)}')" class="w-4 h-4 accent-emerald-600 shrink-0">
@@ -2173,12 +2369,13 @@
                 ${renderStopTargetBadgeHtml(d.targetEas)}
                 <span class="font-extrabold t-text">${escapeHtml(d.reason)}</span>
               </div>
-              <p class="text-[10px] t-muted">▶️ 再開目安: ${escapeHtml(formatJstLabel(d.resumeAt))}</p>
+              <p class="text-[10px] t-muted">▶️ 再開目安: ${escapeHtml(formatJstLabel(d.resumeAt))}${span ? `（${escapeHtml(span)}）` : ''}</p>
             </div>
           </label>
           <button type="button" onclick="removeDraftItem('${escapeHtml(d.id)}')" class="t-muted hover:text-rose-500 font-bold px-1.5 shrink-0">✕</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     async function pushDraftEventsToCloud() {
@@ -2256,7 +2453,9 @@
         return;
       }
 
-      wrap.innerHTML = scheds.map(s => `
+      wrap.innerHTML = scheds.map(s => {
+        const span = s.resumeAt ? formatDurationSpan(s.stopAt, s.resumeAt) : '';
+        return `
         <div class="p-2.5 rounded-xl t-sub border flex items-center justify-between gap-2 text-xs ${s.completed ? 'opacity-50' : ''}">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -2265,11 +2464,12 @@
               <span class="font-extrabold t-text">${escapeHtml(s.reason || '停止予定')}</span>
               ${s.completed ? '<span class="text-[10px] font-bold t-profit">✅ 済</span>' : ''}
             </div>
-            ${s.resumeAt ? `<p class="text-[10px] t-muted mt-0.5">▶️ 再開目安: ${escapeHtml(formatJstLabel(s.resumeAt))}</p>` : ''}
+            ${s.resumeAt ? `<p class="text-[10px] t-muted mt-0.5">▶️ 再開目安: ${escapeHtml(formatJstLabel(s.resumeAt))}${span ? `（${escapeHtml(span)}）` : ''}</p>` : ''}
           </div>
           <button type="button" onclick="deleteCloudStopSchedule('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg t-card border text-[10px] font-extrabold t-loss shrink-0">削除</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function renderEventsTab() {
@@ -2731,6 +2931,8 @@
 
       const evDateInp = document.getElementById('ev-date');
       if (evDateInp) evDateInp.value = todayStr;
+      syncManualResumeDateDefault();
+      updateManualDurationPreview();
 
       renderAll();
       switchTab('events');
