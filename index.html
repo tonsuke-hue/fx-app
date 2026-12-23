@@ -2187,36 +2187,32 @@
             .reduce((sum, p) => sum + Number(p.count || 0), 0)
         : openPositions;
 
+      const autoPausedCnt  = hasLive ? Number(live.autoPaused || 0) : 0;
+      const autoWaitingCnt = hasLive ? Number(live.autoWaiting || 0) : 0;
+
       let state = 'normal';
       let statusText = nextSched
         ? `🟢 稼働中｜次: ${formatSchedShort(nextSched.stopAt)}${targetTagText} (${nextSched.reason || '停止予定'})`
         : '🟢 通常稼働｜停止予定なし';
-      if (nextSched) {
+      if (stoppedSafe) {
+        statusText = '🛡️ 停止中（ノーポジ安全圏）';
+      } else if (nextSched) {
         const past = now.getTime() >= new Date(nextSched.stopAt).getTime();
-        const sameDayWarn = nextSched.stopAt.slice(0, 10) === getTodayStr() && hr >= 6 && !past;
-        if (stoppedSafe) {
-          state = 'safe';
-          statusText = '🛡️ 停止完了（ノーポジ安全圏）';
-        } else if (past) {
-          if (isPartialStop) {
-            if (targetOpenPos > 0) {
-              state = 'danger';
-              statusText = `🚨 個別停止超過${targetTagText}！残${targetOpenPos} pos（${nextSched.reason || '指標'}）`;
-            } else {
-              state = 'warn';
-              statusText = `⚠️ 個別停止時間中${targetTagText}（OFF済なら完了へ / ${nextSched.reason || '指標'}）`;
-            }
-          } else if (algoEnabled || openPositions > 0) {
-            state = 'danger';
-            statusText = `🚨 停止超過！至急OFF（残${openPositions} pos / ${nextSched.reason || '指標'}）`;
+        const sameDay = nextSched.stopAt.slice(0, 10) === getTodayStr() && hr >= 6 && !past;
+        const resumePart = nextSched.resumeAt ? ` → ${nextSched.resumeAt.slice(11, 16)}再開` : '';
+        if (past) {
+          if (targetOpenPos > 0 || autoWaitingCnt > 0) {
+            statusText = `⏳ 自動停止中${targetTagText}（決済待ち ${targetOpenPos || openPositions} pos${resumePart} / ${nextSched.reason || '指標'}）`;
+          } else {
+            statusText = `🛡️ 自動停止中${targetTagText}（ノーポジ${resumePart} / ${nextSched.reason || '指標'}）`;
           }
-        } else if (sameDayWarn) {
-          state = 'warn';
-          statusText = `⚠️ 本日 ${nextSched.stopAt.slice(11, 16)} 停止予定${targetTagText}（${nextSched.reason || '指標'}）`;
+        } else if (sameDay) {
+          statusText = `📅 本日 ${nextSched.stopAt.slice(11, 16)} 自動停止予定${targetTagText}（${nextSched.reason || '指標'}）`;
         }
-      } else if (stoppedSafe) {
-        state = 'safe';
-        statusText = '🛡️ 停止完了（ノーポジ安全圏）';
+      } else if (autoPausedCnt > 0 || autoWaitingCnt > 0) {
+        statusText = autoWaitingCnt > 0
+          ? `⏳ 自動停止中（停止 ${autoPausedCnt}EA / 決済待ち ${autoWaitingCnt}EA）`
+          : `🛡️ 自動停止中（${autoPausedCnt}EA 停止中）`;
       }
 
       const alertMode = ck.floatingAlertMode === 'yen' ? 'yen' : 'pct';
